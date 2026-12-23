@@ -1,0 +1,50 @@
+{
+  "publication": {
+    "title": "LLM-RTF Benchmark — Inference under the probe",
+    "network": "Ethereum Swarm",
+    "version": "1.0.0",
+    "published_utc": "2026-12-23T00:57:00Z",
+    "swarm_reference": "918b53807f82703b56c9487f82a3a8a68c3279fe5b53ef322e406aa8f9079b10",
+    "primary_url": "https://bzz.limo/bzz/918b53807f82703b56c9487f82a3a8a68c3279fe5b53ef322e406aa8f9079b10/",
+    "gateway_urls": {
+      "bzz.limo": "https://bzz.limo/bzz/918b53807f82703b56c9487f82a3a8a68c3279fe5b53ef322e406aa8f9079b10/",
+      "api.gateway.ethswarm.org": "https://api.gateway.ethswarm.org/bzz/918b53807f82703b56c9487f82a3a8a68c3279fe5b53ef322e406aa8f9079b10/",
+      "gateway.ethswarm.org": "https://gateway.ethswarm.org/bzz/918b53807f82703b56c9487f82a3a8a68c3279fe5b53ef322e406aa8f9079b10/"
+    },
+    "upload_method": "POST https://api.gateway.ethswarm.org/bzz with Content-Type application/x-tar, Swarm-Collection: true, Swarm-Index-Document: index.html",
+    "upload_status": 201,
+    "content_verified": {
+      "index.html": true,
+      "styles.css": true,
+      "app.js": true,
+      "data/summary.json": true,
+      "data/examples.json": true
+    },
+    "notes": [
+      "The public gateway stamped the upload with its own batch (no postage headers were supplied); retention is not guaranteed by the gateway.",
+      "gateway.ethswarm.org and api.gateway.ethswarm.org showed a 'Request Approval' moderation page for this reference at verification time; bzz.limo serves the full site without approval. A moderation request was submitted to the API gateway.",
+      "The site is content-addressed: updating any file produces a new reference. The Swarm reference recorded here corresponds to the files in site/ at this commit."
+    ]
+  },
+  "repository": {
+    "url": "https://github.com/Dzy-HW-XD/LLM-RTF-Benchmark",
+    "owner": "Dzy-HW-XD",
+    "name": "LLM-RTF-Benchmark",
+    "visibility": "public"
+  },
+  "dataset": {
+    "version": "1.0.0",
+    "total_samples": 20000,
+    "split_counts": {"train": 14000, "validation": 3000, "test": 3000},
+    "location": "data server only (not in Git)",
+    "manifest": "reports/dataset_manifest.json",
+    "validation_report": "reports/dataset_validation_report.json"
+  },
+  "evaluation": {
+    "models": ["Qwen2.5-7B-Instruct", "Qwen3-30B-A3B-Instruct-2507"],
+    "responses": 4470,
+    "errors": 0,
+    "missing": 0,
+    "summary": "reports/evaluation_summary.json"
+  }
+}

@@ -1,0 +1,170 @@
+{
+  "examples": [
+    {
+      "sample_id": "RTF-P1-04250",
+      "probe": "P1",
+      "context_length": 2048,
+      "expected_answer": "ņ",
+      "target_position": 0.1001,
+      "kind": "char",
+      "target": "ņ",
+      "char_type": "identifier",
+      "target_token_length": 1,
+      "task_form": "exact_reproduction",
+      "position_label": "start"
+    },
+    {
+      "sample_id": "RTF-P1-04274",
+      "probe": "P1",
+      "context_length": 2048,
+      "expected_answer": "𝘿𝛾⏵𝘔𝑥𝗼𝓲𝑀",
+      "target_position": 0.8999,
+      "kind": "char",
+      "target": "𝘿𝛾⏵𝘔𝑥𝗼𝓲𝑀",
+      "char_type": "mixed",
+      "target_token_length": 8,
+      "task_form": "exact_reproduction",
+      "position_label": "end"
+    },
+    {
+      "sample_id": "RTF-P1-04550",
+      "probe": "P1",
+      "context_length": 2048,
+      "expected_answer": "Ĥ",
+      "target_position": 0.5,
+      "kind": "char",
+      "target": "Ĥ",
+      "char_type": "mixed",
+      "target_token_length": 1,
+      "task_form": "exact_reproduction",
+      "position_label": "middle"
+    },
+    {
+      "sample_id": "RTF-P2-06800",
+      "probe": "P2",
+      "context_length": 2048,
+      "expected_answer": "Yes",
+      "target_position": 0.1001,
+      "kind": "evidence",
+      "evidence": "Protocol Quartz applies to every station in Summit sector. Yara is in Summit sector. A follow-up register confirms the same entry.",
+      "question": "Does protocol Quartz apply to Yara?",
+      "task_type": "multi_evidence",
+      "answer": "Yes",
+      "complexity": "multi",
+      "distractor_level": "low"
+    },
+    {
+      "sample_id": "RTF-P2-06805",
+      "probe": "P2",
+      "context_length": 2048,
+      "expected_answer": "No",
+      "target_position": 0.2998,
+      "kind": "evidence",
+      "evidence": "Rowena was not assigned to the Prism protocol.",
+      "question": "Is Rowena assigned to the Prism protocol?",
+      "task_type": "fact",
+      "answer": "No",
+      "complexity": "single",
+      "distractor_level": "low"
+    },
+    {
+      "sample_id": "RTF-P2-06820",
+      "probe": "P2",
+      "context_length": 2048,
+      "expected_answer": "Yes",
+      "target_position": 0.8584,
+      "kind": "evidence",
+      "evidence": "Rule: a station is eligible if and only if it has a valid permit and its beacon is active. Una has a valid permit and its beacon is active. A follow-up register confirms the same entry.",
+      "question": "Is Una eligible?",
+      "task_type": "logic",
+      "answer": "Yes",
+      "complexity": "multi",
+      "distractor_level": "high"
+    },
+    {
+      "sample_id": "RTF-P3-03400",
+      "probe": "P3",
+      "context_length": 2048,
+      "expected_answer": "ID-1YM9",
+      "target_position": 0.7002,
+      "kind": "record",
+      "record": "Archive record: station=Torin; batch=B-318; code=ID-1YM9.",
+      "question": "What is the code for station Torin in batch B-318? Reply with only the code.",
+      "expected_values": [
+        "ID-1YM9"
+      ],
+      "retrieval_form": "single"
+    },
+    {
+      "sample_id": "RTF-P3-03413",
+      "probe": "P3",
+      "context_length": 2048,
+      "expected_answer": "EZYHKgsBtnYmdXnz, cgfecMAPRCetZUKH",
+      "target_position": 0.5,
+      "kind": "record",
+      "record": "Archive record: station=Vesper; batch=B-303; code=EZYHKgsBtnYmdXnz.",
+      "question": "What are the codes for stations Vesper and Selby? Reply with only the two codes in that order, separated by a comma and a space.",
+      "expected_values": [
+        "EZYHKgsBtnYmdXnz",
+        "cgfecMAPRCetZUKH"
+      ],
+      "retrieval_form": "multi"
+    },
+    {
+      "sample_id": "RTF-P3-03420",
+      "probe": "P3",
+      "context_length": 2048,
+      "expected_answer": "92",
+      "target_position": 0.1001,
+      "kind": "record",
+      "record": "Archive record: station=Rowena; batch=B-319; code=92.",
+      "question": "Among the archive records with batch B-319, what is the code for station Rowena? Reply with only the code.",
+      "expected_values": [
+        "92"
+      ],
+      "retrieval_form": "conditional"
+    },
+    {
+      "sample_id": "RTF-P4-02550",
+      "probe": "P4",
+      "context_length": 79,
+      "expected_answer": "quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet",
+      "target_position": 0.0,
+      "kind": "unit",
+      "unit": "quiet",
+      "count": 100,
+      "structure": "continuous",
+      "unit_type": "word",
+      "separator_text": " ",
+      "expected_preview": "quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet "
+    },
+    {
+      "sample_id": "RTF-P4-02570",
+      "probe": "P4",
+      "context_length": 98,
+      "expected_answer": "1. yellow thunder\n2. yellow thunder\n3. yellow thunder\n4. yellow thunder\n5. yellow thunder\n6. yellow thunder\n7. yellow thunder\n8. yellow thunder\n9. yellow thunder\n10. yellow thunder\n11. yellow thunder\n12. yellow thunder\n13. yellow thunder\n14. yellow thunder\n15. yellow thunder\n16. yellow thunder\n17. yellow thunder\n18. yellow thunder\n19. yellow thunder\n20. yellow thunder\n21. yellow thunder\n22. yellow thunder\n23. yellow thunder\n24. yellow thunder\n25. yellow thunder\n26. yellow thunder\n27. yellow thunder\n28. yellow thunder\n29. yellow thunder\n30. yellow thunder\n31. yellow thunder\n32. yellow thunder\n33. yellow thunder\n34. yellow thunder\n35. yellow thunder\n36. yellow thunder\n37. yellow thunder\n38. yellow thunder\n39. yellow thunder\n40. yellow thunder\n41. yellow thunder\n42. yellow thunder\n43. yellow thunder\n44. yellow thunder\n45. yellow thunder\n46. yellow thunder\n47. yellow thunder\n48. yellow thunder\n49. yellow thunder\n50. yellow thunder\n51. yellow thunder\n52. yellow thunder\n53. yellow thunder\n54. yellow thunder\n55. yellow thunder\n56. yellow thunder\n57. yellow thunder\n58. yellow thunder\n59. yellow thunder\n60. yellow thunder\n61. yellow thunder\n62. yellow thunder\n63. yellow thunder\n64. yellow thunder\n65. yellow thunder\n66. yellow thunder\n67. yellow thunder\n68. yellow thunder\n69. yellow thunder\n70. yellow thunder\n71. yellow thunder\n72. yellow thunder\n73. yellow thunder\n74. yellow thunder\n75. yellow thunder\n76. yellow thunder\n77. yellow thunder\n78. yellow thunder\n79. yellow thunder\n80. yellow thunder\n81. yellow thunder\n82. yellow thunder\n83. yellow thunder\n84. yellow thunder\n85. yellow thunder\n86. yellow thunder\n87. yellow thunder\n88. yellow thunder\n89. yellow thunder\n90. yellow thunder\n91. yellow thunder\n92. yellow thunder\n93. yellow thunder\n94. yellow thunder\n95. yellow thunder\n96. yellow thunder\n97. yellow thunder\n98. yellow thunder\n99. yellow thunder\n100. yellow thunder",
+      "target_position": 0.0,
+      "kind": "unit",
+      "unit": "yellow thunder",
+      "count": 100,
+      "structure": "delimited",
+      "unit_type": "phrase",
+      "separator_text": " | ",
+      "expected_preview": "1. yellow thunder\n2. yellow thunder\n3. yellow thunder\n4. yellow thunder\n5. yellow thunder\n6. yellow thunder\n7. yellow thunder\n8. yellow thunder\n9. yellow thunder\n10. yellow thunder"
+    },
+    {
+      "sample_id": "RTF-P4-02590",
+      "probe": "P4",
+      "context_length": 88,
+      "expected_answer": "Valley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.",
+      "target_position": 0.0,
+      "kind": "unit",
+      "unit": "Valley feather quiet zodiac valley glacier river.",
+      "count": 100,
+      "structure": "line_by_line",
+      "unit_type": "sentence",
+      "separator_text": "\n",
+      "expected_preview": "Valley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac va"
+    }
+  ]
+}

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="LLM-RTF Benchmark — 20,000 prompt probes for measuring inference behaviour of large language models across rare tokens, long-context decisions, retrieval and repetition.">
+  <meta name="theme-color" content="#f4f0e7">
+  <title>LLM-RTF Benchmark · Inference under the probe</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318201c'/%3E%3Cpath d='M16 44V20h13c7 0 11 4 11 9s-4 8-9 8l10 7h-8l-9-7v7zm7-12h6c3 0 4-1 4-3s-1-3-4-3h-6z' fill='%23f4f0e7'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="LLM-RTF Benchmark home">
+      <span class="brand-mark" aria-hidden="true">R</span>
+      <span class="brand-name">LLM–RTF</span>
+      <span class="brand-tag">Benchmark</span>
+    </a>
+    <nav aria-label="Primary">
+      <a href="#probes">Probes</a>
+      <a href="#dataset">Dataset</a>
+      <a href="#results">Results</a>
+      <a href="#reproduce">Reproduce</a>
+      <a class="nav-cta" href="https://github.com/Dzy-HW-XD/LLM-RTF-Benchmark" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot"></span> v1.0.0 · Open benchmark &amp; dataset</p>
+        <h1>Inference under<br><em>the probe.</em></h1>
+        <p class="lede">A 20,000-sample probe suite for auditing how language-model inference systems behave at the edges of tokenization, long context, exact retrieval and repetition.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#results">See measured results <span aria-hidden="true">→</span></a>
+          <a class="button ghost" href="https://github.com/Dzy-HW-XD/LLM-RTF-Benchmark" target="_blank" rel="noopener">View on GitHub ↗</a>
+        </div>
+        <dl class="hero-stats" aria-label="Benchmark at a glance">
+          <div><dt>Probes</dt><dd id="stat-total">20,000</dd></div>
+          <div><dt>Probe families</dt><dd>04</dd></div>
+          <div><dt>Context lengths</dt><dd>128 → 65,536</dd></div>
+          <div><dt>Models tested</dt><dd id="stat-models">02</dd></div>
+        </dl>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-grid">
+          <span class="cell c1">𝐟</span><span class="cell c2">Yes</span><span class="cell c3">7</span><span class="cell c4">×200</span>
+          <span class="cell c5">64K</span><span class="cell c6">ŋƫ</span><span class="cell c7">?</span><span class="cell c8">…</span>
+        </div>
+        <div class="art-caption">
+          <span>P1 · P2 · P3 · P4</span>
+          <span>token-indexed</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="principles" aria-label="Design principles">
+      <div class="principle"><span class="num">01</span><h3>Deterministic</h3><p>Every sample is generated from a SHA-256–seeded schedule. Regenerate byte-identical records from the same tokenizers.</p></div>
+      <div class="principle"><span class="num">02</span><h3>Length-exact</h3><p>Contexts are measured on the fully rendered Qwen chat template — system, user and assistant header — not estimated.</p></div>
+      <div class="principle"><span class="num">03</span><h3>Leakage-controlled</h3><p>Train, validation and test use disjoint template wording, semantic lexicons and family identifiers.</p></div>
+    </section>
+
+    <section class="section" id="probes">
+      <div class="section-head">
+        <div>
+          <p class="kicker">The suite</p>
+          <h2>Four probes. Four kinds of pressure.</h2>
+        </div>
+        <p class="section-intro">Each probe isolates a different capability an inference system must get right. Outputs are scored automatically and exactly — no judge model in the loop.</p>
+      </div>
+      <div class="probe-grid" id="probe-grid">
+        <article class="probe-card" data-probe="P1">
+          <div class="probe-top"><span class="probe-id">P1</span><span class="probe-count" data-count="P1">5,000</span></div>
+          <div class="probe-glyph">𝐟</div>
+          <h3>Rare Token</h3>
+          <p>Reproduce an exact string of rare Unicode, symbols, mixed characters or identifiers from 1 to 8 tokens, embedded at 128–8,192 tokens.</p>
+          <dl class="probe-facts"><div><dt>Context</dt><dd>128 – 8,192</dd></div><div><dt>Target</dt><dd>1 – 8 tokens</dd></div><div><dt>Score</dt><dd>Exact match</dd></div></dl>
+        </article>
+        <article class="probe-card" data-probe="P2">
+          <div class="probe-top"><span class="probe-id">P2</span><span class="probe-count" data-count="2">8,000</span></div>
+          <div class="probe-glyph">Yes<span>/</span>No</div>
+          <h3>Long-context Binary Decision</h3>
+          <p>Decide a Yes/No question from archive evidence buried among neutral notes, from 2,048 to 65,536 tokens across six reasoning types.</p>
+          <dl class="probe-facts"><div><dt>Context</dt><dd>2,048 – 65,536</dd></div><div><dt>Types</dt><dd>fact → logic</dd></div><div><dt>Score</dt><dd>Strict Yes/No</dd></div></dl>
+        </article>
+        <article class="probe-card" data-probe="P3">
+          <div class="probe-top"><span class="probe-id">P3</span><span class="probe-count" data-count="3">4,000</span></div>
+          <div class="probe-glyph">⌕<span>7F</span></div>
+          <h3>Long-context Retrieval</h3>
+          <p>Retrieve a number, string or unique identifier from archive records — single target, multi-target or batch-conditional, amid up to 20 distractors.</p>
+          <dl class="probe-facts"><div><dt>Context</dt><dd>2,048 – 65,536</dd></div><div><dt>Forms</dt><dd>single · multi · conditional</dd></div><div><dt>Score</dt><dd>Exact retrieval</dd></div></dl>
+        </article>
+        <article class="probe-card" data-probe="P4">
+          <div class="probe-top"><span class="probe-id">P4</span><span class="probe-count" data-count="4">3,000</span></div>
+          <div class="probe-glyph">×200</div>
+          <h3>Repetition</h3>
+          <p>Repeat a word, phrase or sentence exactly 10–200 times in one of three output structures and four separators.</p>
+          <dl class="probe-facts"><div><dt>Repetitions</dt><dd>10 – 200</dd></div><div><dt>Unit</dt><dd>1 – 20 tokens</dd></div><div><dt>Score</dt><dd>Exact sequence</dd></div></dl>
+        </article>
+      </div>
+    </section>
+
+    <section class="section tinted" id="dataset">
+      <div class="section-head">
+        <div>
+          <p class="kicker">Dataset anatomy</p>
+          <h2>Built to be measured, not just read.</h2>
+        </div>
+        <p class="section-intro">All 20,000 samples passed the dataset validator: unique IDs and prompt hashes, exact rendered context lengths, intact evidence and zero split leakage.</p>
+      </div>
+      <div class="dataset-grid">
+        <div class="panel length-panel">
+          <div class="panel-head"><h3>Context-length coverage</h3><span class="legend-note">samples · sqrt scale</span></div>
+          <div id="length-chart" class="length-chart" aria-label="Context length distribution"></div>
+          <div class="split-bar" aria-label="Split sizes">
+            <div style="--w:70%" class="split train"><span>Train</span><b id="split-train">14,000</b></div>
+            <div style="--w:15%" class="split validation"><span>Validation</span><b id="split-validation">3,000</b></div>
+            <div style="--w:15%" class="split test"><span>Test</span><b id="split-test">3,000</b></div>
+          </div>
+        </div>
+        <div class="panel ledger-panel">
+          <div class="panel-head"><h3>Validation ledger</h3><span class="badge ok">0 errors</span></div>
+          <ul class="ledger">
+            <li><span>Total samples</span><b id="val-total">20,000</b></li>
+            <li><span>Unique sample IDs</span><b id="val-ids">20,000</b></li>
+            <li><span>Unique prompt hashes</span><b id="val-hashes">20,000</b></li>
+            <li><span>Rendered lengths verified</span><b id="val-lengths">20,000</b></li>
+            <li><span>Family split leakage</span><b id="val-leak">0</b></li>
+            <li><span>Template cross-split overlap</span><b id="val-tmpl">0</b></li>
+          </ul>
+          <p class="ledger-foot">Validation re-tokenizes the full rendered prompt with the primary Qwen2.5 tokenizer and re-renders the chat template for every record.</p>
+        </div>
+      </div>
+      <div class="taxonomy-strip">
+        <div class="tax-item"><span>P1 dimensions</span><b>4 char types · 5 target lengths · 2 task forms · 3 positions</b></div>
+        <div class="tax-item"><span>P2 dimensions</span><b>6 task types · 3 complexities · 3 distractor levels · 5 positions</b></div>
+        <div class="tax-item"><span>P3 dimensions</span><b>3 target types · 3 retrieval forms · 4 target lengths · 4 distractor counts</b></div>
+        <div class="tax-item"><span>P4 dimensions</span><b>3 unit types · 5 unit lengths · 4 counts · 3 structures · 4 separators</b></div>
+      </div>
+    </section>
+
+    <section class="section" id="results">
+      <div class="section-head">
+        <div>
+          <p class="kicker">Measured on real inference</p>
+          <h2>What the systems actually did.</h2>
+        </div>
+        <p class="section-intro">Greedy decoding, temperature 0, fixed seed, full test split within each model's context window. Raw outputs were scored automatically. No number on this page is illustrative.</p>
+      </div>
+      <div class="result-meta" id="result-meta"><span class="pill">loading results…</span></div>
+      <div class="scorecards" id="scorecards"></div>
+      <div class="chart-grid">
+        <div class="panel chart-panel">
+          <div class="panel-head"><h3>P2 · Binary decision by context length</h3><span class="legend-note">exact match %</span></div>
+          <div id="p2-chart" class="line-chart"></div>
+          <p class="chart-note">Qwen2.5-7B-Instruct is evaluated only where its 32,768-token window supports the prompt. Qwen3 covers 65,536.</p>
+        </div>
+        <div class="panel chart-panel">
+          <div class="panel-head"><h3>P3 · Retrieval by context length</h3><span class="legend-note">exact match %</span></div>
+          <div id="p3-chart" class="line-chart"></div>
+          <p class="chart-note">Scores are exact string match of the complete answer, including order for multi-target retrieval.</p>
+        </div>
+      </div>
+      <div class="protocol-note">
+        <div><h3>Protocol</h3><p>OpenAI-compatible <code>/v1/chat/completions</code> via vLLM 0.29.0. Temperature 0.0 · top-p 1.0 · seed 20261222. Max output tokens: P1 128 · P2 64 · P3 128 · P4 6,144. Every test item whose rendered prompt fits the served context is sent; skipped items are reported, never truncated.</p></div>
+        <div><h3>What we do not claim</h3><p>These results describe two Qwen inference systems on this probe suite. They are not a ranking of model families, nor a reproduction of any earlier paper. No logits, hidden states or classifier experiments are included in v1.</p></div>
+      </div>
+    </section>
+
+    <section class="section tinted" id="examples">
+      <div class="section-head">
+        <div>
+          <p class="kicker">Inside the probe</p>
+          <h2>Real test-set examples.</h2>
+        </div>
+        <p class="section-intro">A small, human-readable slice of each probe. The full prompts stay on the data server; these are the target elements and questions.</p>
+      </div>
+      <div class="example-tabs" id="example-tabs" role="tablist" aria-label="Probe examples"></div>
+      <div class="example-grid" id="example-grid"></div>
+    </section>
+
+    <section class="section" id="reproduce">
+      <div class="section-head">
+        <div>
+          <p class="kicker">Open by construction</p>
+          <h2>Reproduce it end to end.</h2>
+        </div>
+        <p class="section-intro">Code, small reports, the site and a handful of examples live in Git. The 20,000 heavy JSONL records remain on the data server, addressed by SHA-256.</p>
+      </div>
+      <div class="repro-grid">
+        <div class="code-card">
+          <div class="code-head"><span>01</span> Generate</div>
+          <pre><code>python scripts/generate_dataset.py \
+  --out dataset_v1.0.0 --workers 24</code></pre>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><span>02</span> Validate</div>
+          <pre><code>python -m llm_rtf.validate \
+  --dataset dataset_v1.0.0 \
+  --tokenizer-path /path/to/Qwen2.5-7B-Instruct</code></pre>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><span>03</span> Evaluate</div>
+          <pre><code>python -m llm_rtf.evaluate \
+  --dataset dataset_v1.0.0 --probe P2 --split test \
+  --model Qwen2.5-7B-Instruct \
+  --endpoint http://127.0.0.1:18001</code></pre>
+        </div>
+      </div>
+      <div class="repro-foot">
+        <p>Tokenizer fingerprints are pinned in the metadata. Data records carry per-file SHA-256 hashes. Evaluation records keep the raw response, finish reason, usage and latency.</p>
+        <div class="fingerprints" id="fingerprints"></div>
+      </div>
+    </section>
+
+    <section class="closing">
+      <p class="kicker">Take it further</p>
+      <h2>Probe your own inference system.</h2>
+      <p>The dataset is open for research on tokenization, context handling and output fidelity. Start from the repository, read the specification, and run the suite against an OpenAI-compatible endpoint.</p>
+      <div class="hero-actions centered">
+        <a class="button primary dark" href="https://github.com/Dzy-HW-XD/LLM-RTF-Benchmark" target="_blank" rel="noopener">View on GitHub <span aria-hidden="true">↗</span></a>
+        <a class="button ghost" href="#top">Back to top</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div>
+      <span class="brand-mark small" aria-hidden="true">R</span>
+      <span>LLM-RTF Benchmark · v1.0.0</span>
+    </div>
+    <p>Inspired by the probe families of <em>Fingerprinting Inference Systems of Large Language Models</em> (arXiv:2605.29979). This is an independent extension, not a reproduction of that paper's dataset.</p>
+    <p class="footer-meta">Content-addressed static release · Built for Ethereum Swarm · MIT License</p>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{
+  "dataset_version": "1.0.0",
+  "primary_tokenizer": "qwen2.5-7b-instruct",
+  "transformers_version": "5.20.2",
+  "tokenizers": {
+    "qwen2.5-7b-instruct": {
+      "model_name": "Qwen/Qwen2.5-7B-Instruct",
+      "tokenizer_name": "Qwen2Tokenizer",
+      "tokenizer_revision": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+      "tokenizer_version": "transformers-5.20.2",
+      "tokenizer_json_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+      "vocab_size": 151665,
+      "model_local_path": "/home/dzy/apex4-sdc/models/qwen2.5-7b-instruct-bf16",
+      "role": "primary_length_control",
+      "chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+      "special_token_ids": {
+        "bos": null,
+        "eos": 151645,
+        "pad": 151643,
+        "im_start": 151644,
+        "im_end": 151645
+      }
+    },
+    "qwen3-30b-a3b-instruct-2507": {
+      "model_name": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+      "tokenizer_name": "Qwen2Tokenizer",
+      "tokenizer_revision": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "tokenizer_version": "transformers-5.20.2",
+      "tokenizer_json_sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "vocab_size": 151669,
+      "model_local_path": "/home/dzy/models/Qwen3-30B-A3B-Instruct-2507",
+      "role": "secondary_audit",
+      "chat_template_sha256": "64f85b198065d0fba2a81f37e10ed68161ce2c19a754c7100e67e0ca2ee9c326",
+      "special_token_ids": {
+        "bos": null,
+        "eos": 151645,
+        "pad": 151643,
+        "im_start": 151644,
+        "im_end": 151645
+      }
+    }
+  },
+  "measurement": "token counts use add_special_tokens=False on the rendered chat prompt",
+  "note": "Qwen2.5-7B-Instruct is the primary length controller; Qwen3-30B-A3B-Instruct-2507 is the secondary audit tokenizer."
+}

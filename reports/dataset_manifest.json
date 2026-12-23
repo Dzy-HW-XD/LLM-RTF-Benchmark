@@ -1,0 +1,66 @@
+{
+  "dataset_version": "1.0.0",
+  "created_utc": "2026-12-22T10:05:10Z",
+  "total_samples": 20000,
+  "probe_counts": {
+    "P1": 5000,
+    "P2": 8000,
+    "P3": 4000,
+    "P4": 3000
+  },
+  "split_counts": {
+    "train": 14000,
+    "validation": 3000,
+    "test": 3000
+  },
+  "files": {
+    "P1_Rare_Token/test.jsonl": {
+      "sha256": "246e5a7e5ba0e85a22db6ecc001ee341a15c0dbdfe5bb0e02d1b8f35a059a0a4",
+      "bytes": 25221123
+    },
+    "P1_Rare_Token/train.jsonl": {
+      "sha256": "a6eb06861604c0ae94c1bb7c528dbd12e4c53a0309960e4837b96ade11cffa28",
+      "bytes": 116399298
+    },
+    "P1_Rare_Token/validation.jsonl": {
+      "sha256": "105f5dec82d328b751c72a99f3ed43909ee77fff16bb569694675b02db84e038",
+      "bytes": 24675163
+    },
+    "P2_Binary_Decision/test.jsonl": {
+      "sha256": "dab74f20cea3b7821dfbe947b8a2668d0606e2ecff27f06ba81ca33f4ca367e8",
+      "bytes": 420760259
+    },
+    "P2_Binary_Decision/train.jsonl": {
+      "sha256": "a64f83078c16a7f06af3830bcec6a8ca4d4d18e6df62129126192e07ea20c879",
+      "bytes": 1963455047
+    },
+    "P2_Binary_Decision/validation.jsonl": {
+      "sha256": "d11fd927828ab87cc1f5d76911cc038508bfcdb50d79723b5123a18d43311d8e",
+      "bytes": 420795080
+    },
+    "P3_Long_Context_Retrieval/test.jsonl": {
+      "sha256": "f460b36623085af0216577f3f281eb707f32253fe588abf469093f4aa5661ebe",
+      "bytes": 177531530
+    },
+    "P3_Long_Context_Retrieval/train.jsonl": {
+      "sha256": "a408471d6c2b5c98757d909c3668e0f5c59b1236d88db548f14b06517274c4cc",
+      "bytes": 828487853
+    },
+    "P3_Long_Context_Retrieval/validation.jsonl": {
+      "sha256": "d0ff5627531d8f596fda559ae1f42b1c3b1f923a768710deb41cbbc5a6f9ae16",
+      "bytes": 177532860
+    },
+    "P4_Repetition/test.jsonl": {
+      "sha256": "48279ea40e5c3f2d928bf144653695891d3763e2e09039f4c7dc0a0151aa6443",
+      "bytes": 2616158
+    },
+    "P4_Repetition/train.jsonl": {
+      "sha256": "e5e16ef4ce5b218788d600af29617934ac72f7b058c393c4f89aa5b6a3eafa11",
+      "bytes": 11172684
+    },
+    "P4_Repetition/validation.jsonl": {
+      "sha256": "0ed88313f44d802ce255647568e212d84be8dcbdb811302f18b9bcb2721b5ae1",
+      "bytes": 2437997
+    }
+  }
+}
