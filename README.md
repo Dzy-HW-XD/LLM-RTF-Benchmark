@@ -2,7 +2,7 @@
 
 **A 20,000-sample, reproducible prompt-probe suite for studying the behaviour of LLM inference systems.**
 
-[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/918b53807f82703b56c9487f82a3a8a68c3279fe5b53ef322e406aa8f9079b10/)
+[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4/)
 [![Dataset](https://img.shields.io/badge/dataset-v1.0.0-18201c)](SPECIFICATION.md)
 [![License](https://img.shields.io/badge/license-MIT-d97745)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-345c8a)](pyproject.toml)
@@ -41,10 +41,14 @@ examples.
 
 ## Website and links
 
-- **Live website (Swarm, content-addressed):** https://bzz.limo/bzz/918b53807f82703b56c9487f82a3a8a68c3279fe5b53ef322e406aa8f9079b10/
-  (reference `918b53807f82703b56c9487f82a3a8a68c3279fe5b53ef322e406aa8f9079b10`).
+- **Live website (Swarm, content-addressed):** https://bzz.limo/bzz/d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4/
+  (reference `d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4`).
   The same files are in [site/index.html](site/index.html); publication details and
   mirror gateways are in [reports/publication.json](reports/publication.json).
+- **Bilingual:** use the header toggle (中文 / EN) or append `?lang=zh` / `?lang=en`
+  to the website URL. The choice is remembered in the browser. Dataset prompts and
+  expected answers stay in their original English — only the site interface,
+  labels and captions are translated. Chinese README: [README.zh-CN.md](README.zh-CN.md).
 - **Source:** https://github.com/Dzy-HW-XD/LLM-RTF-Benchmark
 
 ## What is included

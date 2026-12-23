@@ -152,7 +152,8 @@ def main():
                           expected_values=m["expected_values"], retrieval_form=m["retrieval_form"])
             else:
                 ex.update(kind="unit", unit=m["unit"], count=m["repetition_count"], structure=m["structure"],
-                          unit_type=m["unit_type"], separator_text=m["separator_text"],
+                          unit_type=m["unit_type"], unit_token_length=m["unit_token_length"],
+                          separator_text=m["separator_text"],
                           expected_preview=r["expected_answer"][:180])
             examples.append(ex)
     (OUT / "examples.json").write_text(json.dumps({"examples": examples}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

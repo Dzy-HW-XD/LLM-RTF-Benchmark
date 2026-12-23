@@ -135,6 +135,7 @@
       "count": 100,
       "structure": "continuous",
       "unit_type": "word",
+      "unit_token_length": 1,
       "separator_text": " ",
       "expected_preview": "quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet quiet "
     },
@@ -149,6 +150,7 @@
       "count": 100,
       "structure": "delimited",
       "unit_type": "phrase",
+      "unit_token_length": 2,
       "separator_text": " | ",
       "expected_preview": "1. yellow thunder\n2. yellow thunder\n3. yellow thunder\n4. yellow thunder\n5. yellow thunder\n6. yellow thunder\n7. yellow thunder\n8. yellow thunder\n9. yellow thunder\n10. yellow thunder"
     },
@@ -163,6 +165,7 @@
       "count": 100,
       "structure": "line_by_line",
       "unit_type": "sentence",
+      "unit_token_length": 10,
       "separator_text": "\n",
       "expected_preview": "Valley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac valley glacier river.\nValley feather quiet zodiac va"
     }

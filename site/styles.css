@@ -32,6 +32,9 @@ a:hover { color: var(--green); }
 .site-header nav a:hover { border-color: var(--ink); }
 .site-header nav a.nav-cta { border: 1px solid var(--ink); border-radius: 999px; padding: 6px 15px; color: var(--ink); }
 .site-header nav a.nav-cta:hover { background: var(--ink); color: var(--paper); }
+.lang-toggle { font-family: var(--mono); font-size: 12px; line-height: 1.2; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: transparent; color: var(--ink-2); cursor: pointer; min-width: 48px; }
+.lang-toggle:hover { border-color: var(--ink); color: var(--ink); background: var(--paper-2); }
+.lang-toggle:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 
 main { overflow: hidden; }
 .hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr); align-items: center; gap: clamp(32px, 6vw, 96px); padding: clamp(56px, 8vw, 120px) clamp(20px, 5vw, 72px) clamp(40px, 5vw, 72px); max-width: 1400px; margin: 0 auto; }
@@ -199,6 +202,19 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: clamp(34px, 4.4vw, 
 .site-footer p { margin: 0; max-width: 620px; }
 .footer-meta { flex-basis: 100%; border-top: 1px solid var(--line); padding-top: 14px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
+/* Simplified Chinese typography: keep the same editorial palette, adjust the
+   Latin display settings so CJK headings read naturally. */
+html[lang="zh-CN"] { --serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", "Iowan Old Style", "Palatino Linotype", Georgia, serif; }
+html[lang="zh-CN"] h1 { font-size: clamp(42px, 9vw, 96px); line-height: 1.08; letter-spacing: -0.02em; }
+html[lang="zh-CN"] h1 em { font-style: normal; }
+html[lang="zh-CN"] h2 { font-size: clamp(32px, 4vw, 52px); line-height: 1.18; letter-spacing: -0.01em; }
+html[lang="zh-CN"] .principle h3, html[lang="zh-CN"] .probe-card h3, html[lang="zh-CN"] .panel-head h3, html[lang="zh-CN"] .scorecard h3 { letter-spacing: 0; }
+html[lang="zh-CN"] .kicker, html[lang="zh-CN"] .eyebrow { letter-spacing: 0.08em; }
+html[lang="zh-CN"] .lede { line-height: 1.75; }
+html[lang="zh-CN"] .section-intro, html[lang="zh-CN"] .principle p, html[lang="zh-CN"] .probe-card > p { line-height: 1.75; }
+html[lang="zh-CN"] .hero-stats dt, html[lang="zh-CN"] .probe-facts dt, html[lang="zh-CN"] .tax-item span { letter-spacing: 0.04em; }
+html[lang="zh-CN"] .brand-tag { letter-spacing: 0.08em; }
+
 @media (max-width: 980px) {
   .hero { grid-template-columns: 1fr; }
   .hero-art { max-width: 520px; }
@@ -210,6 +226,8 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: clamp(34px, 4.4vw, 
 }
 @media (max-width: 680px) {
   .site-header nav a:not(.nav-cta) { display: none; }
+  .site-header { gap: 12px; }
+  .site-header nav { gap: 10px; }
   .hero-stats { grid-template-columns: repeat(2, 1fr); gap: 12px 0; }
   .hero-stats div:nth-child(3) { border-left: 0; padding-left: 0; }
   .probe-grid, .scorecards, .repro-grid, .example-grid { grid-template-columns: 1fr; }
@@ -218,6 +236,12 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: clamp(34px, 4.4vw, 
   .split span { display: none; }
   .length-chart { gap: 5px; }
   h1 { font-size: clamp(46px, 15vw, 76px); }
+}
+@media (max-width: 420px) {
+  .brand-tag { display: none; }
+  .site-header { padding-left: 16px; padding-right: 16px; }
+  .site-header nav a.nav-cta { padding: 6px 10px; }
+  .lang-toggle { padding: 6px 9px; min-width: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

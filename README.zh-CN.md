@@ -2,7 +2,7 @@
 
 **面向大语言模型推理系统行为研究的 20,000 条可复现 Prompt 探针基准。**
 
-[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/918b53807f82703b56c9487f82a3a8a68c3279fe5b53ef322e406aa8f9079b10/)
+[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4/)
 [![Dataset](https://img.shields.io/badge/dataset-v1.0.0-18201c)](SPECIFICATION.md)
 [![License](https://img.shields.io/badge/license-MIT-d97745)](LICENSE)
 
@@ -13,7 +13,9 @@ Qwen Chat 模板精确控制，评分全部自动完成。项目受
 ([arXiv:2605.29979](https://arxiv.org/abs/2605.29979)) 的四类探针启发，是独立扩展，
 不是该论文数据集的复刻。v1.0.0 不包含 Reduction DAG、logits、hidden states 或分类器实验。
 
-**在线网站（Swarm）：** https://bzz.limo/bzz/918b53807f82703b56c9487f82a3a8a68c3279fe5b53ef322e406aa8f9079b10/
+**在线网站（Swarm）：** https://bzz.limo/bzz/d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4/
+
+**中英文切换：** 点击网页右上角的 `中文 / EN` 按钮，或在网址后追加 `?lang=zh` / `?lang=en`。选择会保存在浏览器中，下次访问自动沿用；首次访问跟随浏览器语言。数据集中的 Prompt、问题、证据与标准答案保留原始英文（与模型实际输入一致），仅站点界面、指标标签、图表与说明文字提供中文翻译。
 
 ## 数据集一览
 

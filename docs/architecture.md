@@ -109,6 +109,33 @@ published server results.
 3. Every published metric can be recomputed from raw results on the server by
    `scripts/summarize_runs.py`.
 
+## Bilingual front-end
+
+The static site is English by default with a complete Simplified Chinese locale:
+
+* `site/i18n.js` holds two flat dictionaries (`en`, `zh`) of 185 keys each. They
+  cover all static copy, navigation, probe cards, dataset annotations, results
+  labels, chart tooltips, example captions and enum values. Placeholders
+  (`{n}`, `{value}`, `{model}` …) are identical across languages.
+* `site/index.html` keeps English text as the fallback and marks each node with
+  `data-i18n` / `data-i18n-html` / `data-i18n-aria`. `site/app.js` swaps text on
+  load and on toggle, then re-renders the dynamic scorecards, charts and
+  examples from the loaded JSON (no page reload, no re-fetch).
+* The header button (`中文` ↔ `EN`) is keyboard-focusable and has an accessible
+  label. The chosen language is persisted in `localStorage` (`llm-rtf-lang`) and
+  mirrored to `?lang=en|zh` with `history.replaceState`, so a URL can be shared
+  in a specific language. First visit follows `navigator.language`.
+* Dataset content — prompts, target strings, evidence, questions, expected
+  answers — is **not translated**. It stays exactly as the models saw it, and
+  the Examples section says so in both languages. Only the surrounding interface
+  is localized.
+* Chinese typography uses a CJK serif stack for display headings and relaxed
+  line-height; mobile (390 px) was checked for horizontal overflow.
+
+Tests in `tests/test_site_i18n.py` verify dictionary key parity, placeholder
+parity, that every static `data-i18n*` key exists, that the toggle and script
+tag are present, and that example payloads carry the P4 unit token length.
+
 ## Publication
 
 The static site is uploaded to Swarm as a USTAR tar collection via
