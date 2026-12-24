@@ -32,12 +32,32 @@ present a quick-check score as a full-suite result.
   has no answers and asks the model to reply with four marked blocks.
 - `answer-key.md` — expected answers, exact scoring rules and a grader prompt.
 - `README.md` — a one-page overview of this folder.
+- `agent-quick-start.md` — the short example to paste into an agent that already has
+  its own model API configured; the agent reads this `SKILL.md`, runs the check
+  against its own endpoint and reports back. The user-facing entry point.
+
+## Shortcut — "Benchmark Quick Start, copy this to your agent"
+
+A user who wants their agent to test the model the agent itself runs on pastes
+`agent-quick-start.md` (the whole file) into the conversation. It tells the agent to
+read `SKILL.md`, take the endpoint, model name and key from its own environment or
+config, run `quick_eval.py`, and report the per-item verdicts. When a user says
+something like "run the LLM-RTF Quick Check with my agent's API", follow that file:
+use the endpoint and credentials the agent already has, never print the key, and
+fall back to asking the user only if they cannot be found.
+
+`quick_eval.py` also accepts the configuration from environment variables so an agent
+does not have to put secrets on the command line: `LLM_RTF_ENDPOINT` (or
+`OPENAI_BASE_URL`), `LLM_RTF_MODEL`, `LLM_RTF_API_KEY` (or `OPENAI_API_KEY`) and
+`LLM_RTF_MAX_CONTEXT`.
 
 ## Mode A — evaluate an API endpoint (protocol-faithful)
 
 1. Ask the user for the endpoint base URL and the served model name (for
    example `http://127.0.0.1:8000` and `my-model`). Optionally ask for the
-   served context window (`max_model_len`).
+   served context window (`max_model_len`). If the user asks you to test the model
+   **you** are configured with, use your own configured endpoint, model and key
+   instead of asking — see `agent-quick-start.md`.
 2. Run the runner from this folder:
 
    ```bash
@@ -46,8 +66,10 @@ present a quick-check score as a full-suite result.
    ```
 
    Add `--probe P1` (repeatable) to run a single probe. `--timeout 1800` is the
-   per-request timeout in seconds. Use `--api-key` or the `OPENAI_API_KEY`
-   environment variable only if the endpoint needs a bearer token.
+   per-request timeout in seconds. `--endpoint`, `--model`, `--api-key` and
+   `--max-context` fall back to `LLM_RTF_ENDPOINT` (or `OPENAI_BASE_URL`),
+   `LLM_RTF_MODEL`, `LLM_RTF_API_KEY` (or `OPENAI_API_KEY`) and
+   `LLM_RTF_MAX_CONTEXT`. Never print the key or write it into the report.
 3. The runner sends each item's original `system_prompt` and `user_prompt` as two
    chat messages, with `temperature=0.0`, `top_p=1.0`, `seed=20261222`, `stream=false`
    and the published per-item `max_tokens`: P1 128, P2 64, P3 128, P4 756

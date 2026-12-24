@@ -116,6 +116,23 @@
           </div>
           <p class="section-intro" data-i18n="skill.intro">A portable Agent Skill built from the same four real eval items: copy one self-test prompt into any chat model, or point a standard-library script at an OpenAI-compatible endpoint. The official deterministic scorers run right here in your browser.</p>
         </div>
+        <div class="skill-quickstart" id="skill-quickstart">
+          <div class="skill-quickstart-copy">
+            <span class="skill-quickstart-tag" data-i18n="skill.agent.tag">Benchmark Quick Start · copy this to your agent</span>
+            <h3 data-i18n="skill.agent.title">Give your agent the four probes — it tests its own API.</h3>
+            <p data-i18n="skill.agent.body">Paste one short message into your coding agent. It reads SKILL.md, uses the endpoint, model and key it already has configured, runs the four items through its own API, and reports the verdicts. No setup, no pasting answers — the agent does the run.</p>
+            <div class="skill-actions">
+              <button class="button primary" id="skill-agent-copy" type="button" data-i18n="skill.agent.button">Copy the agent prompt</button>
+              <a class="button ghost" href="skills/llm-rtf-quick-check/agent-quick-start.md" download data-i18n="skill.agent.download">Download .md</a>
+            </div>
+            <p class="skill-status" id="skill-agent-status" role="status" aria-live="polite"></p>
+            <p class="skill-hint" data-i18n="skill.agent.hint">It only reads the skill and calls your agent's configured model API; the key stays in your environment. If the API is not OpenAI chat-completions compatible, the prompt tells the agent how to call it with its own client and score the replies.</p>
+          </div>
+          <div class="skill-quickstart-preview">
+            <div class="skill-preview-head"><span data-i18n="skill.agent.previewLabel">What the agent receives</span><span class="skill-preview-meta" data-i18n="skill.agent.previewMeta">agent-quick-start.md</span></div>
+            <pre class="skill-preview" id="skill-agent-preview" tabindex="0"></pre>
+          </div>
+        </div>
         <div class="skill-grid">
           <article class="skill-card">
             <h3 data-i18n="skill.copy.title">Copy one self-test prompt.</h3>
@@ -157,6 +174,7 @@
           <h3 data-i18n="skill.files.title">Inside the skill</h3>
           <ul class="skill-file-list">
             <li><a href="skills/llm-rtf-quick-check/SKILL.md" download><code>SKILL.md</code></a><span data-i18n="skill.file.skill">Agent Skill instructions: frontmatter, two modes, scoring rules</span></li>
+            <li><a href="skills/llm-rtf-quick-check/agent-quick-start.md" download><code>agent-quick-start.md</code></a><span data-i18n="skill.file.agent">Short Benchmark Quick Start to paste into your agent — it tests its own API</span></li>
             <li><a href="skills/llm-rtf-quick-check/chat-self-test.md" download><code>chat-self-test.md</code></a><span data-i18n="skill.file.chat">One self-contained message to paste into a chat model — no answers</span></li>
             <li><a href="skills/llm-rtf-quick-check/answer-key.md" download><code>answer-key.md</code></a><span data-i18n="skill.file.key">Expected answers and scoring rules — private</span></li>
             <li><a href="skills/llm-rtf-quick-check/items.json" download><code>items.json</code></a><span data-i18n="skill.file.items">The four items: verbatim prompts, answers, budgets, scorers</span></li>

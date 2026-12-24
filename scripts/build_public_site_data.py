@@ -53,14 +53,17 @@ if skill_src.exists():
     shutil.copytree(skill_src, skill_dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store"))
     items = json.loads((skill_src / "items.json").read_text(encoding="utf-8"))
     chat_prompt = (skill_src / "chat-self-test.md").read_text(encoding="utf-8")
+    agent_prompt = (skill_src / "agent-quick-start.md").read_text(encoding="utf-8")
     skill_site = {
         "name": items["name"],
         "version": items["version"],
         "dataset_version": items["dataset_version"],
         "chat_prompt_chars": len(chat_prompt),
         "preview": "\n".join(chat_prompt.splitlines()[:16]) + "\n…",
+        "agent_prompt_chars": len(agent_prompt),
+        "agent_prompt_preview": agent_prompt,
         "items": [{"sample_id": it["sample_id"], "probe": it["probe"]} for it in items["items"]],
-        "files": ["SKILL.md", "chat-self-test.md", "answer-key.md", "items.json", "quick_eval.py", "README.md"],
+        "files": ["SKILL.md", "agent-quick-start.md", "chat-self-test.md", "answer-key.md", "items.json", "quick_eval.py", "README.md"],
     }
     (data / "skill.json").write_text(json.dumps(skill_site, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("wrote", skill_dst, "and", data / "skill.json")

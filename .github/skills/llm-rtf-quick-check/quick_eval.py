@@ -16,6 +16,12 @@ CHAT (copy-paste reply, no finish_reason available)::
 
     python quick_eval.py --score-chat reply.txt --out quick-check-chat-results.json
 
+When the flags are omitted, API mode reads the agent's own configuration from the
+environment: ``LLM_RTF_ENDPOINT`` (or ``OPENAI_BASE_URL``), ``LLM_RTF_MODEL``,
+``LLM_RTF_API_KEY`` (or ``OPENAI_API_KEY``) and ``LLM_RTF_MAX_CONTEXT``::
+
+    python quick_eval.py --out quick-check-results.json
+
 This is a four-item quick check, not the 24,000-item benchmark. Never send
 ``items.json`` or ``answer-key.md`` to the model under test.
 
@@ -28,6 +34,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 import re
 import sys
 import time
@@ -375,7 +382,8 @@ def summarize(rows: list[dict], items: list[dict]) -> dict[str, Any]:
     }
 
 
-def print_table(rows: list[dict], out=sys.stdout) -> None:
+def print_table(rows: list[dict], out=None) -> None:
+    out = out or sys.stdout
     print(f"{'Probe':<6}{'Sample':<16}{'Status':<8}{'Correct':<9}{'Finish':<10}Detail", file=out)
     print("-" * 92, file=out)
     for r in rows:
@@ -405,22 +413,38 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", default="quick-check-results.json", help="where to write the JSON result")
     p.add_argument("--probe", action="append", choices=["P1", "P2", "P3", "P4"],
                    help="run only this probe (repeatable); default: all four")
-    p.add_argument("--endpoint", help="OpenAI-compatible base URL, e.g. http://127.0.0.1:8000 (API mode)")
-    p.add_argument("--model", help="served model name for the API request (API mode)")
+    p.add_argument("--endpoint", help="OpenAI-compatible base URL, e.g. http://127.0.0.1:8000. "
+                                     "Default: $LLM_RTF_ENDPOINT or $OPENAI_BASE_URL (API mode)")
+    p.add_argument("--model", help="served model name for the API request. "
+                                  "Default: $LLM_RTF_MODEL (API mode)")
     p.add_argument("--max-context", type=int, default=0,
                    help="served context window in tokens; 0 = unknown, send every item. "
-                        "An item is skipped when context_length + max_tokens > this value.")
+                        "Default: $LLM_RTF_MAX_CONTEXT. An item is skipped when "
+                        "context_length + max_tokens > this value.")
     p.add_argument("--timeout", type=float, default=1800.0, help="per-request timeout in seconds (default 1800)")
     p.add_argument("--api-key", default=None,
-                   help="bearer token; default: the OPENAI_API_KEY environment variable, if set")
+                   help="bearer token; default: $LLM_RTF_API_KEY, then $OPENAI_API_KEY")
     p.add_argument("--score-chat", metavar="REPLY_FILE", default=None,
                    help="chat mode: score a reply produced from chat-self-test.md")
     args = p.parse_args(argv)
 
+    # An agent already has its model endpoint configured: accept it from the flags
+    # or from environment variables, and never print the key.
+    endpoint = args.endpoint or os.environ.get("LLM_RTF_ENDPOINT") or os.environ.get("OPENAI_BASE_URL")
+    model = args.model or os.environ.get("LLM_RTF_MODEL")
+    api_key = args.api_key or os.environ.get("LLM_RTF_API_KEY") or os.environ.get("OPENAI_API_KEY") or None
+    if not args.max_context:
+        try:
+            args.max_context = int(os.environ.get("LLM_RTF_MAX_CONTEXT") or 0)
+        except ValueError:
+            p.error("LLM_RTF_MAX_CONTEXT must be an integer number of tokens")
+
     if args.score_chat and (args.endpoint or args.model):
         p.error("--score-chat cannot be combined with --endpoint/--model")
-    if not args.score_chat and not (args.endpoint and args.model):
-        p.error("API mode needs --endpoint and --model; or use --score-chat REPLY_FILE")
+    if not args.score_chat and not (endpoint and model):
+        p.error("API mode needs an endpoint and a model name: pass --endpoint/--model or set "
+                 "LLM_RTF_ENDPOINT (or OPENAI_BASE_URL) and LLM_RTF_MODEL; "
+                 "or use --score-chat REPLY_FILE")
 
     data = json.loads(Path(args.items).read_text(encoding="utf-8"))
     items: list[dict] = data["items"]
@@ -436,10 +460,7 @@ def main(argv: list[str] | None = None) -> int:
         rows = score_chat(text, items)
         mode = "chat"
     else:
-        api_key = args.api_key
-        if api_key is None:
-            import os
-            api_key = os.environ.get("OPENAI_API_KEY") or None
+        print(f"Endpoint: {endpoint} · model: {model} · max_context: {args.max_context or 'unknown'}", flush=True)
         rows = []
         for it in items:
             if args.max_context and it["context_length"] + it["max_tokens"] > args.max_context:
@@ -455,7 +476,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             print(f"[{it['sample_id']}] requesting {it['context_length']:,} context tokens, max_tokens={it['max_tokens']} ...",
                   flush=True)
-            row = run_item(it, args.endpoint, args.model, args.timeout, api_key)
+            row = run_item(it, endpoint, model, args.timeout, api_key)
             rows.append(row)
             print(f"[{it['sample_id']}] {row['status']}"
                   + (f" — {row['error'][:160]}" if row.get("error") else
@@ -469,8 +490,8 @@ def main(argv: list[str] | None = None) -> int:
         "dataset_version": data.get("dataset_version"),
         "mode": mode,
         "generated_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "model": args.model if mode == "api" else None,
-        "endpoint": args.endpoint if mode == "api" else None,
+        "model": model if mode == "api" else None,
+        "endpoint": endpoint if mode == "api" else None,
         "max_context": args.max_context if mode == "api" else None,
         "decoding": data.get("decoding") if mode == "api" else None,
         "summary": summary,

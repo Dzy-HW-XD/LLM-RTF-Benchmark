@@ -2,7 +2,7 @@
 
 **A 24,000-sample, evaluation-only prompt-probe suite for studying the behaviour of LLM inference systems.**
 
-[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/)
+[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/3dae5b47a754f1f4e0d12570c201bfeb9c39e9288e59d50a8bc51814a9c21745/)
 [![Dataset](https://img.shields.io/badge/dataset-v2.0.0-18201c)](SPECIFICATION.md)
 [![License](https://img.shields.io/badge/license-MIT-d97745)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-345c8a)](pyproject.toml)
@@ -50,8 +50,8 @@ code, small reports, the website and a few examples.
 
 ## Website and links
 
-- **Live website (Swarm, content-addressed):** https://bzz.limo/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/
-  (reference `637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf`).
+- **Live website (Swarm, content-addressed):** https://bzz.limo/bzz/3dae5b47a754f1f4e0d12570c201bfeb9c39e9288e59d50a8bc51814a9c21745/
+  (reference `3dae5b47a754f1f4e0d12570c201bfeb9c39e9288e59d50a8bc51814a9c21745`).
   The same files are in [site/index.html](site/index.html); publication details and
   mirror gateways are in [reports/publication.json](reports/publication.json).
 - **Bilingual:** use the header toggle (中文 / EN) or append `?lang=zh` / `?lang=en`
@@ -65,14 +65,41 @@ code, small reports, the website and a few examples.
 [`.github/skills/llm-rtf-quick-check/`](.github/skills/llm-rtf-quick-check/README.md) is a
 self-contained **Agent Skill** built from the same four real eval items as the walkthrough
 (P1 `RTF-P1-00024`, P2 `RTF-P2-00009`, P3 `RTF-P3-00030`, P4 `RTF-P4-00011`), with their
-verbatim prompts, expected answers and published budgets. Three ways to use it:
+verbatim prompts, expected answers and published budgets.
+
+### Benchmark Quick Start — copy this to your agent
+
+**Paste [`agent-quick-start.md`](.github/skills/llm-rtf-quick-check/agent-quick-start.md)
+into your coding agent.** It is one short message: the agent reads `SKILL.md`, takes the
+OpenAI-compatible endpoint, model name and key **it already has configured**, runs the four
+items through its own API, scores them with `quick_eval.py` and reports the verdicts. No
+install step and no answers to paste. The same prompt is on the website with a one-click
+**Copy the agent prompt** button:
+
+> Test the model API you are already configured with using the LLM-RTF Quick Check.
+> Load the skill at `.github/skills/llm-rtf-quick-check/SKILL.md` (download it and
+> `items.json`, `quick_eval.py`, `answer-key.md` if it is not installed). Use your own
+> OpenAI-compatible endpoint, model name and API key from your environment or config —
+> never print the key. Run `python quick_eval.py --endpoint <base-url> --model <model>
+> --out quick-check-results.json` (or set `LLM_RTF_ENDPOINT`, `LLM_RTF_MODEL`,
+> `LLM_RTF_API_KEY`). Report the endpoint and model, a per-item table with `finish_reason`,
+> the total N of 4 correct, and any errors. Do not answer the items yourself and never send
+> the answers to the model under test. Not the 24,000-item benchmark, not a ranking.
+
+`quick_eval.py` also reads the configuration from `LLM_RTF_ENDPOINT` (or
+`OPENAI_BASE_URL`), `LLM_RTF_MODEL`, `LLM_RTF_API_KEY` (or `OPENAI_API_KEY`) and
+`LLM_RTF_MAX_CONTEXT` when the flags are omitted, so an agent does not have to put a key on
+the command line. If its API is not chat-completions compatible, the prompt tells the agent
+to call it with its own client and score the replies with `--score-chat`.
+
+Other ways to use it:
 
 - **Copy-paste into any chat model (no tools).** Copy
   [`chat-self-test.md`](.github/skills/llm-rtf-quick-check/chat-self-test.md) — one
   self-contained message, four items, **no answers** — into a fresh conversation with the
   model under test. It replies with four blocks opened by `<<<RTF-P1-00024>>>` … and
   closed by `<<<END>>>`. Paste that reply into the **Skill** section of the
-  [website](https://bzz.limo/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/#skill)
+  [website](https://bzz.limo/bzz/3dae5b47a754f1f4e0d12570c201bfeb9c39e9288e59d50a8bc51814a9c21745/#skill)
   to score it in the browser (nothing is uploaded), or run
   `python quick_eval.py --score-chat reply.txt --out quick-check-chat-results.json`.
 - **Run against an OpenAI-compatible endpoint (protocol-faithful).**
@@ -93,15 +120,17 @@ verbatim prompts, expected answers and published budgets. Three ways to use it:
 | File | Purpose |
 |---|---|
 | [`SKILL.md`](.github/skills/llm-rtf-quick-check/SKILL.md) | Agent Skill instructions: two modes, scoring rules, limits |
+| [`agent-quick-start.md`](.github/skills/llm-rtf-quick-check/agent-quick-start.md) | Short Benchmark Quick Start to paste into your agent — it tests its own API |
 | [`chat-self-test.md`](.github/skills/llm-rtf-quick-check/chat-self-test.md) | One paste-able message for a chat model — no answers |
 | [`answer-key.md`](.github/skills/llm-rtf-quick-check/answer-key.md) | Expected answers, scoring rules, optional grader prompt — **private** |
 | [`items.json`](.github/skills/llm-rtf-quick-check/items.json) | The four items: verbatim prompts, answers, budgets, scorers |
 | [`quick_eval.py`](.github/skills/llm-rtf-quick-check/quick_eval.py) | API runner and deterministic scorer (standard library only) |
 
-The website's **Skill** section has a copy button for the self-test prompt, download links
-for every file, and a local scorer for a pasted reply; see
-[docs/preview-skill.png](docs/preview-skill.png). A four-item score is a quick check —
-not the 24,000-item benchmark, not a ranking, and not statistically meaningful.
+The website's **Skill** section opens with that agent prompt — one-click copy — and also has
+a copy button for the chat self-test prompt, download links for every file, and a local
+scorer for a pasted reply; see [docs/preview-skill.png](docs/preview-skill.png). A four-item
+score is a quick check — not the 24,000-item benchmark, not a ranking, and not statistically
+meaningful.
 
 ## What is included
 
@@ -120,6 +149,7 @@ not the 24,000-item benchmark, not a ranking, and not statistically meaningful.
 │   ├── summarize_runs.py    aggregate raw outputs into a compact public summary
 │   ├── build_walkthrough.py one real eval item per probe (prompt, answer, both models' outputs)
 │   ├── build_quick_check.py render the skill's copy-paste prompt and answer key
+│   ├── build_agent_quick_start.py  write the short agent prompt (agent-quick-start.md)
 │   └── build_public_site_data.py  build website data payloads from reports
 ├── .github/skills/llm-rtf-quick-check/  portable Quick Check Agent Skill (four real eval items)
 ├── templates/template_library.json

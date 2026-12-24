@@ -161,9 +161,9 @@ the P4-by-count UI hooks exist.
 ## Quick Check skill and the Skill section
 
 `.github/skills/llm-rtf-quick-check/` is a self-contained Agent Skill
-(`SKILL.md` with `name` / `description` frontmatter, plus `items.json`,
-`quick_eval.py`, `chat-self-test.md`, `answer-key.md`, `README.md`). GitHub
-Copilot and other Agent Skills hosts discover project skills under
+(`SKILL.md` with `name` / `description` frontmatter, plus `agent-quick-start.md`,
+`items.json`, `quick_eval.py`, `chat-self-test.md`, `answer-key.md`, `README.md`).
+GitHub Copilot and other Agent Skills hosts discover project skills under
 `.github/skills/`. The folder carries four real eval items — the same four as the
 walkthrough (`RTF-P1-00024`, `RTF-P2-00009`, `RTF-P3-00030`, `RTF-P4-00011`) — with
 their verbatim prompts, expected answers and published budgets (128 / 64 / 128 /
@@ -171,23 +171,34 @@ their verbatim prompts, expected answers and published budgets (128 / 64 / 128 /
 
 * `scripts/build_quick_check.py` renders `chat-self-test.md` (one paste-able
   message, no answers) and `answer-key.md` deterministically from `items.json`.
+  `scripts/build_agent_quick_start.py` writes `agent-quick-start.md`, the short
+  "Benchmark Quick Start — copy this to your agent" message: the agent reads
+  `SKILL.md`, takes its own configured endpoint / model / key, runs the four items
+  and reports the verdicts.
 * `quick_eval.py` runs the four items against an OpenAI-compatible
   `/v1/chat/completions` endpoint with the published protocol (system + user
   messages, temperature 0, top-p 1, seed 20261222, per-item `max_tokens`;
   `context_length + max_tokens > max_context` is skipped, never truncated) or
   scores a pasted chat reply. Its scorers mirror `src/llm_rtf/scoring.py`.
+  Flags fall back to `LLM_RTF_ENDPOINT` (or `OPENAI_BASE_URL`), `LLM_RTF_MODEL`,
+  `LLM_RTF_API_KEY` (or `OPENAI_API_KEY`) and `LLM_RTF_MAX_CONTEXT`, so an agent
+  can use the endpoint and key it already has configured without printing them.
 * `scripts/build_public_site_data.py` copies the folder to
   `site/skills/llm-rtf-quick-check/` and writes `site/data/skill.json` (preview
-  text length, sample IDs). The website's **Skill** section copies the
-  self-test prompt (`navigator.clipboard`, with an `execCommand` fallback),
-  lists the downloads and scores a pasted reply in the browser with
-  `site/skill-scorer.js`, a JavaScript port of the same four scorers. Nothing
-  is uploaded; the answers never enter a request.
+  text, the agent prompt, sample IDs). The website's **Skill** section opens with
+  the green **Benchmark Quick Start** card: one click copies
+  `agent-quick-start.md` (or downloads it) and shows what the agent receives.
+  Below it are the self-test prompt copy button, the file downloads, and the
+  in-browser scorer for a pasted reply (`site/skill-scorer.js`, a JavaScript port
+  of the same four scorers; nothing is uploaded, the answers never enter a
+  request).
 * `tests/test_quick_check_skill.py` checks the skill layout and frontmatter,
   that the items match the walkthrough, that the generated prompt has no
-  answers, scorer parity with `llm_rtf.scoring`, chat parsing and the website
-  hooks; `tests/test_site_i18n.py` checks the new dictionary keys and the
-  14 px minimum type size.
+  answers, that the agent prompt stays short and points at the skill, that
+  `quick_eval.py` reads its configuration from the environment, scorer parity
+  with `llm_rtf.scoring`, chat parsing and the website hooks;
+  `tests/test_site_i18n.py` checks the new dictionary keys and the 14 px minimum
+  type size.
 
 ## Publication
 

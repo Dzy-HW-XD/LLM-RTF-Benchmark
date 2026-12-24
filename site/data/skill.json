@@ -4,6 +4,8 @@
   "dataset_version": "2.0.0",
   "chat_prompt_chars": 192983,
   "preview": "# LLM-RTF Quick Check — paste this whole message into a chat model\n\nYou are taking the LLM-RTF Quick Check: four independent tasks from the LLM-RTF Benchmark\n(dataset v2.0.0). Each task below is one real `eval` item, reproduced verbatim: first the\nitem's original system instruction, then its original user message. Answer all four tasks\nwith your own inference. Do not use tools, search, code execution or external lookups.\n\n## How to answer\n\nFor each task, write one block whose first line is that task's marker, whose last line is\n`<<<END>>>`, and whose lines in between are your answer only. The marker lines must be on\nlines by themselves. Do not wrap the answer in code fences, and do not add explanations,\nheadings or any other text outside the four blocks.\n\nThe marker lines are this Quick Check's transport format. They are required for every\ntask and sit outside the task's answer: where a task says to output only its answer\n…",
+  "agent_prompt_chars": 2014,
+  "agent_prompt_preview": "# Benchmark Quick Start — copy this to your agent\n\nTest the model API you are already configured with using the LLM-RTF Quick Check.\n\n1. **Load the skill.** If `SKILL.md` is already installed here (look in `.github/skills/llm-rtf-quick-check/`, `.claude/skills/…` or `.agents/skills/…`), read it. Otherwise read [`SKILL.md`](https://raw.githubusercontent.com/Dzy-HW-XD/LLM-RTF-Benchmark/main/.github/skills/llm-rtf-quick-check/SKILL.md) and download `items.json`, `quick_eval.py` and `answer-key.md` from the same folder into `.github/skills/llm-rtf-quick-check/` or a temp folder.\n2. **Use your own API.** Take the OpenAI-compatible endpoint, model name and API key from your existing environment, config file or credential store. Never print the key; ask me only if you cannot find them.\n3. **Run it** (Python 3.10+):\n\n   ```bash\n   python quick_eval.py --endpoint <base-url> --model <model> \\\n     --api-key <key> --out quick-check-results.json\n   ```\n\n   Or set `LLM_RTF_ENDPOINT`, `LLM_RTF_MODEL` and `LLM_RTF_API_KEY` and run `python quick_eval.py --out quick-check-results.json`. Add `--max-context <tokens>` only if you know the served context window. If this machine has no Python, make the same four calls with your own HTTP client and score the replies with `--score-chat` (see `SKILL.md`).\n4. **Report back:** the endpoint and model you used, a per-item table (sample, correct or not, `finish_reason`, short output; for P4 also `repetition_count_accuracy` and `format_validity`), the total **N of 4 correct**, and any errors or skipped items.\n\nDo not answer the four items yourself. Do not edit prompts, answers or budgets, and never send `items.json` or any expected answer to the model under test. If your API is not OpenAI chat-completions compatible, make the four calls with your own client and score the replies with `python quick_eval.py --score-chat reply.txt` (see `SKILL.md`).\n\nThis is a four-item quick check — not the 24,000-item benchmark, not a ranking, and not statistically meaningful.\n",
   "items": [
     {
       "sample_id": "RTF-P1-00024",
@@ -24,6 +26,7 @@
   ],
   "files": [
     "SKILL.md",
+    "agent-quick-start.md",
     "chat-self-test.md",
     "answer-key.md",
     "items.json",

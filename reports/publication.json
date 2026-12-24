@@ -3,13 +3,13 @@
     "title": "LLM-RTF Benchmark — Inference under the probe (English / 简体中文)",
     "network": "Ethereum Swarm",
     "version": "2.0.0",
-    "published_utc": "2026-12-24T04:34:44Z",
-    "verified_utc": "2026-12-24T04:34:44Z",
-    "swarm_reference": "637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf",
-    "primary_url": "https://bzz.limo/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/",
+    "published_utc": "2026-12-24T06:32:32Z",
+    "verified_utc": "2026-12-24T06:32:32Z",
+    "swarm_reference": "3dae5b47a754f1f4e0d12570c201bfeb9c39e9288e59d50a8bc51814a9c21745",
+    "primary_url": "https://bzz.limo/bzz/3dae5b47a754f1f4e0d12570c201bfeb9c39e9288e59d50a8bc51814a9c21745/",
     "languages": {
-      "en": "https://bzz.limo/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/?lang=en",
-      "zh": "https://bzz.limo/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/?lang=zh"
+      "en": "https://bzz.limo/bzz/3dae5b47a754f1f4e0d12570c201bfeb9c39e9288e59d50a8bc51814a9c21745/?lang=en",
+      "zh": "https://bzz.limo/bzz/3dae5b47a754f1f4e0d12570c201bfeb9c39e9288e59d50a8bc51814a9c21745/?lang=zh"
     },
     "language_switch": {
       "toggle": "Header button: 中文 (when English) / EN (when Chinese); switches all static copy, metric labels, charts, filters and example captions without reloading the page.",
@@ -17,9 +17,9 @@
       "not_translated": "Dataset prompts, target strings, evidence, questions, expected answers and model outputs stay in their original English exactly as the models saw them (as stated in the Examples section)."
     },
     "gateway_urls": {
-      "bzz.limo": "https://bzz.limo/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/",
-      "api.gateway.ethswarm.org": "https://api.gateway.ethswarm.org/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/",
-      "gateway.ethswarm.org": "https://gateway.ethswarm.org/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/"
+      "bzz.limo": "https://bzz.limo/bzz/3dae5b47a754f1f4e0d12570c201bfeb9c39e9288e59d50a8bc51814a9c21745/",
+      "api.gateway.ethswarm.org": "https://api.gateway.ethswarm.org/bzz/3dae5b47a754f1f4e0d12570c201bfeb9c39e9288e59d50a8bc51814a9c21745/",
+      "gateway.ethswarm.org": "https://gateway.ethswarm.org/bzz/3dae5b47a754f1f4e0d12570c201bfeb9c39e9288e59d50a8bc51814a9c21745/"
     },
     "upload_method": "POST https://api.gateway.ethswarm.org/bzz with Content-Type application/x-tar, Swarm-Collection: true, Swarm-Index-Document: index.html",
     "upload_status": 201,
@@ -34,6 +34,7 @@
       "data/walkthrough.json": true,
       "data/skill.json": true,
       "skills/llm-rtf-quick-check/SKILL.md": true,
+      "skills/llm-rtf-quick-check/agent-quick-start.md": true,
       "skills/llm-rtf-quick-check/chat-self-test.md": true,
       "skills/llm-rtf-quick-check/answer-key.md": true,
       "skills/llm-rtf-quick-check/items.json": true,
@@ -46,12 +47,14 @@
       "The site is content-addressed: updating any file produces a new reference. The reference recorded here corresponds to the files in site/ at this commit.",
       "v2.0.0 site: single eval partition (24,000 items), P4 filters by repetition count and unit token length, real v2 results for both models.",
       "Site revision: new Skill section — copy the four-item self-test prompt, download the Agent Skill files, and score a pasted chat reply locally in the browser (site/skill-scorer.js). The skill lives at .github/skills/llm-rtf-quick-check/ and is copied into site/skills/ by scripts/build_public_site_data.py.",
-      "The Quick Check is four real eval items, one per probe (the walkthrough items), not the 24,000-item benchmark; the section and the skill say so."
+      "The Quick Check is four real eval items, one per probe (the walkthrough items), not the 24,000-item benchmark; the section and the skill say so.",
+      "Site revision: the Skill section now opens with a Benchmark Quick Start card — one-click copy/download of agent-quick-start.md and a preview of what the agent receives. quick_eval.py also reads LLM_RTF_ENDPOINT / LLM_RTF_MODEL / LLM_RTF_API_KEY / LLM_RTF_MAX_CONTEXT when flags are omitted, so an agent can test the API it already has configured."
     ],
     "skill": {
       "repository_path": ".github/skills/llm-rtf-quick-check",
       "files": [
         "skills/llm-rtf-quick-check/SKILL.md",
+        "skills/llm-rtf-quick-check/agent-quick-start.md",
         "skills/llm-rtf-quick-check/chat-self-test.md",
         "skills/llm-rtf-quick-check/answer-key.md",
         "skills/llm-rtf-quick-check/items.json",
@@ -65,7 +68,8 @@
         "RTF-P4-00011"
       ],
       "discovery": "Agent Skills project folder: .github/skills/<name>/SKILL.md with name/description frontmatter (GitHub Copilot, Claude Code, other Agent Skills hosts).",
-      "site_copy": "site/skills/llm-rtf-quick-check/ + site/data/skill.json + site/skill-scorer.js"
+      "site_copy": "site/skills/llm-rtf-quick-check/ + site/data/skill.json + site/skill-scorer.js",
+      "agent_entry": "agent-quick-start.md — short 'Benchmark Quick Start — copy this to your agent' prompt; the agent reads SKILL.md, uses its own configured endpoint/model/key and runs the four items."
     }
   },
   "repository": {
@@ -133,6 +137,13 @@
       "primary_url": "https://bzz.limo/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/",
       "published_utc": "2026-12-24T03:10:14Z",
       "note": "Superseded site snapshot of v2.0.0 (walkthrough without the Quick Check skill). Kept as history."
+    },
+    "v2.0.0-agent-quick-start": {
+      "version": "2.0.0",
+      "swarm_reference": "637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf",
+      "primary_url": "https://bzz.limo/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/",
+      "published_utc": "2026-12-24T04:34:44Z",
+      "note": "Superseded site snapshot of v2.0.0 (Skill section without the Benchmark Quick Start agent card). Kept as history."
     }
   }
 }

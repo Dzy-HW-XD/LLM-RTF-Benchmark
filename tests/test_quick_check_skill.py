@@ -188,16 +188,102 @@ def test_quick_eval_builds_the_published_request():
 
 
 def test_site_skill_copy_matches_and_payload_is_consistent():
-    for name in ("SKILL.md", "items.json", "quick_eval.py", "chat-self-test.md", "answer-key.md", "README.md"):
+    for name in ("SKILL.md", "agent-quick-start.md", "items.json", "quick_eval.py", "chat-self-test.md", "answer-key.md", "README.md"):
         assert (SITE_SKILL / name).read_bytes() == (SKILL / name).read_bytes(), name
     payload = json.loads((SITE / "data" / "skill.json").read_text(encoding="utf-8"))
     chat = (SKILL / "chat-self-test.md").read_text(encoding="utf-8")
+    agent = (SKILL / "agent-quick-start.md").read_text(encoding="utf-8")
     assert payload["chat_prompt_chars"] == len(chat)
     assert chat.startswith(payload["preview"].rstrip("\n…").rstrip("…").rstrip("\n"))
+    assert payload["agent_prompt_chars"] == len(agent)
+    assert payload["agent_prompt_preview"] == agent
     assert payload["items"] == [{"sample_id": it["sample_id"], "probe": it["probe"]} for it in _items()]
     assert payload["name"] == "llm-rtf-quick-check" and payload["dataset_version"] == "2.0.0"
-    assert set(payload["files"]) == {"SKILL.md", "chat-self-test.md", "answer-key.md", "items.json", "quick_eval.py", "README.md"}
+    assert set(payload["files"]) == {"SKILL.md", "agent-quick-start.md", "chat-self-test.md", "answer-key.md", "items.json", "quick_eval.py", "README.md"}
     assert not any(p.name == "__pycache__" or p.suffix == ".pyc" for p in SITE_SKILL.rglob("*"))
+
+
+def test_agent_quick_start_is_short_and_points_at_the_skill():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_agent_quick_start as bq
+
+    text = (SKILL / "agent-quick-start.md").read_text(encoding="utf-8")
+    assert text == bq.render()
+    assert len(text) < 2500, "the agent prompt must stay short enough to paste"
+    assert "SKILL.md" in text and "items.json" in text and "quick_eval.py" in text
+    assert "SKILL.md" in text and "answer-key.md" in text
+    assert "quick_eval.py --endpoint" in text and "quick-check-results.json" in text
+    assert "LLM_RTF_ENDPOINT" in text and "LLM_RTF_MODEL" in text and "LLM_RTF_API_KEY" in text
+    assert "already configured" in text and "Never print the key" in text
+    assert "Do not answer the four items yourself" in text
+    assert "never" in text and "expected answer" in text
+    assert "not the 24,000-item benchmark" in text
+    assert "raw.githubusercontent.com" in text and "SKILL.md" in text
+    # No answers leak into the agent prompt.
+    for it in _items():
+        assert it["expected_answer"] not in text
+    assert "Valley orbit summit amber summit prairie orbit." not in text
+    # It is a generator output: regenerating is idempotent.
+    assert bq.render() == text
+
+
+def test_quick_eval_reads_endpoint_configuration_from_environment():
+    qe = _load_quick_eval()
+    import contextlib
+    import io
+
+    seen = {}
+    real_post = qe.post_json
+    answers = {"RTF-P1-00024": "𝐊𝕟ȥĶĳҧΖ𝘛", "P4": "\n".join(["Valley orbit summit amber summit prairie orbit."] * 50)}
+
+    # Only the config resolution is under test: stub the HTTP call.
+    def fake_post(url, payload, timeout, api_key):
+        user = payload["messages"][1]["content"]
+        if "marked target string" in user:
+            content = answers["RTF-P1-00024"]
+            sid = "RTF-P1-00024"
+        else:
+            content = answers["P4"]
+            sid = "RTF-P4-00011"
+        seen.setdefault("calls", []).append((sid, url, payload["model"], api_key, payload["max_tokens"]))
+        return {"choices": [{"message": {"content": content}, "finish_reason": "stop"}],
+                "usage": {"prompt_tokens": 1, "completion_tokens": 2}}
+
+    env = {"LLM_RTF_ENDPOINT": "http://127.0.0.1:9/v1", "LLM_RTF_MODEL": "env-model", "LLM_RTF_API_KEY": "sk-test-not-real",
+           "LLM_RTF_MAX_CONTEXT": "10000"}
+    import os
+    saved = {k: os.environ.get(k) for k in env}
+    qe.post_json = fake_post
+    try:
+        os.environ.update(env)
+        out = ROOT / ".tools" / "_env_test_results.json"
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = qe.main(["--out", str(out), "--probe", "P4", "--probe", "P1"])
+        assert code == 2, "P1 must be skipped under LLM_RTF_MAX_CONTEXT=10000"
+        calls = seen["calls"]
+        assert calls == [("RTF-P4-00011", "http://127.0.0.1:9/v1/chat/completions", "env-model", "sk-test-not-real", 756)]
+        assert "sk-test-not-real" not in buf.getvalue()
+        saved_result = json.loads(out.read_text(encoding="utf-8"))
+        assert saved_result["endpoint"] == "http://127.0.0.1:9/v1" and saved_result["model"] == "env-model"
+        assert saved_result["max_context"] == 10000
+        assert saved_result["summary"]["n_skipped"] == 1 and saved_result["summary"]["n_correct"] == 1
+        # explicit flags win over the environment
+        seen.clear()
+        with contextlib.redirect_stdout(io.StringIO()):
+            qe.main(["--out", str(out), "--endpoint", "http://flag:1", "--model", "flag-model", "--probe", "P4", "--max-context", "0"])
+        assert seen["calls"][0][1:] == ("http://flag:1/v1/chat/completions", "flag-model", "sk-test-not-real", 756)
+    finally:
+        qe.post_json = real_post
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        for name in ("_env_test_results.json",):
+            p = ROOT / ".tools" / name
+            if p.exists():
+                p.unlink()
 
 
 def test_site_has_skill_section_hooks_and_translations():
@@ -205,8 +291,11 @@ def test_site_has_skill_section_hooks_and_translations():
     app = (SITE / "app.js").read_text(encoding="utf-8")
     css = (SITE / "styles.css").read_text(encoding="utf-8")
     assert 'id="skill"' in html and 'href="#skill"' in html
-    for el in ('id="skill-copy"', 'id="skill-reply"', 'id="skill-score"', 'id="skill-clear"', 'id="skill-results"', 'id="skill-preview"'):
+    for el in ('id="skill-copy"', 'id="skill-reply"', 'id="skill-score"', 'id="skill-clear"', 'id="skill-results"', 'id="skill-preview"',
+               'id="skill-agent-copy"', 'id="skill-agent-preview"', 'id="skill-agent-status"'):
         assert el in html, el
+    assert "agent-quick-start.md" in html and "Copy the agent prompt" in html
+    assert "agent_prompt_preview" in app and "copyPrompt" in app and "fetchPrompt" in app
     assert 'src="skill-scorer.js" defer' in html
     assert "LLM_RTF_SKILL" in app and "scoreChat" in app and "clipboard.writeText" in app
     assert "data/skill.json" in app and "skills/llm-rtf-quick-check/items.json" in app

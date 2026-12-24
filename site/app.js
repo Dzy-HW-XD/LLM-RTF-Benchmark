@@ -26,6 +26,7 @@
   let walkthroughData = [];
   let skillData = null;
   let chatPromptText = null;
+  let agentPromptText = null;
   const state = { p4Count: 'all', p4Unit: 'all' };
 
   function t(key, vars) {
@@ -383,14 +384,18 @@
   const skill = { rows: null, message: null, busy: false };
 
   function renderSkill() {
+    // Copy/scoring feedback is written in the language that was active when it was produced.
+    const message = skill.message && skill.message.lang === lang ? skill.message : null;
     const pre = $('#skill-preview');
     if (pre && skillData && !pre.textContent) pre.textContent = skillData.preview || '';
     const meta = $('#skill-preview-meta');
     if (meta && skillData) meta.textContent = t('skill.previewMeta', { chars: fmt(skillData.chat_prompt_chars || 0) });
+    const agentPre = $('#skill-agent-preview');
+    if (agentPre && skillData && !agentPre.textContent) agentPre.textContent = skillData.agent_prompt_preview || '';
     const status = $('#skill-copy-status');
-    if (status && skill.message && skill.message.where === 'copy') {
-      status.textContent = t(skill.message.key, skill.message.vars || {});
-    }
+    if (status) status.textContent = (message && message.where === 'copy') ? t(message.key, message.vars || {}) : '';
+    const agentStatus = $('#skill-agent-status');
+    if (agentStatus) agentStatus.textContent = (message && message.where === 'agent') ? t(message.key, message.vars || {}) : '';
     renderSkillResults();
   }
 
@@ -398,7 +403,8 @@
     const host = $('#skill-results');
     if (!host) return;
     const status = $('#skill-score-status');
-    if (status) status.textContent = (skill.message && skill.message.where === 'score') ? t(skill.message.key, skill.message.vars || {}) : '';
+    if (status) status.textContent = (skill.message && skill.message.lang === lang && skill.message.where === 'score') ? t(skill.message.key, skill.message.vars || {}) : '';
+    if (status && skill.message && skill.message.lang !== lang) skill.message = null;
     if (!skill.rows) { host.innerHTML = ''; return; }
     const rows = skill.rows;
     const scored = rows.filter((r) => r.status === 'scored');
@@ -445,31 +451,47 @@
     } catch (e) { return false; }
   }
 
-  async function copyChatPrompt() {
-    if (!window.navigator) { skill.message = { where: 'copy', key: 'skill.copy.failed' }; renderSkill(); return; }
-    const button = $('#skill-copy');
+  async function copyText(text) {
+    let copied = false;
+    if (window.navigator && navigator.clipboard && navigator.clipboard.writeText) {
+      try { await navigator.clipboard.writeText(text); copied = true; } catch (e) { copied = false; }
+    }
+    if (!copied) copied = legacyCopy(text);
+    return copied;
+  }
+
+  async function fetchPrompt(which) {
+    if (which === 'agent') {
+      if (!agentPromptText) {
+        const res = await fetch('skills/llm-rtf-quick-check/agent-quick-start.md', { cache: 'no-store' });
+        if (!res.ok) throw new Error('agent-quick-start.md → ' + res.status);
+        agentPromptText = await res.text();
+      }
+      return agentPromptText;
+    }
+    if (!chatPromptText) {
+      const res = await fetch('skills/llm-rtf-quick-check/chat-self-test.md', { cache: 'no-store' });
+      if (!res.ok) throw new Error('chat-self-test.md → ' + res.status);
+      chatPromptText = await res.text();
+    }
+    return chatPromptText;
+  }
+
+  async function copyPrompt(which) {
+    if (!window.navigator) { skill.message = { where: which, key: 'skill.copy.failed' }; renderSkill(); return; }
+    const button = $(which === 'agent' ? '#skill-agent-copy' : '#skill-copy');
     if (button) button.disabled = true;
     try {
-      let text = chatPromptText;
-      if (!text) {
-        const res = await fetch('skills/llm-rtf-quick-check/chat-self-test.md', { cache: 'no-store' });
-        if (!res.ok) throw new Error('chat-self-test.md → ' + res.status);
-        text = await res.text();
-        chatPromptText = text;
-      }
-      let copied = false;
-      if (window.navigator && navigator.clipboard && navigator.clipboard.writeText) {
-        try {
-          await navigator.clipboard.writeText(text);
-          copied = true;
-        } catch (e) { copied = false; }
-      }
-      if (!copied) copied = legacyCopy(text);
-      if (!copied) throw new Error('clipboard unavailable');
-      skill.message = { where: 'copy', key: 'skill.copy.copied', vars: { chars: fmt(text.length) } };
+      const text = await fetchPrompt(which);
+      if (!(await copyText(text))) throw new Error('clipboard unavailable');
+      skill.message = which === 'agent'
+        ? { where: 'agent', lang, key: 'skill.agent.copied', vars: { chars: fmt(text.length) } }
+        : { where: 'copy', lang, key: 'skill.copy.copied', vars: { chars: fmt(text.length) } };
     } catch (e) {
       console.error(e);
-      skill.message = { where: 'copy', key: 'skill.copy.failed' };
+      skill.message = which === 'agent'
+        ? { where: 'agent', lang, key: 'skill.agent.failed' }
+        : { where: 'copy', lang, key: 'skill.copy.failed' };
     }
     if (button) button.disabled = false;
     renderSkill();
@@ -479,9 +501,9 @@
     const box = $('#skill-reply');
     if (!box) return;
     const text = box.value;
-    if (!text.trim()) { skill.message = { where: 'score', key: 'skill.score.empty' }; renderSkillResults(); return; }
+    if (!text.trim()) { skill.message = { where: 'score', lang, key: 'skill.score.empty' }; renderSkillResults(); return; }
     const scorer = window.LLM_RTF_SKILL;
-    if (!scorer) { skill.message = { where: 'score', key: 'skill.score.error' }; renderSkillResults(); return; }
+    if (!scorer) { skill.message = { where: 'score', lang, key: 'skill.score.error' }; renderSkillResults(); return; }
     try {
       if (!skillData || !skillData.items || !skillData.items[0] || !skillData.items[0].scorer) {
         const data = await loadJson('skills/llm-rtf-quick-check/items.json');
@@ -491,14 +513,16 @@
       skill.message = null;
     } catch (e) {
       console.error(e);
-      skill.message = { where: 'score', key: 'skill.score.error' };
+      skill.message = { where: 'score', lang, key: 'skill.score.error' };
     }
     renderSkillResults();
   }
 
   function initSkill() {
     const copy = $('#skill-copy');
-    if (copy) copy.addEventListener('click', copyChatPrompt);
+    if (copy) copy.addEventListener('click', () => copyPrompt('chat'));
+    const agentCopy = $('#skill-agent-copy');
+    if (agentCopy) agentCopy.addEventListener('click', () => copyPrompt('agent'));
     const score = $('#skill-score');
     if (score) score.addEventListener('click', scoreSkillReply);
     const clear = $('#skill-clear');

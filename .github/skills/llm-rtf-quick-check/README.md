@@ -17,6 +17,16 @@ It is the same four items shown in the website walkthrough.
 A four-item score is **a quick check, not the benchmark**: it is not a ranking and
 not statistically meaningful. The full v2.0.0 suite has 24,000 eval items.
 
+## The short way: copy one message to your agent
+
+Paste the whole of [`agent-quick-start.md`](agent-quick-start.md) into a coding agent
+that already has its own model API configured (Copilot, Claude Code, Codex, DSH, …).
+The agent reads `SKILL.md`, takes the endpoint, model name and key from its own
+environment or config, runs the four items against **its own API**, and reports the
+verdicts. Nothing to install, no answers to paste. `quick_eval.py` reads
+`LLM_RTF_ENDPOINT` (or `OPENAI_BASE_URL`), `LLM_RTF_MODEL`, `LLM_RTF_API_KEY` (or
+`OPENAI_API_KEY`) and `LLM_RTF_MAX_CONTEXT` when flags are omitted.
+
 ## Three ways to use it
 
 ### 1. Paste into a chat model (no tools needed)
@@ -75,6 +85,7 @@ repository ships the skill at `.github/skills/llm-rtf-quick-check/`.
 | File | Purpose |
 |---|---|
 | `SKILL.md` | Agent Skill instructions (frontmatter + two modes + scoring rules) |
+| `agent-quick-start.md` | Short Benchmark Quick Start to paste into your agent — it tests its own API |
 | `items.json` | The four items: verbatim prompts, expected answers, budgets, scorers. **Contains answers — never send to the model under test.** |
 | `chat-self-test.md` | One self-contained prompt to paste into a chat model; no answers |
 | `answer-key.md` | Expected answers, scoring rules, optional LLM-grader prompt. **Private.** |
@@ -105,9 +116,10 @@ From the repository root, after changing `items.json`:
 python scripts/build_quick_check.py
 ```
 
-It rewrites `chat-self-test.md` and `answer-key.md` deterministically. The items
-themselves come from `reports/walkthrough.json` and the eval records; see
-`tests/test_quick_check_skill.py`.
+It rewrites `chat-self-test.md` and `answer-key.md` deterministically; to refresh the
+agent prompt as well run `python scripts/build_agent_quick_start.py` (it is a fixed
+short text). The items themselves come from `reports/walkthrough.json` and the eval
+records; see `tests/test_quick_check_skill.py`.
 
 ## License
 
