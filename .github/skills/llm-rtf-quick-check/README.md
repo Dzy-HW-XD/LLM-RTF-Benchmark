@@ -62,6 +62,16 @@ python quick_eval.py --endpoint http://127.0.0.1:8000 --model my-model \
 An item whose `context_length + max_tokens` exceeds `--max-context` is reported as
 skipped, never truncated. `--probe P1` (repeatable) runs a subset.
 
+**Reasoning models.** The published protocol has no reasoning field and those budgets
+are answer text for non-reasoning instruct models. A reasoning model can spend the whole
+128-token P1 budget on hidden thinking and return empty `content` with
+`finish_reason="length"` — a protocol mismatch, not a copying failure. Add
+`--reasoning-effort none` (or set `LLM_RTF_REASONING_EFFORT=none`) to send the
+OpenAI-style `reasoning_effort` field on every request; it is recorded in the result JSON
+and the budgets stay the same. Check that
+`usage.completion_tokens_details.reasoning_tokens` is 0. A reasoning-off run is a
+diagnostic and not directly comparable with the published Qwen v2 numbers.
+
 ### 3. Let an agent do it (Agent Skill)
 
 The folder follows the [Agent Skills](https://agentskills.io/specification) layout:

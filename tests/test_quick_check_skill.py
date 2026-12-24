@@ -187,6 +187,56 @@ def test_quick_eval_builds_the_published_request():
     assert qe.completions_url("http://127.0.0.1:8000/v1/") == "http://127.0.0.1:8000/v1/chat/completions"
 
 
+def test_quick_eval_reasoning_effort_is_opt_in_and_recorded():
+    qe = _load_quick_eval()
+    it = _items()[0]
+    # Default payload is the published v2 request: no reasoning field.
+    assert "reasoning_effort" not in qe.build_payload(it, "my-model")
+    # With the switch, the field is added and nothing else changes.
+    payload = qe.build_payload(it, "my-model", "none")
+    assert payload["reasoning_effort"] == "none"
+    assert payload["max_tokens"] == it["max_tokens"] and payload["seed"] == 20261222
+    assert set(payload) == {"model", "messages", "temperature", "top_p", "max_tokens", "seed", "stream", "reasoning_effort"}
+    # End-to-end through main(): env var is sent and recorded in the result JSON.
+    import contextlib, io, os
+    seen = []
+    def fake_post(url, payload, timeout, api_key):
+        seen.append(payload)
+        return {"choices": [{"message": {"content": "No"}, "finish_reason": "stop"}], "usage": {"completion_tokens": 2}}
+    real_post = qe.post_json
+    env = {"LLM_RTF_ENDPOINT": "http://127.0.0.1:9/v1", "LLM_RTF_MODEL": "m", "LLM_RTF_REASONING_EFFORT": "none"}
+    saved = {k: os.environ.get(k) for k in env}
+    out = ROOT / ".tools" / "_reasoning_test_results.json"
+    qe.post_json = fake_post
+    try:
+        os.environ.update(env)
+        with contextlib.redirect_stdout(io.StringIO()):
+            qe.main(["--out", str(out), "--probe", "P2"])
+        assert seen[0]["reasoning_effort"] == "none" and seen[0]["max_tokens"] == 64
+        result = json.loads(out.read_text(encoding="utf-8"))
+        assert result["reasoning_effort"] == "none" and result["model"] == "m"
+        # explicit flag wins over the environment, and is recorded
+        seen.clear()
+        with contextlib.redirect_stdout(io.StringIO()):
+            qe.main(["--out", str(out), "--probe", "P2", "--reasoning-effort", "low"])
+        assert seen[0]["reasoning_effort"] == "low"
+        assert json.loads(out.read_text(encoding="utf-8"))["reasoning_effort"] == "low"
+    finally:
+        qe.post_json = real_post
+        for k, v in saved.items():
+            if v is None: os.environ.pop(k, None)
+            else: os.environ[k] = v
+        if out.exists(): out.unlink()
+
+
+def test_skill_documents_reasoning_off_and_agent_prompt_mentions_it():
+    skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    assert "--reasoning-effort none" in skill and "LLM_RTF_REASONING_EFFORT" in skill
+    assert "reasoning_tokens" in skill and "finish_reason=\"length\"" in skill
+    agent = (SKILL / "agent-quick-start.md").read_text(encoding="utf-8")
+    assert "--reasoning-effort none" in agent and "LLM_RTF_REASONING_EFFORT" in agent
+
+
 def test_site_skill_copy_matches_and_payload_is_consistent():
     for name in ("SKILL.md", "agent-quick-start.md", "items.json", "quick_eval.py", "chat-self-test.md", "answer-key.md", "README.md"):
         assert (SITE_SKILL / name).read_bytes() == (SKILL / name).read_bytes(), name

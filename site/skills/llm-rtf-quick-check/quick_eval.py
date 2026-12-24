@@ -278,8 +278,8 @@ def completions_url(endpoint: str) -> str:
     return base + "/v1/chat/completions"
 
 
-def build_payload(item: dict, model: str) -> dict[str, Any]:
-    return {
+def build_payload(item: dict, model: str, reasoning_effort: str | None = None) -> dict[str, Any]:
+    payload: dict[str, Any] = {
         "model": model,
         "messages": [
             {"role": "system", "content": item["system_prompt"]},
@@ -291,6 +291,13 @@ def build_payload(item: dict, model: str) -> dict[str, Any]:
         "seed": SEED,
         "stream": False,
     }
+    # The published v2 protocol has no reasoning field. A reasoning model that
+    # spends the answer budget on hidden thinking is not comparable with the
+    # instruct models it was calibrated on, so --reasoning-effort none adds the
+    # OpenAI-style switch and the result JSON records it.
+    if reasoning_effort:
+        payload["reasoning_effort"] = reasoning_effort
+    return payload
 
 
 def post_json(url: str, payload: dict, timeout: float, api_key: str | None) -> dict:
@@ -303,8 +310,9 @@ def post_json(url: str, payload: dict, timeout: float, api_key: str | None) -> d
         return json.loads(r.read().decode("utf-8"))
 
 
-def run_item(item: dict, endpoint: str, model: str, timeout: float, api_key: str | None) -> dict[str, Any]:
-    payload = build_payload(item, model)
+def run_item(item: dict, endpoint: str, model: str, timeout: float, api_key: str | None,
+             reasoning_effort: str | None = None) -> dict[str, Any]:
+    payload = build_payload(item, model, reasoning_effort)
     row: dict[str, Any] = {
         "sample_id": item["sample_id"],
         "probe": item["probe"],
@@ -424,6 +432,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--timeout", type=float, default=1800.0, help="per-request timeout in seconds (default 1800)")
     p.add_argument("--api-key", default=None,
                    help="bearer token; default: $LLM_RTF_API_KEY, then $OPENAI_API_KEY")
+    p.add_argument("--reasoning-effort", default=None,
+                   help="optional OpenAI-compatible reasoning_effort value sent with every request; "
+                        "'none' turns thinking off for reasoning models so the published answer "
+                        "budget is not spent on hidden tokens. Default: $LLM_RTF_REASONING_EFFORT; "
+                        "unset = the provider's own default (the published v2 protocol has no such field)")
     p.add_argument("--score-chat", metavar="REPLY_FILE", default=None,
                    help="chat mode: score a reply produced from chat-self-test.md")
     args = p.parse_args(argv)
@@ -433,6 +446,7 @@ def main(argv: list[str] | None = None) -> int:
     endpoint = args.endpoint or os.environ.get("LLM_RTF_ENDPOINT") or os.environ.get("OPENAI_BASE_URL")
     model = args.model or os.environ.get("LLM_RTF_MODEL")
     api_key = args.api_key or os.environ.get("LLM_RTF_API_KEY") or os.environ.get("OPENAI_API_KEY") or None
+    reasoning_effort = args.reasoning_effort or os.environ.get("LLM_RTF_REASONING_EFFORT") or None
     if not args.max_context:
         try:
             args.max_context = int(os.environ.get("LLM_RTF_MAX_CONTEXT") or 0)
@@ -460,7 +474,8 @@ def main(argv: list[str] | None = None) -> int:
         rows = score_chat(text, items)
         mode = "chat"
     else:
-        print(f"Endpoint: {endpoint} · model: {model} · max_context: {args.max_context or 'unknown'}", flush=True)
+        print(f"Endpoint: {endpoint} · model: {model} · max_context: {args.max_context or 'unknown'} · "
+              f"reasoning_effort: {reasoning_effort or 'provider-default'}", flush=True)
         rows = []
         for it in items:
             if args.max_context and it["context_length"] + it["max_tokens"] > args.max_context:
@@ -476,7 +491,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             print(f"[{it['sample_id']}] requesting {it['context_length']:,} context tokens, max_tokens={it['max_tokens']} ...",
                   flush=True)
-            row = run_item(it, endpoint, model, args.timeout, api_key)
+            row = run_item(it, endpoint, model, args.timeout, api_key, reasoning_effort)
             rows.append(row)
             print(f"[{it['sample_id']}] {row['status']}"
                   + (f" — {row['error'][:160]}" if row.get("error") else
@@ -493,6 +508,7 @@ def main(argv: list[str] | None = None) -> int:
         "model": model if mode == "api" else None,
         "endpoint": endpoint if mode == "api" else None,
         "max_context": args.max_context if mode == "api" else None,
+        "reasoning_effort": reasoning_effort if mode == "api" else None,
         "decoding": data.get("decoding") if mode == "api" else None,
         "summary": summary,
         "items": rows,

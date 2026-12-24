@@ -168,7 +168,10 @@
             <p data-i18n="skill.api.body">quick_eval.py sends each item's original system and user prompts with the published decoding settings and budgets, then applies the same scorers. Python 3.10+, standard library only.</p>
           </div>
           <pre><code>python quick_eval.py --endpoint http://127.0.0.1:8000 --model my-model \
-  --max-context 131072 --out quick-check-results.json</code></pre>
+  --max-context 131072 --out quick-check-results.json
+
+# reasoning model: turn hidden thinking off so the answer budget stays for answers
+python quick_eval.py --reasoning-effort none --out quick-check-results.json</code></pre>
         </div>
         <div class="skill-files">
           <h3 data-i18n="skill.files.title">Inside the skill</h3>

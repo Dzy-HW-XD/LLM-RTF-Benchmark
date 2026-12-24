@@ -48,8 +48,30 @@ fall back to asking the user only if they cannot be found.
 
 `quick_eval.py` also accepts the configuration from environment variables so an agent
 does not have to put secrets on the command line: `LLM_RTF_ENDPOINT` (or
-`OPENAI_BASE_URL`), `LLM_RTF_MODEL`, `LLM_RTF_API_KEY` (or `OPENAI_API_KEY`) and
-`LLM_RTF_MAX_CONTEXT`.
+`OPENAI_BASE_URL`), `LLM_RTF_MODEL`, `LLM_RTF_API_KEY` (or `OPENAI_API_KEY`),
+`LLM_RTF_MAX_CONTEXT` and `LLM_RTF_REASONING_EFFORT`.
+
+### Reasoning models: turn thinking off
+
+The published v2 protocol has **no reasoning field** — it was calibrated on
+non-reasoning instruct models whose whole `max_tokens` budget is answer text. A
+reasoning model can spend that budget on hidden thinking and return an empty
+`content` with `finish_reason="length"` (for example P1's 128 tokens). That is a
+protocol mismatch, not a copying failure. When the model under test is a reasoning
+model and the endpoint accepts OpenAI-style `reasoning_effort`, add:
+
+```bash
+python quick_eval.py --reasoning-effort none --out quick-check-results.json
+# or: LLM_RTF_REASONING_EFFORT=none python quick_eval.py --out quick-check-results.json
+```
+
+The field is sent with every request and recorded as `reasoning_effort` in the result
+JSON; the published per-item `max_tokens` are unchanged. Check `usage.completion_tokens_details.reasoning_tokens`
+— it should be 0. If the endpoint rejects the field, report the error rather than
+silently dropping it. Report the reasoning setting next to the score: a
+reasoning-off run is a useful diagnostic, but it is not directly comparable with the
+published Qwen v2 numbers (different model, different protocol). Never edit the
+prompts, answers or budgets to compensate.
 
 ## Mode A — evaluate an API endpoint (protocol-faithful)
 
@@ -66,10 +88,12 @@ does not have to put secrets on the command line: `LLM_RTF_ENDPOINT` (or
    ```
 
    Add `--probe P1` (repeatable) to run a single probe. `--timeout 1800` is the
-   per-request timeout in seconds. `--endpoint`, `--model`, `--api-key` and
-   `--max-context` fall back to `LLM_RTF_ENDPOINT` (or `OPENAI_BASE_URL`),
-   `LLM_RTF_MODEL`, `LLM_RTF_API_KEY` (or `OPENAI_API_KEY`) and
-   `LLM_RTF_MAX_CONTEXT`. Never print the key or write it into the report.
+   per-request timeout in seconds. `--endpoint`, `--model`, `--api-key`,
+   `--max-context` and `--reasoning-effort` fall back to `LLM_RTF_ENDPOINT` (or
+   `OPENAI_BASE_URL`), `LLM_RTF_MODEL`, `LLM_RTF_API_KEY` (or `OPENAI_API_KEY`),
+   `LLM_RTF_MAX_CONTEXT` and `LLM_RTF_REASONING_EFFORT`. Never print the key or
+   write it into the report. For a reasoning model add `--reasoning-effort none` —
+   see "Reasoning models: turn thinking off" above.
 3. The runner sends each item's original `system_prompt` and `user_prompt` as two
    chat messages, with `temperature=0.0`, `top_p=1.0`, `seed=20261222`, `stream=false`
    and the published per-item `max_tokens`: P1 128, P2 64, P3 128, P4 756

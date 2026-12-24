@@ -2,7 +2,7 @@
 
 **面向大语言模型推理系统行为研究的 24,000 条纯评测 Prompt 探针基准。**
 
-[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/3dae5b47a754f1f4e0d12570c201bfeb9c39e9288e59d50a8bc51814a9c21745/)
+[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/)
 [![Dataset](https://img.shields.io/badge/dataset-v2.0.0-18201c)](SPECIFICATION.md)
 [![License](https://img.shields.io/badge/license-MIT-d97745)](LICENSE)
 
@@ -17,7 +17,7 @@ Qwen Chat 模板精确控制，评分全部自动完成。项目受
 `eval` 评测分区（每类探针 6,000 条）。原先按 train / validation / test 隔离模板与词表的
 机制已经移除；同一探针的所有样本共享同一组模板族与语义词表，不用于微调或训练。
 
-**在线网站（Swarm）：** https://bzz.limo/bzz/3dae5b47a754f1f4e0d12570c201bfeb9c39e9288e59d50a8bc51814a9c21745/
+**在线网站（Swarm）：** https://bzz.limo/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/
 
 **中英文切换：** 点击网页右上角的 `中文 / EN` 按钮，或在网址后追加 `?lang=zh` / `?lang=en`。选择会保存在浏览器中，下次访问自动沿用；首次访问跟随浏览器语言。数据集中的 Prompt、问题、证据与标准答案保留原始英文（与模型实际输入一致），仅站点界面、指标标签、图表与说明文字提供中文翻译。
 
@@ -35,15 +35,19 @@ Qwen Chat 模板精确控制，评分全部自动完成。项目受
 > OpenAI-compatible endpoint, model name and API key from your environment or config —
 > never print the key. Run `python quick_eval.py --endpoint <base-url> --model <model>
 > --out quick-check-results.json` (or set `LLM_RTF_ENDPOINT`, `LLM_RTF_MODEL`,
-> `LLM_RTF_API_KEY`). Report the endpoint and model, a per-item table with `finish_reason`,
-> the total N of 4 correct, and any errors. Do not answer the items yourself and never send
-> the answers to the model under test. Not the 24,000-item benchmark, not a ranking.
+> `LLM_RTF_API_KEY`). For a reasoning model add `--reasoning-effort none` so hidden
+> thinking does not consume the answer budget. Report the endpoint and model, a per-item
+> table with `finish_reason`, the total N of 4 correct, and any errors. Do not answer the
+> items yourself and never send the answers to the model under test. Not the 24,000-item
+> benchmark, not a ranking.
 
-`quick_eval.py` 在省略命令行参数时也会读取环境变量 `LLM_RTF_ENDPOINT`（或 `OPENAI_BASE_URL`）、`LLM_RTF_MODEL`、`LLM_RTF_API_KEY`（或 `OPENAI_API_KEY`）与 `LLM_RTF_MAX_CONTEXT`，Agent 不必把密钥写在命令行上。如果它的 API 不是 chat-completions 兼容格式，提示词会让 Agent 用自己的客户端调用，再用 `--score-chat` 评分。
+`quick_eval.py` 在省略命令行参数时也会读取环境变量 `LLM_RTF_ENDPOINT`（或 `OPENAI_BASE_URL`）、`LLM_RTF_MODEL`、`LLM_RTF_API_KEY`（或 `OPENAI_API_KEY`）、`LLM_RTF_MAX_CONTEXT` 与 `LLM_RTF_REASONING_EFFORT`，Agent 不必把密钥写在命令行上。如果它的 API 不是 chat-completions 兼容格式，提示词会让 Agent 用自己的客户端调用，再用 `--score-chat` 评分。
+
+**推理模型。** 已发布的 v2 协议里没有 reasoning 字段：每条样本的 `max_tokens`（128 / 64 / 128 / 756）是给非推理 instruct 模型的答案预算。推理模型可能把 P1 的 128 token 全部花在隐藏思考上，返回空 `content` 和 `finish_reason="length"`——这是协议错配，不是复制能力失败。`quick_eval.py --reasoning-effort none`（或环境变量 `LLM_RTF_REASONING_EFFORT=none`）会在每次请求里带上 OpenAI 风格的 `reasoning_effort` 字段，并把它记入结果 JSON，已发布的输出预算不变。检查 `usage.completion_tokens_details.reasoning_tokens == 0`。关闭 reasoning 的结果是诊断性质，不能与已发布的 Qwen v2 数字直接比较。
 
 其他用法：
 
-- **直接复制给聊天模型（无需工具）。** 把 [`chat-self-test.md`](.github/skills/llm-rtf-quick-check/chat-self-test.md) 整份复制到被测模型的新对话中——它是一条自包含消息，包含四道题，**不含答案**。模型会返回四个块，以 `<<<RTF-P1-00024>>>` … 开始、`<<<END>>>` 结束。把回答粘贴到网站 **Skill** 区块（[中文](https://bzz.limo/bzz/3dae5b47a754f1f4e0d12570c201bfeb9c39e9288e59d50a8bc51814a9c21745/?lang=zh#skill)）即可在浏览器本地评分（不上传任何内容），或运行 `python quick_eval.py --score-chat reply.txt --out quick-check-chat-results.json`。
+- **直接复制给聊天模型（无需工具）。** 把 [`chat-self-test.md`](.github/skills/llm-rtf-quick-check/chat-self-test.md) 整份复制到被测模型的新对话中——它是一条自包含消息，包含四道题，**不含答案**。模型会返回四个块，以 `<<<RTF-P1-00024>>>` … 开始、`<<<END>>>` 结束。把回答粘贴到网站 **Skill** 区块（[中文](https://bzz.limo/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/?lang=zh#skill)）即可在浏览器本地评分（不上传任何内容），或运行 `python quick_eval.py --score-chat reply.txt --out quick-check-chat-results.json`。
 - **评测 OpenAI 兼容端点（与正式协议一致）。** `python quick_eval.py --endpoint http://127.0.0.1:8000 --model my-model --max-context 131072` 会把每条样本原始的 `system_prompt` 与 `user_prompt` 作为两条 chat 消息发送，`temperature=0.0`、`top_p=1.0`、`seed=20261222`，输出预算沿用已发布的 128 / 64 / 128 / 756，再用官方确定性评分器计分。仅需 Python 3.10+ 与标准库；`context_length + max_tokens` 超出 `--max-context` 的样本记为跳过，从不截断 Prompt。
 - **交给 Agent 自动完成。** 目录遵循 [Agent Skills](https://agentskills.io/specification) 结构：`SKILL.md` 带 YAML frontmatter（`name`、`description`），数据与脚本放在旁边。GitHub Copilot、Claude Code 等宿主会从 `.github/skills/`、`.claude/skills/` 或 `.agents/skills/` 发现项目级 Skill；本仓库放在 `.github/skills/llm-rtf-quick-check/`。复制整个目录即可在别的项目复用，或使用 `gh skill install Dzy-HW-XD/LLM-RTF-Benchmark llm-rtf-quick-check`（较新的 GitHub CLI）。
 

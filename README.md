@@ -2,7 +2,7 @@
 
 **A 24,000-sample, evaluation-only prompt-probe suite for studying the behaviour of LLM inference systems.**
 
-[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/3dae5b47a754f1f4e0d12570c201bfeb9c39e9288e59d50a8bc51814a9c21745/)
+[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/)
 [![Dataset](https://img.shields.io/badge/dataset-v2.0.0-18201c)](SPECIFICATION.md)
 [![License](https://img.shields.io/badge/license-MIT-d97745)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-345c8a)](pyproject.toml)
@@ -50,8 +50,8 @@ code, small reports, the website and a few examples.
 
 ## Website and links
 
-- **Live website (Swarm, content-addressed):** https://bzz.limo/bzz/3dae5b47a754f1f4e0d12570c201bfeb9c39e9288e59d50a8bc51814a9c21745/
-  (reference `3dae5b47a754f1f4e0d12570c201bfeb9c39e9288e59d50a8bc51814a9c21745`).
+- **Live website (Swarm, content-addressed):** https://bzz.limo/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/
+  (reference `a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8`).
   The same files are in [site/index.html](site/index.html); publication details and
   mirror gateways are in [reports/publication.json](reports/publication.json).
 - **Bilingual:** use the header toggle (中文 / EN) or append `?lang=zh` / `?lang=en`
@@ -82,15 +82,28 @@ install step and no answers to paste. The same prompt is on the website with a o
 > OpenAI-compatible endpoint, model name and API key from your environment or config —
 > never print the key. Run `python quick_eval.py --endpoint <base-url> --model <model>
 > --out quick-check-results.json` (or set `LLM_RTF_ENDPOINT`, `LLM_RTF_MODEL`,
-> `LLM_RTF_API_KEY`). Report the endpoint and model, a per-item table with `finish_reason`,
-> the total N of 4 correct, and any errors. Do not answer the items yourself and never send
-> the answers to the model under test. Not the 24,000-item benchmark, not a ranking.
+> `LLM_RTF_API_KEY`). For a reasoning model add `--reasoning-effort none` so hidden
+> thinking does not consume the answer budget. Report the endpoint and model, a per-item
+> table with `finish_reason`, the total N of 4 correct, and any errors. Do not answer the
+> items yourself and never send the answers to the model under test. Not the 24,000-item
+> benchmark, not a ranking.
 
 `quick_eval.py` also reads the configuration from `LLM_RTF_ENDPOINT` (or
-`OPENAI_BASE_URL`), `LLM_RTF_MODEL`, `LLM_RTF_API_KEY` (or `OPENAI_API_KEY`) and
-`LLM_RTF_MAX_CONTEXT` when the flags are omitted, so an agent does not have to put a key on
-the command line. If its API is not chat-completions compatible, the prompt tells the agent
-to call it with its own client and score the replies with `--score-chat`.
+`OPENAI_BASE_URL`), `LLM_RTF_MODEL`, `LLM_RTF_API_KEY` (or `OPENAI_API_KEY`),
+`LLM_RTF_MAX_CONTEXT` and `LLM_RTF_REASONING_EFFORT` when the flags are omitted, so an
+agent does not have to put a key on the command line. If its API is not chat-completions
+compatible, the prompt tells the agent to call it with its own client and score the
+replies with `--score-chat`.
+
+**Reasoning models.** The published v2 protocol has no reasoning field: the per-item
+`max_tokens` (128 / 64 / 128 / 756) is answer budget for non-reasoning instruct models.
+A reasoning model can spend all of P1's 128 tokens on hidden thinking and return empty
+`content` with `finish_reason="length"` — a protocol mismatch, not a copying failure.
+`quick_eval.py --reasoning-effort none` (or `LLM_RTF_REASONING_EFFORT=none`) sends the
+OpenAI-style `reasoning_effort` field with every request and records it in the result
+JSON; the published budgets are unchanged. Check `usage.completion_tokens_details.reasoning_tokens == 0`.
+A reasoning-off run is a diagnostic and not directly comparable with the published Qwen
+v2 numbers.
 
 Other ways to use it:
 
@@ -99,7 +112,7 @@ Other ways to use it:
   self-contained message, four items, **no answers** — into a fresh conversation with the
   model under test. It replies with four blocks opened by `<<<RTF-P1-00024>>>` … and
   closed by `<<<END>>>`. Paste that reply into the **Skill** section of the
-  [website](https://bzz.limo/bzz/3dae5b47a754f1f4e0d12570c201bfeb9c39e9288e59d50a8bc51814a9c21745/#skill)
+  [website](https://bzz.limo/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/#skill)
   to score it in the browser (nothing is uploaded), or run
   `python quick_eval.py --score-chat reply.txt --out quick-check-chat-results.json`.
 - **Run against an OpenAI-compatible endpoint (protocol-faithful).**

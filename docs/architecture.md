@@ -181,8 +181,14 @@ their verbatim prompts, expected answers and published budgets (128 / 64 / 128 /
   `context_length + max_tokens > max_context` is skipped, never truncated) or
   scores a pasted chat reply. Its scorers mirror `src/llm_rtf/scoring.py`.
   Flags fall back to `LLM_RTF_ENDPOINT` (or `OPENAI_BASE_URL`), `LLM_RTF_MODEL`,
-  `LLM_RTF_API_KEY` (or `OPENAI_API_KEY`) and `LLM_RTF_MAX_CONTEXT`, so an agent
-  can use the endpoint and key it already has configured without printing them.
+  `LLM_RTF_API_KEY` (or `OPENAI_API_KEY`), `LLM_RTF_MAX_CONTEXT` and
+  `LLM_RTF_REASONING_EFFORT`, so an agent can use the endpoint and key it already
+  has configured without printing them. `--reasoning-effort none` adds the
+  OpenAI-style `reasoning_effort` field to every request (opt-in; the published
+  v2 protocol has no such field) and records it in the result JSON: the published
+  answer budgets are for non-reasoning instruct models, and a reasoning model can
+  spend P1's 128 tokens on hidden thinking and return empty `content` with
+  `finish_reason="length"`.
 * `scripts/build_public_site_data.py` copies the folder to
   `site/skills/llm-rtf-quick-check/` and writes `site/data/skill.json` (preview
   text, the agent prompt, sample IDs). The website's **Skill** section opens with
@@ -195,7 +201,8 @@ their verbatim prompts, expected answers and published budgets (128 / 64 / 128 /
 * `tests/test_quick_check_skill.py` checks the skill layout and frontmatter,
   that the items match the walkthrough, that the generated prompt has no
   answers, that the agent prompt stays short and points at the skill, that
-  `quick_eval.py` reads its configuration from the environment, scorer parity
+  `quick_eval.py` reads its configuration from the environment, that
+  `--reasoning-effort none` is opt-in and recorded, scorer parity
   with `llm_rtf.scoring`, chat parsing and the website hooks;
   `tests/test_site_i18n.py` checks the new dictionary keys and the 14 px minimum
   type size.
