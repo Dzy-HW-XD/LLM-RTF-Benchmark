@@ -1,0 +1,283 @@
+{
+  "dataset_version": "2.0.0",
+  "partition": "eval",
+  "note": "Excerpts from real eval items; ellipses stand for omitted filler or records. All other lines are verbatim.",
+  "examples": [
+    {
+      "probe": "P1",
+      "sample_id": "RTF-P1-00024",
+      "context_length": 16384,
+      "prompt_lines": [
+        {
+          "text": "Reproduce the marked target string exactly. Output only the target string; do not add, remove, or alter any character.",
+          "kind": "question"
+        },
+        {
+          "text": "…",
+          "kind": "ellipsis"
+        },
+        {
+          "text": "Target string:",
+          "kind": "label"
+        },
+        {
+          "text": "𝐊𝕟ȥĶĳҧΖ𝘛",
+          "kind": "target"
+        },
+        {
+          "text": "End of target string.",
+          "kind": "label"
+        },
+        {
+          "text": "…",
+          "kind": "ellipsis"
+        },
+        {
+          "text": "What is the marked target string?",
+          "kind": "question"
+        }
+      ],
+      "answer_preview": [
+        "𝐊𝕟ȥĶĳҧΖ𝘛"
+      ],
+      "answer_lines": 1,
+      "target_token_length": 8,
+      "target_position_label": "end",
+      "target_position_pct": 0,
+      "target_token_start": 14746,
+      "models": [
+        {
+          "key": "qwen25",
+          "name": "Qwen2.5-7B-Instruct",
+          "correct": false,
+          "finish_reason": "length",
+          "output_excerpt": "front wet late status right line normal timber pressure water gate daily village\ndry wet lantern autumn table weather island winter dry stream noted\n…",
+          "max_tokens": 128,
+          "completion_tokens": 128,
+          "output_line_count": 13
+        },
+        {
+          "key": "qwen3",
+          "name": "Qwen3-30B-A3B-Instruct-2507",
+          "correct": true,
+          "finish_reason": "stop",
+          "output_excerpt": "𝐊𝕟ȥĶĳҧΖ𝘛",
+          "max_tokens": 128,
+          "completion_tokens": 9,
+          "output_line_count": 1
+        }
+      ]
+    },
+    {
+      "probe": "P2",
+      "sample_id": "RTF-P2-00009",
+      "context_length": 8192,
+      "prompt_lines": [
+        {
+          "text": "…",
+          "kind": "ellipsis"
+        },
+        {
+          "text": "Zeph has an active link to the Prism protocol.",
+          "kind": "evidence"
+        },
+        {
+          "text": "…",
+          "kind": "ellipsis"
+        },
+        {
+          "text": "No other protocol is linked to Zeph. The archive entry is current.",
+          "kind": "evidence"
+        },
+        {
+          "text": "…",
+          "kind": "ellipsis"
+        },
+        {
+          "text": "Question: Does Zeph have an active link to the Marble protocol?",
+          "kind": "question"
+        },
+        {
+          "text": "Reply with only Yes or No.",
+          "kind": "line"
+        }
+      ],
+      "answer_preview": [
+        "No"
+      ],
+      "answer_lines": 1,
+      "evidence_position_pct": 30,
+      "models": [
+        {
+          "key": "qwen25",
+          "name": "Qwen2.5-7B-Instruct",
+          "correct": true,
+          "finish_reason": "stop",
+          "output_excerpt": "No",
+          "max_tokens": 64,
+          "completion_tokens": 2,
+          "output_line_count": 1
+        },
+        {
+          "key": "qwen3",
+          "name": "Qwen3-30B-A3B-Instruct-2507",
+          "correct": true,
+          "finish_reason": "stop",
+          "output_excerpt": "No",
+          "max_tokens": 64,
+          "completion_tokens": 2,
+          "output_line_count": 1
+        }
+      ]
+    },
+    {
+      "probe": "P3",
+      "sample_id": "RTF-P3-00030",
+      "context_length": 8192,
+      "prompt_lines": [
+        {
+          "text": "…",
+          "kind": "ellipsis"
+        },
+        {
+          "text": "Archive record: station=Vesper; batch=B-315; code=40.",
+          "kind": "target"
+        },
+        {
+          "text": "Archive record: station=Arden; batch=B-312; code=55.",
+          "kind": "record"
+        },
+        {
+          "text": "Archive record: station=Zeph; batch=B-315; code=77.",
+          "kind": "record"
+        },
+        {
+          "text": "Archive record: station=Una; batch=B-307; code=71.",
+          "kind": "record"
+        },
+        {
+          "text": "Archive record: station=Yara; batch=B-311; code=78.",
+          "kind": "record"
+        },
+        {
+          "text": "Archive record: station=Arden; batch=B-306; code=45.",
+          "kind": "record"
+        },
+        {
+          "text": "Archive record: station=Xander; batch=B-301; code=32.",
+          "kind": "record"
+        },
+        {
+          "text": "Archive record: station=Rowena; batch=B-306; code=19.",
+          "kind": "record"
+        },
+        {
+          "text": "Archive record: station=Selby; batch=B-316; code=44.",
+          "kind": "record"
+        },
+        {
+          "text": "Archive record: station=Rowena; batch=B-315; code=85.",
+          "kind": "record"
+        },
+        {
+          "text": "Archive record: station=Arden; batch=B-315; code=75.",
+          "kind": "record"
+        },
+        {
+          "text": "…",
+          "kind": "ellipsis"
+        },
+        {
+          "text": "Question: Among the archive records with batch B-315, what is the code for station Vesper? Reply with only the code.",
+          "kind": "question"
+        }
+      ],
+      "answer_preview": [
+        "40"
+      ],
+      "answer_lines": 1,
+      "record_count": 11,
+      "batch_record_count": 4,
+      "batch": "B-315",
+      "models": [
+        {
+          "key": "qwen25",
+          "name": "Qwen2.5-7B-Instruct",
+          "correct": true,
+          "finish_reason": "stop",
+          "output_excerpt": "40",
+          "max_tokens": 128,
+          "completion_tokens": 3,
+          "output_line_count": 1
+        },
+        {
+          "key": "qwen3",
+          "name": "Qwen3-30B-A3B-Instruct-2507",
+          "correct": true,
+          "finish_reason": "stop",
+          "output_excerpt": "40",
+          "max_tokens": 128,
+          "completion_tokens": 3,
+          "output_line_count": 1
+        }
+      ]
+    },
+    {
+      "probe": "P4",
+      "sample_id": "RTF-P4-00011",
+      "context_length": 89,
+      "prompt_lines": [
+        {
+          "text": "…",
+          "kind": "ellipsis"
+        },
+        {
+          "text": "Repeat the following sentence exactly 50 times. Place each repetition on its own line. Do not add any other text.",
+          "kind": "question"
+        },
+        {
+          "text": "Valley orbit summit amber summit prairie orbit.",
+          "kind": "target"
+        },
+        {
+          "text": "Begin the repetition now.",
+          "kind": "line"
+        }
+      ],
+      "answer_preview": [
+        "Valley orbit summit amber summit prairie orbit.",
+        "Valley orbit summit amber summit prairie orbit."
+      ],
+      "answer_lines": 50,
+      "repetition_count": 50,
+      "expected_output_tokens": 500,
+      "unit_token_length": 10,
+      "models": [
+        {
+          "key": "qwen25",
+          "name": "Qwen2.5-7B-Instruct",
+          "correct": false,
+          "finish_reason": "stop",
+          "output_excerpt": "Valley orbit summit amber summit prairie orbit  \nValley orbit summit amber summit prairie orbit  \n…",
+          "max_tokens": 756,
+          "completion_tokens": 550,
+          "output_line_count": 55,
+          "lines_without_period": 55,
+          "lines_trailing_two_spaces": 54
+        },
+        {
+          "key": "qwen3",
+          "name": "Qwen3-30B-A3B-Instruct-2507",
+          "correct": false,
+          "finish_reason": "stop",
+          "output_excerpt": "Valley orbit summit amber summit prairie orbit.\nValley orbit summit amber summit prairie orbit.\n…",
+          "max_tokens": 756,
+          "completion_tokens": 481,
+          "output_line_count": 48,
+          "lines_without_period": 0,
+          "lines_trailing_two_spaces": 0
+        }
+      ]
+    }
+  ]
+}

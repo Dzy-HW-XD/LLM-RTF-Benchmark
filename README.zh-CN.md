@@ -2,7 +2,7 @@
 
 **面向大语言模型推理系统行为研究的 24,000 条纯评测 Prompt 探针基准。**
 
-[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/)
+[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/)
 [![Dataset](https://img.shields.io/badge/dataset-v2.0.0-18201c)](SPECIFICATION.md)
 [![License](https://img.shields.io/badge/license-MIT-d97745)](LICENSE)
 
@@ -17,7 +17,7 @@ Qwen Chat 模板精确控制，评分全部自动完成。项目受
 `eval` 评测分区（每类探针 6,000 条）。原先按 train / validation / test 隔离模板与词表的
 机制已经移除；同一探针的所有样本共享同一组模板族与语义词表，不用于微调或训练。
 
-**在线网站（Swarm）：** https://bzz.limo/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/
+**在线网站（Swarm）：** https://bzz.limo/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/
 
 **中英文切换：** 点击网页右上角的 `中文 / EN` 按钮，或在网址后追加 `?lang=zh` / `?lang=en`。选择会保存在浏览器中，下次访问自动沿用；首次访问跟随浏览器语言。数据集中的 Prompt、问题、证据与标准答案保留原始英文（与模型实际输入一致），仅站点界面、指标标签、图表与说明文字提供中文翻译。
 
@@ -102,6 +102,10 @@ Qwen2.5 69.08 %、Qwen3 74.80 %。被截断的响应仍按其现有内容计分�
 | 1,000 | 200 | 21.0 | 38.5 | 37.0 | 37.5 |
 
 完整 70 格（重复次数 × 单元 Token 长度，含 n、精确序列匹配、重复计数准确率、格式有效率、完成率、平均输出 Token、平均期望 Token、平均延迟与截断条数）见 [reports/evaluation_summary.json](reports/evaluation_summary.json) 的 `evaluation.models[model].probes.P4`。
+
+## 每类探针的真实讲解样例
+
+网站的 **样例** 区块为 P1–P4 各给出一条真实 eval 样本：`RTF-P1-00024`、`RTF-P2-00009`、`RTF-P3-00030`、`RTF-P4-00011`。每张卡片展示模型实际看到的 Prompt 节选、标准答案、两个模型的实际输出摘录与判定，以及该探针全部 6,000 条样本的精确匹配率，用来说明这一类探针在测什么、模型之间对比什么。数据在 [reports/walkthrough.json](reports/walkthrough.json)，由 `scripts/build_walkthrough.py` 从 eval 记录与评测结果直接生成；渲染效果见 [docs/preview-walkthrough.png](docs/preview-walkthrough.png)。网站同时移除了所有小型装饰标签，正文 17–18 px，最小字号 14 px。
 
 ## 目录
 

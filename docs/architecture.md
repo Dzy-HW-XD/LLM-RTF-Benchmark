@@ -35,13 +35,15 @@
                        ┌─────────────────▼───────────────────┐
                        │ reports/ (light, committed)         │
                        │ summary.json · validation report    │
-                       │ examples.json · publication.json    │
+                       │ examples.json · walkthrough.json    │
+                       │ publication.json                    │
                        └─────────────────┬───────────────────┘
                                          │
                        ┌─────────────────▼───────────────────┐
                        │ site/ (static, no build step)       │
                        │ index.html · styles.css · app.js    │
                        │ data/summary.json · data/examples   │
+                       │ data/walkthrough.json               │
                        └─────────────────────────────────────┘
 ```
 

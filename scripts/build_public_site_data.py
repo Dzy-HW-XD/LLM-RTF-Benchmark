@@ -38,4 +38,7 @@ if summary_path.exists():
 ex_path = reports / "examples.json"
 if ex_path.exists():
     (data / "examples.json").write_text(ex_path.read_text(encoding="utf-8"), encoding="utf-8")
+walk_path = reports / "walkthrough.json"
+if walk_path.exists():
+    (data / "walkthrough.json").write_text(walk_path.read_text(encoding="utf-8"), encoding="utf-8")
 print("wrote", data / "summary.json", "evaluation" in site_data)

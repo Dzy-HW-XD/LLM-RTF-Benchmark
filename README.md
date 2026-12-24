@@ -2,7 +2,7 @@
 
 **A 24,000-sample, evaluation-only prompt-probe suite for studying the behaviour of LLM inference systems.**
 
-[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/)
+[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/)
 [![Dataset](https://img.shields.io/badge/dataset-v2.0.0-18201c)](SPECIFICATION.md)
 [![License](https://img.shields.io/badge/license-MIT-d97745)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-345c8a)](pyproject.toml)
@@ -50,8 +50,8 @@ code, small reports, the website and a few examples.
 
 ## Website and links
 
-- **Live website (Swarm, content-addressed):** https://bzz.limo/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/
-  (reference `8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942`).
+- **Live website (Swarm, content-addressed):** https://bzz.limo/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/
+  (reference `195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2`).
   The same files are in [site/index.html](site/index.html); publication details and
   mirror gateways are in [reports/publication.json](reports/publication.json).
 - **Bilingual:** use the header toggle (中文 / EN) or append `?lang=zh` / `?lang=en`
@@ -75,6 +75,7 @@ code, small reports, the website and a few examples.
 │   ├── generate_dataset.py  parallel full-dataset generation + SHA-256 manifest
 │   ├── run_inference.py     server-side vLLM evaluation runner
 │   ├── summarize_runs.py    aggregate raw outputs into a compact public summary
+│   ├── build_walkthrough.py one real eval item per probe (prompt, answer, both models' outputs)
 │   └── build_public_site_data.py  build website data payloads from reports
 ├── templates/template_library.json
 ├── site/                    static website (HTML/CSS/JS, no external CDN)
@@ -177,8 +178,14 @@ dataset_v2.0.0/
 
 The dataset is intentionally not committed to Git. A small, human-readable slice
 of eval-set targets is in [reports/examples.json](reports/examples.json) and is
-rendered by the website. Ask the data-server administrator for the full JSONL
-files; their integrity is pinned by the SHA-256 manifest.
+available to the website. The site's **Walkthrough** section uses
+[reports/walkthrough.json](reports/walkthrough.json): one real eval item per probe
+(P1 `RTF-P1-00024`, P2 `RTF-P2-00009`, P3 `RTF-P3-00030`, P4 `RTF-P4-00011`) with the
+prompt excerpt the model saw, the expected answer, both models' actual outputs, their
+verdicts and the probe-wide exact-match rates. Every excerpt is copied from the eval
+records and run results by `scripts/build_walkthrough.py`; see the rendered section at
+[docs/preview-walkthrough.png](docs/preview-walkthrough.png). Ask the data-server
+administrator for the full JSONL files; their integrity is pinned by the SHA-256 manifest.
 
 ### Record fields (summary)
 

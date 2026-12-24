@@ -3,13 +3,13 @@
     "title": "LLM-RTF Benchmark — Inference under the probe (English / 简体中文)",
     "network": "Ethereum Swarm",
     "version": "2.0.0",
-    "published_utc": "2026-12-24T00:59:51Z",
-    "verified_utc": "2026-12-24T00:59:51Z",
-    "swarm_reference": "8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942",
-    "primary_url": "https://bzz.limo/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/",
+    "published_utc": "2026-12-24T03:10:14Z",
+    "verified_utc": "2026-12-24T03:10:14Z",
+    "swarm_reference": "195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2",
+    "primary_url": "https://bzz.limo/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/",
     "languages": {
-      "en": "https://bzz.limo/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/?lang=en",
-      "zh": "https://bzz.limo/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/?lang=zh"
+      "en": "https://bzz.limo/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/?lang=en",
+      "zh": "https://bzz.limo/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/?lang=zh"
     },
     "language_switch": {
       "toggle": "Header button: 中文 (when English) / EN (when Chinese); switches all static copy, metric labels, charts, filters and example captions without reloading the page.",
@@ -17,9 +17,9 @@
       "not_translated": "Dataset prompts, target strings, evidence, questions, expected answers and model outputs stay in their original English exactly as the models saw them (as stated in the Examples section)."
     },
     "gateway_urls": {
-      "bzz.limo": "https://bzz.limo/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/",
-      "api.gateway.ethswarm.org": "https://api.gateway.ethswarm.org/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/",
-      "gateway.ethswarm.org": "https://gateway.ethswarm.org/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/"
+      "bzz.limo": "https://bzz.limo/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/",
+      "api.gateway.ethswarm.org": "https://api.gateway.ethswarm.org/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/",
+      "gateway.ethswarm.org": "https://gateway.ethswarm.org/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/"
     },
     "upload_method": "POST https://api.gateway.ethswarm.org/bzz with Content-Type application/x-tar, Swarm-Collection: true, Swarm-Index-Document: index.html",
     "upload_status": 201,
@@ -29,13 +29,15 @@
       "app.js": true,
       "i18n.js": true,
       "data/summary.json": true,
-      "data/examples.json": true
+      "data/examples.json": true,
+      "data/walkthrough.json": true
     },
     "content_verification": "Each file fetched from bzz.limo was compared byte-for-byte (SHA-256) with site/.",
     "notes": [
       "The public gateway stamped the upload with its own batch (no postage headers were supplied); retention is not guaranteed by the gateway.",
       "The site is content-addressed: updating any file produces a new reference. The reference recorded here corresponds to the files in site/ at this commit.",
-      "v2.0.0 site: single eval partition (24,000 items), P4 filters by repetition count and unit token length, real v2 results for both models."
+      "v2.0.0 site: single eval partition (24,000 items), P4 filters by repetition count and unit token length, real v2 results for both models.",
+      "Site revision: new Walkthrough section with one real eval item per probe (prompt excerpt, expected answer, both models' actual outputs and verdicts), sourced from reports/walkthrough.json; all small decorative labels removed and the minimum type size raised to 14px."
     ]
   },
   "repository": {
@@ -82,6 +84,20 @@
       "primary_url": "https://bzz.limo/bzz/d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4/",
       "published_utc": "2026-12-23T01:27:00Z",
       "note": "v1.0.0 train/validation/test site; superseded by v2.0.0. Kept as history."
+    },
+    "v2.0.0-initial": {
+      "version": "2.0.0",
+      "swarm_reference": "8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942",
+      "primary_url": "https://bzz.limo/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/",
+      "published_utc": "2026-12-24T00:59:51Z",
+      "note": "v2.0.0 initial site without the per-probe walkthrough; superseded by the same version with one real example per probe. Kept as history."
+    },
+    "v2.0.0-walkthrough-2": {
+      "version": "2.0.0",
+      "swarm_reference": "5f6025fcb5a860f16dabd64c2787509f8c9c25bee760bb606f0329cd64c442db",
+      "primary_url": "https://bzz.limo/bzz/5f6025fcb5a860f16dabd64c2787509f8c9c25bee760bb606f0329cd64c442db/",
+      "published_utc": "2026-12-24T03:07:21Z",
+      "note": "Superseded site snapshot of v2.0.0. Kept as history."
     }
   }
 }

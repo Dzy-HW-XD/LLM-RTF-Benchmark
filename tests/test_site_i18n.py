@@ -27,7 +27,7 @@ def _load_dictionaries():
 def test_dictionaries_have_identical_key_sets():
     d = _load_dictionaries()
     en, zh = d["en"], d["zh"]
-    assert len(en) == len(zh) > 150
+    assert len(en) == len(zh) > 140
     assert set(en) == set(zh)
     for key in en:
         assert en[key].strip() and zh[key].strip(), key
@@ -67,6 +67,58 @@ def test_examples_payload_has_p4_unit_length():
     data = json.loads((ROOT / "reports" / "examples.json").read_text(encoding="utf-8"))
     p4 = [e for e in data["examples"] if e["probe"] == "P4"]
     assert p4 and all(isinstance(e.get("unit_token_length"), int) for e in p4)
+
+
+def test_walkthrough_has_one_real_item_per_probe():
+    data = json.loads((ROOT / "reports" / "walkthrough.json").read_text(encoding="utf-8"))
+    site_copy = json.loads((SITE / "data" / "walkthrough.json").read_text(encoding="utf-8"))
+    assert data == site_copy, "site/data/walkthrough.json must be a copy of reports/walkthrough.json"
+    assert data["dataset_version"] == "2.0.0" and data["partition"] == "eval"
+    examples = data["examples"]
+    assert [e["probe"] for e in examples] == ["P1", "P2", "P3", "P4"]
+    assert len({e["sample_id"] for e in examples}) == 4
+    for e in examples:
+        assert e["sample_id"].startswith("RTF-" + e["probe"] + "-")
+        assert e["prompt_lines"] and e["answer_preview"]
+        assert isinstance(e["answer_lines"], int) and e["answer_lines"] >= 1
+        assert [m["key"] for m in e["models"]] == ["qwen25", "qwen3"]
+        for m in e["models"]:
+            assert m["name"] and isinstance(m["correct"], bool)
+            assert isinstance(m["output_excerpt"], str) and m["output_excerpt"]
+            assert isinstance(m["completion_tokens"], int)
+    # P1: an 8-token rare string buried in a 16,384-token context.
+    p1 = examples[0]
+    assert p1["context_length"] == 16384 and p1["target_token_length"] == 8
+    assert p1["answer_preview"] == ["𝐊𝕟ȥĶĳҧΖ𝘛"] and p1["answer_lines"] == 1
+    # P2: two evidence blocks say Prism only; question asks about Marble -> No.
+    p2 = examples[1]
+    assert p2["answer_preview"] == ["No"] and p2["evidence_position_pct"] == 30
+    assert [l["kind"] for l in p2["prompt_lines"]].count("evidence") == 2
+    # P3: 11 records, 4 in batch B-315, Vesper -> 40.
+    p3 = examples[2]
+    assert p3["record_count"] == 11 and p3["batch_record_count"] == 4
+    assert p3["answer_preview"] == ["40"]
+    assert [l["kind"] for l in p3["prompt_lines"]].count("record") == 10
+    # P4: short 89-token prompt, 50 lines / ~500 output tokens expected.
+    p4 = examples[3]
+    assert p4["context_length"] == 89 and p4["repetition_count"] == 50
+    assert p4["expected_output_tokens"] == 500 and p4["answer_lines"] == 50
+    assert p4["answer_preview"][0] == p4["answer_preview"][1] == "Valley orbit summit amber summit prairie orbit."
+
+
+def test_walkthrough_section_and_no_tiny_type():
+    html = (SITE / "index.html").read_text(encoding="utf-8")
+    css = (SITE / "styles.css").read_text(encoding="utf-8")
+    app = (SITE / "app.js").read_text(encoding="utf-8")
+    assert 'id="walkthrough"' in html and 'id="walk-list"' in html
+    assert "data/walkthrough.json" in app and "renderWalkthrough" in app
+    # The old tiny-label decorations are gone from the markup.
+    for cls in ("eyebrow", "kicker", "art-caption", "taxonomy-strip", "footer-meta", "legend-note"):
+        assert cls not in html, cls
+    # No CSS declaration may set a font below 14px.
+    import re
+    tiny = [m.group(0) for m in re.finditer(r"font-size\s*:\s*([0-9.]+)px", css) if float(m.group(1)) < 14]
+    assert not tiny, tiny
 
 
 def test_site_is_v2_eval_only_and_has_p4_by_count_ui():

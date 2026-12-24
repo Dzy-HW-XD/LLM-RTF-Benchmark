@@ -23,8 +23,8 @@
 
   let lang = initialLang();
   let summaryData = null;
-  let examplesData = [];
-  const state = { exampleProbe: 'P1', p4Count: 'all', p4Unit: 'all' };
+  let walkthroughData = [];
+  const state = { p4Count: 'all', p4Unit: 'all' };
 
   function t(key, vars) {
     let s = (I18N[lang] && I18N[lang][key]) || (I18N.en && I18N.en[key]) || key;
@@ -33,12 +33,6 @@
     }
     return s;
   }
-  function enumLabel(group, value) {
-    const key = 'enum.' + group + '.' + value;
-    const found = (I18N[lang] && I18N[lang][key]) || (I18N.en && I18N.en[key]);
-    return found || value;
-  }
-
   function applyStatic() {
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
     document.title = t('meta.title');
@@ -54,9 +48,6 @@
       toggle.setAttribute('title', lang === 'zh' ? 'Switch to English' : '切换为中文');
       toggle.setAttribute('lang', lang === 'zh' ? 'en' : 'zh-CN');
     }
-    $$('.example-tabs button').forEach((b) => {
-      b.setAttribute('aria-label', t('examples.tabsAria') + ' · ' + t('probeNames.' + b.dataset.probe));
-    });
   }
 
   function setLang(next) {
@@ -216,7 +207,7 @@
     for (const e of ends) {
       const anchor = e.last.cx > W - 120 ? 'end' : 'middle';
       let ly = Math.max(e.last.cy - 9, 12);
-      if (ly - prevY < 12) ly = prevY + 12;
+      if (ly - prevY < 17) ly = prevY + 17;
       prevY = ly;
       svg += `<text class="direct-label" fill="${e.s.color}" x="${e.last.cx}" y="${ly}" text-anchor="${anchor}">${esc(shortName(e.s.name))} ${e.last.exact_match.toFixed(0)}%</text>`;
     }
@@ -309,7 +300,7 @@
     const summaryHost = $('#p4-summary');
     if (summaryHost) {
       const label = (state.p4Count === 'all' ? t('results.p4.all') : fmt(state.p4Count) + ' ×') + ' · ' +
-                    (state.p4Unit === 'all' ? t('results.p4.all') : t('example.meta.tokens', { n: state.p4Unit }));
+                    (state.p4Unit === 'all' ? t('results.p4.all') : t('results.p4.tokens', { n: state.p4Unit }));
       summaryHost.innerHTML = `<span class="pill">${esc(label)}</span>` +
         models.map((m, i) => {
           const f = p4Filtered((m.probes || {}).P4 || {}, state.p4Count, state.p4Unit);
@@ -319,53 +310,68 @@
     p4Chart(models);
   }
 
-  function separatorLabel(e) {
-    if (e.separator_text === '\n') return t('enum.separator.newline');
-    if (e.separator_text === ' ') return t('enum.separator.space');
-    if (e.separator_text === ', ') return t('enum.separator.comma');
-    if (e.separator_text === ' | ') return t('enum.separator.pipe');
-    return e.separator_text;
+  /* ---------- Walkthrough: one real eval item per probe, prompt + answer + both models ---------- */
+  const PROBE_METRIC = { P1: 'exact_match', P2: 'exact_match', P3: 'exact_match', P4: 'exact_sequence_match' };
+
+  function walkPromptLine(line) {
+    const kind = line.kind || 'line';
+    return `<div class="wl wl-${esc(kind)}">${esc(line.text)}</div>`;
   }
 
-  function renderExamples(examples) {
-    const tabs = $('#example-tabs'), grid = $('#example-grid');
-    if (!tabs || !grid) return;
-    const probes = ['P1', 'P2', 'P3', 'P4'];
-    tabs.innerHTML = probes.map((p) => `<button role="tab" aria-label="${esc(t('examples.tabsAria') + ' · ' + t('probeNames.' + p))}" aria-selected="${p === state.exampleProbe}" data-probe="${p}">${p} · ${esc(t('probeNames.' + p))}</button>`).join('');
-    tabs.onclick = (ev) => {
-      const b = ev.target.closest('button[data-probe]');
-      if (!b) return;
-      state.exampleProbe = b.dataset.probe;
-      renderExamples(examples);
-      const active = $('#example-tabs button[data-probe="' + state.exampleProbe + '"]');
-      if (active) active.focus();
-    };
-    const p = state.exampleProbe;
-    const items = examples.filter((e) => e.probe === p);
-    grid.innerHTML = items.map((e) => {
-      if (p === 'P1') {
-        return `<article class="example-card"><div class="ex-top"><span>${esc(e.sample_id)}</span><span>${esc(t('example.tokensShort', { n: e.context_length }))}</span></div>
-          <div class="ex-target">${esc(e.target)}</div>
-          <p class="ex-question">${esc(t('example.p1Question'))}</p>
-          <div class="ex-meta"><span>${esc(enumLabel('charType', e.char_type))}</span><span>${esc(e.target_token_length === 1 ? t('example.meta.tokenOne', { n: 1 }) : t('example.meta.tokenMany', { n: e.target_token_length }))}</span><span>${esc(enumLabel('taskForm', e.task_form))}</span><span>${esc(t('example.meta.position', { label: enumLabel('position', e.position_label) }))}</span></div></article>`;
-      }
-      if (p === 'P2') {
-        return `<article class="example-card"><div class="ex-top"><span>${esc(e.sample_id)}</span><span>${esc(t('example.tokensShort', { n: e.context_length }))}</span></div>
-          <div class="ex-target" style="font-family:var(--sans);font-size:17px;line-height:1.45">${esc(e.question)}</div>
-          <p class="ex-question"><code>${esc(e.evidence)}</code></p>
-          <div class="ex-meta"><span>${esc(enumLabel('taskType', e.task_type))}</span><span>${esc(enumLabel('complexity', e.complexity))}</span><span>${esc(t('example.meta.distractors', { level: enumLabel('distractor', e.distractor_level) }))}</span><span>${esc(t('example.meta.answer', { answer: e.answer }))}</span></div></article>`;
-      }
-      if (p === 'P3') {
-        const n = e.expected_values.length;
-        return `<article class="example-card"><div class="ex-top"><span>${esc(e.sample_id)}</span><span>${esc(t('example.tokensShort', { n: e.context_length }))}</span></div>
-          <div class="ex-target" style="font-size:15px;font-family:var(--mono);line-height:1.5">${esc(e.record)}</div>
-          <p class="ex-question">${esc(e.question)}</p>
-          <div class="ex-meta"><span>${esc(enumLabel('retrievalForm', e.retrieval_form))}</span><span>${esc(n === 1 ? t('example.meta.targetOne', { n }) : t('example.meta.targetMany', { n }))}</span></div></article>`;
-      }
-      return `<article class="example-card"><div class="ex-top"><span>${esc(e.sample_id)}</span><span>${e.count} × ${esc(enumLabel('unitType', e.unit_type))}</span></div>
-        <div class="ex-target" style="font-size:19px">${esc(e.unit)}</div>
-        <p class="ex-question">${esc(t('example.p4Question', { count: e.count, structure: enumLabel('structure', e.structure), unitType: enumLabel('unitType', e.unit_type), separator: separatorLabel(e) }))}</p>
-        <div class="ex-meta"><span>${esc(enumLabel('structure', e.structure))}</span><span>${esc(enumLabel('unitType', e.unit_type))}</span><span>${esc(t('example.meta.tokens', { n: e.unit_token_length || '' }))}</span><span>${esc(t('example.meta.expectedTokens', { n: e.expected_output_tokens || '' }))}</span></div></article>`;
+  function walkModelDetail(e, m) {
+    const reason = m.finish_reason == null ? '—' : String(m.finish_reason);
+    if (m.finish_reason === 'length') return t('walk.detail.length', { max: fmt(m.max_tokens || 0) });
+    if (e.probe === 'P4') return t('walk.detail.lines', { lines: fmt(m.output_line_count || 0), reason });
+    return t('walk.detail.tokens', { tokens: fmt(m.completion_tokens || 0), reason });
+  }
+
+  function renderWalkthrough(examples, summary) {
+    const host = $('#walk-list');
+    if (!host) return;
+    const runs = Object.values((summary.evaluation || {}).models || {});
+    host.innerHTML = examples.map((e) => {
+      const name = t('probeNames.' + e.probe);
+      const prompt = (e.prompt_lines || []).map(walkPromptLine).join('');
+      const answers = (e.answer_preview || []).map((x) => `<div>${esc(x)}</div>`).join('');
+      const more = e.answer_lines > (e.answer_preview || []).length
+        ? `<div class="walk-more">${esc(t('walk.moreLines', { shown: (e.answer_preview || []).length, n: e.answer_lines }))}</div>` : '';
+      const models = (e.models || []).map((m) => {
+        const cls = m.correct ? 'is-right' : 'is-wrong';
+        return `<div class="walk-model ${cls}">
+          <div class="walk-model-head"><span class="walk-model-name">${esc(m.name)}</span><span class="walk-verdict">${esc(t(m.correct ? 'walk.correct' : 'walk.wrong'))}</span></div>
+          <pre class="walk-output">${esc(m.output_excerpt)}</pre>
+          <div class="walk-model-detail">${esc(walkModelDetail(e, m))}</div>
+        </div>`;
+      }).join('');
+      const chips = runs.map((m) => {
+        const p = (m.probes || {})[e.probe] || {};
+        const v = p[PROBE_METRIC[e.probe]];
+        return v == null ? '' : `<span class="walk-overall-chip">${esc(shortName(m.model))} ${Number(v).toFixed(1)}%</span>`;
+      }).join('');
+      const metric = e.probe === 'P4' ? t('metric.exactSequence') : t('metric.exactMatch');
+      const observation = e.probe === 'P4' ? `<p class="walk-meaning" style="margin-top:18px">${esc(t('walk.p4.observation'))}</p>` : '';
+      return `<article class="walk-card" data-probe="${esc(e.probe)}">
+        <div class="walk-head">
+          <span class="walk-id">${esc(e.probe)}</span>
+          <h3>${esc(name)}</h3>
+          <span class="walk-meta">${esc(t('walk.meta', { id: e.sample_id, n: fmt(e.context_length) }))}</span>
+        </div>
+        <p class="walk-meaning">${esc(t('walk.' + e.probe.toLowerCase() + '.meaning'))}</p>
+        <div class="walk-body">
+          <div class="walk-prompt-col">
+            <h4>${esc(t('walk.promptLabel'))}</h4>
+            <div class="walk-prompt">${prompt}</div>
+          </div>
+          <div class="walk-answer-col">
+            <h4>${esc(t('walk.answerLabel'))}</h4>
+            <div class="walk-answer">${answers}${more}</div>
+            <h4 class="walk-models-title">${esc(t('walk.modelsLabel'))}</h4>
+            <div class="walk-models">${models}</div>
+          </div>
+        </div>
+        ${observation}
+        <div class="walk-overall"><span class="walk-overall-label">${esc(t('walk.overall', { n: '6,000', probe: name, metric }))}</span>${chips}</div>
+      </article>`;
     }).join('');
   }
 
@@ -378,7 +384,7 @@
     lineChart($('#p2-chart'), models, 'P2');
     lineChart($('#p3-chart'), models, 'P3');
     renderP4(summaryData);
-    renderExamples(examplesData);
+    renderWalkthrough(walkthroughData, summaryData);
   }
 
   async function init() {
@@ -388,9 +394,9 @@
       toggle.addEventListener('click', () => setLang(lang === 'en' ? 'zh' : 'en'));
     }
     try {
-      const [summary, examples] = await Promise.all([loadJson('data/summary.json'), loadJson('data/examples.json')]);
+      const [summary, walkthrough] = await Promise.all([loadJson('data/summary.json'), loadJson('data/walkthrough.json')]);
       summaryData = summary;
-      examplesData = examples.examples || [];
+      walkthroughData = walkthrough.examples || [];
       renderData();
     } catch (e) {
       console.error(e);
