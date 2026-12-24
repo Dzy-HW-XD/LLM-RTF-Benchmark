@@ -1,12 +1,8 @@
-"""Re-run P4 test items whose expected output exceeds the original max_tokens cap.
+"""Historical v1.0.0 helper (not part of the v2.0.0 pipeline).
 
-The initial P4 evaluation used max_tokens=4096, but 10 of the 450 test items
-have an expected output of 4,199-4,692 tokens. Those items were impossible to
-answer within the cap. This script re-runs exactly those items with
-max_tokens=6144, scores them with the same deterministic scorer, and replaces
-the affected rows in the main results file (the old rows are preserved under
-runs/errors/pre_extended_cap/).
-"""
+v1 re-ran P4 test items whose expected output exceeded the original max_tokens
+cap of 4096. v2.0.0 budgets every P4 request individually at
+expected_output_tokens + 256 and never needs this post-processing.
 from __future__ import annotations
 
 import argparse

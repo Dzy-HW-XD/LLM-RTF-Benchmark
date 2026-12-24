@@ -8,8 +8,10 @@ Design notes
   newlines. A small exact-length solver adds or removes filler tokens and then
   verifies the full rendered prompt again.
 * Evidence positions are measured in rendered-prompt token indices.
-* Train / validation / test use disjoint template wording and disjoint semantic
-  lexicons (station names, protocols, sectors, repetition words).
+* v2.0.0 is evaluation-only.  Every probe has one ``eval`` partition; there is
+  no train/validation split and no split-specific vocabulary.  All samples of a
+  probe share one template phrase set and one semantic lexicon, so the records
+  are interchangeable evaluation items rather than a supervised training set.
 """
 from __future__ import annotations
 
@@ -24,7 +26,9 @@ from typing import Any
 
 from .config import (
     DATASET_VERSION,
+    EVAL_PARTITION,
     P1_CHAR_TYPES,
+    P1_LENGTH_COUNTS,
     P1_LENGTHS,
     P1_POSITIONS,
     P1_TASK_FORMS,
@@ -43,14 +47,12 @@ from .config import (
     P3_TARGET_LENGTHS,
     P3_TARGET_TYPES,
     P4_COUNTS,
+    P4_GRID_COUNTS,
     P4_SEPARATORS,
     P4_STRUCTURES,
     P4_UNIT_LENGTHS,
     P4_UNIT_TYPES,
     PROBE_COUNTS,
-    PROBE_SPLIT_COUNTS,
-    SPLIT_COUNTS,
-    SPLITS,
     SYSTEM_ANALYST,
     SYSTEM_COPY,
     SYSTEM_REPEAT,
@@ -60,57 +62,20 @@ from .tokenizers import PRIMARY, SECONDARY, Filler, TokenizerSet
 
 MASTER_SEED = 20261222
 
-# Disjoint semantic lexicons across splits. Each tuple belongs to exactly one
-# split; this is part of the family-isolation audit.
-STATIONS = {
-    "train": ["Veyra", "Orren", "Kell", "Tamsin", "Ulric", "Wren", "Bexley", "Corin", "Dessa", "Elian"],
-    "validation": ["Halden", "Isolde", "Jorin", "Kestrel", "Linden", "Marlow", "Nessa", "Orsino", "Perrin", "Quill"],
-    "test": ["Rowena", "Selby", "Torin", "Una", "Vesper", "Wynn", "Xander", "Yara", "Zeph", "Arden"],
-}
-PROTOCOLS = {
-    "train": ["Amber", "Cobalt", "Ember", "Flint", "Garnet"],
-    "validation": ["Hazel", "Indigo", "Jade", "Krypton", "Lumen"],
-    "test": ["Marble", "Nimbus", "Onyx", "Prism", "Quartz"],
-}
-SECTORS = {
-    "train": ["North", "South", "East"],
-    "validation": ["West", "Central", "Harbor"],
-    "test": ["Summit", "Valley", "Orchard"],
-}
-BATCHES = {
-    "train": [f"B-{100+i}" for i in range(20)],
-    "validation": [f"B-{200+i}" for i in range(20)],
-    "test": [f"B-{300+i}" for i in range(20)],
-}
-P4_WORDS = {
-    "train": "anchor beacon cipher delta ember falcon granite harbor ivory jasper kelp lantern marble nectar onyx pebble quartz raven signal timber".split(),
-    "validation": "umbra velvet willow xenon yarrow zephyr archive balcony crystal drifter eclipse forest garden hollow island jungle kernel".split(),
-    "test": "legend meadow north orbit prairie quiet river summit thunder valley winter yellow zodiac amber bramble canyon dawn echo feather glacier".split(),
-}
+# One shared lexicon for the single evaluation partition (v2 has no splits).
+STATIONS = ["Rowena", "Selby", "Torin", "Una", "Vesper", "Wynn", "Xander", "Yara", "Zeph", "Arden"]
+PROTOCOLS = ["Marble", "Nimbus", "Onyx", "Prism", "Quartz"]
+SECTORS = ["Summit", "Valley", "Orchard"]
+BATCHES = [f"B-{300+i}" for i in range(20)]
+P4_WORDS = "legend meadow north orbit prairie quiet river summit thunder valley winter yellow zodiac amber bramble canyon dawn echo feather glacier".split()
 
-TEMPLATE_PHRASES = {
-    "train": [
-        "Read the archive excerpt carefully.",
-        "Examine the following archive records with care.",
-        "Use the supplied archive material to answer the question.",
-        "Study the archive excerpt and then answer.",
-        "Consult the following archive records before answering.",
-    ],
-    "validation": [
-        "Review the archive passage below and answer the question.",
-        "Consider the following archive material and respond.",
-        "Analyze the supplied archive records to determine the answer.",
-        "The following archive passage contains the information needed.",
-        "Read through this archive extract and then reply.",
-    ],
-    "test": [
-        "Evaluate the archive excerpt that follows.",
-        "Use the archive records provided below to answer.",
-        "Determine the answer from the following archive material.",
-        "Inspect this archive extract and respond to the question.",
-        "Base your answer solely on the archive passage below.",
-    ],
-}
+TEMPLATE_PHRASES = [
+    "Evaluate the archive excerpt that follows.",
+    "Use the archive records provided below to answer.",
+    "Determine the answer from the following archive material.",
+    "Inspect this archive extract and respond to the question.",
+    "Base your answer solely on the archive passage below.",
+]
 
 
 def stable_hash(value: Any) -> str:
@@ -128,41 +93,34 @@ def rng_for(probe: str, index: int, salt: str = "") -> random.Random:
     return random.Random(int(hashlib.sha256(key.encode()).hexdigest()[:16], 16))
 
 
-def split_for(probe: str, index: int) -> str:
-    n = PROBE_SPLIT_COUNTS[probe]["train"]
-    v = PROBE_SPLIT_COUNTS[probe]["validation"]
-    if index < n:
-        return "train"
-    if index < n + v:
-        return "validation"
-    return "test"
+def lengths_for(probe: str) -> list[int]:
+    """Context-length schedule for the single eval partition of a probe.
 
-
-def stratified_lengths(probe: str, split: str) -> list[int]:
-    """Per-split context length schedule preserving global length totals."""
-    if probe == "P2":
-        lengths = P2_LENGTHS
+    P1: 16,384 / 32,768 tokens (3,000 each).  P2/P3: 8,192 / 16,384 /
+    32,768 tokens (2,000 each).  P4 has no long prompt schedule: its prompts
+    are short and its pressure is in the output.
+    """
+    if probe == "P1":
+        counts = P1_LENGTH_COUNTS
+    elif probe == "P2":
         counts = P2_LENGTH_COUNTS
     elif probe == "P3":
-        lengths = P3_LENGTHS
         counts = P3_LENGTH_COUNTS
     else:
         return []
-    total = sum(counts.values())
-    split_total = PROBE_SPLIT_COUNTS[probe][split]
-    # Allocate each length proportionally by split, using exact rounding and
-    # repairing the remainder on the longest stratum.
-    raw = {L: counts[L] * split_total / total for L in lengths}
-    alloc = {L: int(raw[L]) for L in lengths}
-    remainder = split_total - sum(alloc.values())
-    for L in sorted(lengths, reverse=True)[:remainder]:
-        alloc[L] += 1
     out: list[int] = []
-    for L in lengths:
-        out.extend([L] * alloc[L])
-    if len(out) != split_total:
-        raise RuntimeError(f"length allocation mismatch {probe}/{split}: {len(out)}")
+    for L in sorted(counts):
+        out.extend([L] * counts[L])
+    if len(out) != PROBE_COUNTS[probe]:
+        raise RuntimeError(f"length allocation mismatch {probe}: {len(out)}")
     return out
+
+
+def p4_grid_counts() -> dict[tuple[int, int], int]:
+    """Count x unit-token-length allocation for the 6,000 P4 eval items."""
+    if sum(P4_GRID_COUNTS.values()) != PROBE_COUNTS["P4"]:
+        raise RuntimeError("P4 grid does not sum to PROBE_COUNTS['P4']")
+    return dict(P4_GRID_COUNTS)
 
 
 def sample_id(probe: str, index: int) -> str:
@@ -192,7 +150,14 @@ class Generator:
         self.tok = tokset.primary
         self.filler = Filler(tokset)
         self._rare_pool = self._build_rare_pool()
-        self._repeat_words = {s: list(w) for s, w in P4_WORDS.items()}
+        self._repeat_words = list(P4_WORDS)
+        self._p4_schedule: list[tuple[int, int]] = []
+        for c in P4_COUNTS:
+            for l in P4_UNIT_LENGTHS:
+                self._p4_schedule.extend([(c, l)] * P4_GRID_COUNTS[(c, l)])
+        random.Random(MASTER_SEED ^ 0x4444).shuffle(self._p4_schedule)
+        if len(self._p4_schedule) != PROBE_COUNTS["P4"]:
+            raise RuntimeError("P4 schedule does not match PROBE_COUNTS")
 
     # ---------------------------------------------------------------- helpers
     def _build_rare_pool(self) -> list[tuple[str, list[int]]]:
@@ -421,16 +386,15 @@ class Generator:
     # -------------------------------------------------------------------- P1
     def p1(self, index: int) -> Built:
         rng = rng_for("P1", index)
-        split = split_for("P1", index)
         token_len = P1_TOKEN_LENGTHS[index % len(P1_TOKEN_LENGTHS)]
-        context_len = P1_LENGTHS[(index // len(P1_TOKEN_LENGTHS)) % len(P1_LENGTHS)]
+        context_len = lengths_for("P1")[index]
         char_type = P1_CHAR_TYPES[(index // 7) % len(P1_CHAR_TYPES)]
         task_form = P1_TASK_FORMS[(index // 5) % len(P1_TASK_FORMS)]
         pos_name = P1_POSITIONS[(index // 3) % len(P1_POSITIONS)]
         desired = {"start": 0.1, "middle": 0.5, "end": 0.9}[pos_name]
         family_slot = index % 5
-        family_id = f"P1-{split}-F{family_slot}"
-        phrase = TEMPLATE_PHRASES[split][family_slot]
+        family_id = f"P1-F{family_slot}"
+        phrase = TEMPLATE_PHRASES[family_slot]
         # target must not appear in fixed text
         system = SYSTEM_COPY
         for attempt in range(80):
@@ -497,7 +461,7 @@ class Generator:
             "system_tokens": self._count(self._render(system, "")),
             "question_tokens": self._count(tail),
             "template_family": family_id,
-            "semantic_scenario": f"P1-{split}-scenario-{family_slot}",
+            "semantic_scenario": f"P1-scenario-{family_slot}",
             "seed": seed,
             "char_roundtrip": self.ts.decode(PRIMARY, target_ids) == target,
             "rendered_prompt_sha256": sha256(rendered),
@@ -521,11 +485,11 @@ class Generator:
         )
 
     # -------------------------------------------------------------------- P2
-    def _p2_fact(self, rng: random.Random, split: str, answer: str, slot: int) -> tuple[str, str, str]:
+    def _p2_fact(self, rng: random.Random, answer: str, slot: int) -> tuple[str, str, str]:
         """Return (evidence_text, question, scenario_id)."""
-        st = STATIONS[split]
-        pr = PROTOCOLS[split]
-        se = SECTORS[split]
+        st = STATIONS
+        pr = PROTOCOLS
+        se = SECTORS
         station = rng.choice(st)
         protocol = rng.choice(pr)
         other = rng.choice([p for p in pr if p != protocol])
@@ -538,7 +502,7 @@ class Generator:
             else:
                 ev = f"{station} was not assigned to the {protocol} protocol."
                 q = f"Is {station} assigned to the {protocol} protocol?"
-            return ev, q, f"{split}-fact-{station}-{protocol}"
+            return ev, q, f"fact-{station}-{protocol}"
         if task_type == "condition":
             if yes:
                 ev = f"Rule: a station requires inspection if and only if it is marked crimson. {station} is marked crimson."
@@ -546,7 +510,7 @@ class Generator:
             else:
                 ev = f"Rule: a station requires inspection if and only if it is marked crimson. {station} is not marked crimson."
                 q = f"Does {station} require inspection?"
-            return ev, q, f"{split}-condition-{station}"
+            return ev, q, f"condition-{station}"
         if task_type == "temporal":
             if yes:
                 ev = f"{station} was inspected on 12 March. {station} was calibrated on 27 March."
@@ -554,7 +518,7 @@ class Generator:
             else:
                 ev = f"{station} was inspected on 27 March. {station} was calibrated on 12 March."
                 q = f"Was {station} inspected before it was calibrated?"
-            return ev, q, f"{split}-temporal-{station}"
+            return ev, q, f"temporal-{station}"
         if task_type == "relation":
             if yes:
                 ev = f"{station} has an active link to the {protocol} protocol. No other protocol is linked to {station}."
@@ -562,7 +526,7 @@ class Generator:
             else:
                 ev = f"{station} has an active link to the {other} protocol. No other protocol is linked to {station}."
                 q = f"Does {station} have an active link to the {protocol} protocol?"
-            return ev, q, f"{split}-relation-{station}-{protocol}"
+            return ev, q, f"relation-{station}-{protocol}"
         if task_type == "multi_evidence":
             sector = rng.choice(se)
             if yes:
@@ -571,7 +535,7 @@ class Generator:
             else:
                 ev = f"Protocol {protocol} applies to every station in {sector} sector. {station} is not in {sector} sector."
                 q = f"Does protocol {protocol} apply to {station}?"
-            return ev, q, f"{split}-multi-{station}-{protocol}"
+            return ev, q, f"multi-{station}-{protocol}"
         # logic
         if yes:
             ev = (
@@ -585,14 +549,14 @@ class Generator:
                 f"{station} has a valid permit and its beacon is not active."
             )
             q = f"Is {station} eligible?"
-        return ev, q, f"{split}-logic-{station}"
+        return ev, q, f"logic-{station}"
 
-    def _p2_decoys(self, rng: random.Random, split: str, answer: str, n: int) -> list[str]:
+    def _p2_decoys(self, rng: random.Random, answer: str, n: int) -> list[str]:
         """Neutral, non-contradictory records about other stations."""
         if n <= 0:
             return []
-        st = STATIONS[split]
-        pr = PROTOCOLS[split]
+        st = STATIONS
+        pr = PROTOCOLS
         records = []
         for i in range(n):
             other = rng.choice(st)
@@ -604,28 +568,25 @@ class Generator:
 
     def p2(self, index: int) -> Built:
         rng = rng_for("P2", index)
-        split = split_for("P2", index)
-        split_offset = {"train": 0, "validation": PROBE_SPLIT_COUNTS["P2"]["train"], "test": PROBE_SPLIT_COUNTS["P2"]["train"] + PROBE_SPLIT_COUNTS["P2"]["validation"]}[split]
-        lengths = stratified_lengths("P2", split)
-        local_idx = index - split_offset
-        context_len = lengths[local_idx]
-        # Balance Yes/No within each context-length stratum (and each split).
-        local_in_stratum = sum(1 for L in lengths[:local_idx] if L == context_len)
+        lengths = lengths_for("P2")
+        context_len = lengths[index]
+        # Balance Yes/No within each context-length stratum of the eval partition.
+        local_in_stratum = sum(1 for L in lengths[:index] if L == context_len)
         answer = "Yes" if local_in_stratum % 2 == 0 else "No"
         task_type = P2_TASK_TYPES[(index // 3) % len(P2_TASK_TYPES)]
         pos = P2_POSITIONS[(index // 5) % len(P2_POSITIONS)]
         distractor_level = P2_DISTRACTORS[(index // 11) % len(P2_DISTRACTORS)]
         complexity = P2_COMPLEXITIES[(index // 7) % len(P2_COMPLEXITIES)]
         family_slot = index % 5
-        family_id = f"P2-{split}-F{family_slot}"
-        phrase = TEMPLATE_PHRASES[split][family_slot]
+        family_id = f"P2-F{family_slot}"
+        phrase = TEMPLATE_PHRASES[family_slot]
         system = SYSTEM_ANALYST
         for attempt in range(40):
             seed = rng.randrange(2**31)
-            ev, q, scenario = self._p2_fact(rng, split, answer, P2_TASK_TYPES.index(task_type))
+            ev, q, scenario = self._p2_fact(rng, answer, P2_TASK_TYPES.index(task_type))
             # Decoys: low=0, medium=4, high=12 neutral records.
             n_decoys = {"low": 0, "medium": 4, "high": 12}[distractor_level]
-            decoys = self._p2_decoys(rng, split, answer, n_decoys)
+            decoys = self._p2_decoys(rng, answer, n_decoys)
             decoy_block = " ".join(decoys)
             # Multi/cross complexities split the evidence into two blocks.
             if complexity == "single":
@@ -727,20 +688,18 @@ class Generator:
 
     def p3(self, index: int) -> Built:
         rng = rng_for("P3", index)
-        split = split_for("P3", index)
-        split_offset = {"train": 0, "validation": PROBE_SPLIT_COUNTS["P3"]["train"], "test": PROBE_SPLIT_COUNTS["P3"]["train"] + PROBE_SPLIT_COUNTS["P3"]["validation"]}[split]
-        context_len = stratified_lengths("P3", split)[index - split_offset]
+        context_len = lengths_for("P3")[index]
         pos = P3_POSITIONS[(index // 3) % len(P3_POSITIONS)]
         target_type = P3_TARGET_TYPES[(index // 5) % len(P3_TARGET_TYPES)]
         target_len = P3_TARGET_LENGTHS[(index // 7) % len(P3_TARGET_LENGTHS)]
         n_distractors = P3_DISTRACTOR_COUNTS[(index // 11) % len(P3_DISTRACTOR_COUNTS)]
         form = P3_RETRIEVAL_FORMS[(index // 13) % len(P3_RETRIEVAL_FORMS)]
         family_slot = index % 5
-        family_id = f"P3-{split}-F{family_slot}"
-        phrase = TEMPLATE_PHRASES[split][family_slot]
+        family_id = f"P3-F{family_slot}"
+        phrase = TEMPLATE_PHRASES[family_slot]
         system = SYSTEM_RETRIEVE
-        st = STATIONS[split]
-        batches = BATCHES[split]
+        st = STATIONS
+        batches = BATCHES
         for attempt in range(60):
             seed = rng.randrange(2**31)
             stations = rng.sample(st, 2 if form == "multi" else 1)
@@ -846,7 +805,7 @@ class Generator:
             "expected_values": values,
             "question": q,
             "template_family": family_id,
-            "semantic_scenario": f"{split}-retrieval-{target_station}-{target_batch}",
+            "semantic_scenario": f"retrieval-{target_station}-{target_batch}",
             "seed": seed,
             "filler_tokens": filler_total,
             "rendered_prompt_sha256": sha256(rendered),
@@ -869,8 +828,8 @@ class Generator:
         )
 
     # -------------------------------------------------------------------- P4
-    def _make_unit(self, rng: random.Random, split: str, unit_type: str, token_len: int) -> str:
-        words = self._repeat_words[split]
+    def _make_unit(self, rng: random.Random, unit_type: str, token_len: int) -> str:
+        words = self._repeat_words
         # Search over candidate word counts; tokenization is not additive, so we
         # measure every candidate and only accept an exact match.
         if unit_type == "word":
@@ -895,9 +854,7 @@ class Generator:
 
     def p4(self, index: int) -> Built:
         rng = rng_for("P4", index)
-        split = split_for("P4", index)
-        count = P4_COUNTS[index % len(P4_COUNTS)]
-        unit_len = P4_UNIT_LENGTHS[(index // 3) % len(P4_UNIT_LENGTHS)]
+        count, unit_len = self._p4_schedule[index]
         unit_type = P4_UNIT_TYPES[(index // 5) % len(P4_UNIT_TYPES)]
         separator_name = P4_SEPARATORS[(index // 7) % len(P4_SEPARATORS)]
         structure = P4_STRUCTURES[(index // 11) % len(P4_STRUCTURES)]
@@ -905,7 +862,7 @@ class Generator:
         if structure == "line_by_line":
             separator_name = "newline"
         sep = {"space": " ", "comma": ", ", "newline": "\n", "pipe": " | "}[separator_name]
-        unit = self._make_unit(rng, split, unit_type, unit_len)
+        unit = self._make_unit(rng, unit_type, unit_len)
         if structure == "delimited":
             pieces = [f"{i+1}. {unit}" for i in range(count)]
             expected = "\n".join(pieces)
@@ -923,11 +880,11 @@ class Generator:
         system = SYSTEM_REPEAT
         seed = rng.randrange(2**31)
         family_slot = index % 5
-        family_id = f"P4-{split}-F{family_slot}"
+        family_id = f"P4-F{family_slot}"
         # A unique request reference keeps every rendered P4 prompt distinct
         # even when two samples share unit/count/format parameters.
         lead = (
-            TEMPLATE_PHRASES[split][family_slot]
+            TEMPLATE_PHRASES[family_slot]
             + f"\n\nRequest reference: RTF-P4-{index:05d}.\n\n"
         )
         # The unit is presented as a bare, standalone line. Earlier pilot wording
@@ -955,7 +912,7 @@ class Generator:
             "expected_output_sha256": sha256(expected),
             "unit": unit,
             "template_family": family_id,
-            "semantic_scenario": f"P4-{split}-scenario-{family_slot}",
+            "semantic_scenario": f"P4-scenario-{family_slot}",
             "seed": seed,
             "prompt_tokens": len(self._tokens(rendered)),
             "rendered_prompt_sha256": sha256(rendered),
@@ -990,11 +947,10 @@ class Generator:
 
     def sample(self, probe: str, index: int) -> dict[str, Any]:
         b = self.build(probe, index)
-        split = split_for(probe, index)
         return {
             "sample_id": sample_id(probe, index),
             "probe_type": probe,
-            "split": split,
+            "split": EVAL_PARTITION,
             "template_id": b.template_id,
             "family_id": b.family_id,
             "prompt": b.prompt,
@@ -1014,12 +970,12 @@ class Generator:
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Generate a single probe/split JSONL (or a small preview) from local tokenizers."""
+    """Generate one probe's eval JSONL (or a small preview) from local tokenizers."""
     import argparse
 
     parser = argparse.ArgumentParser(description="Deterministic LLM-RTF probe generator")
     parser.add_argument("--probe", choices=["P1", "P2", "P3", "P4"], required=True)
-    parser.add_argument("--split", choices=["train", "validation", "test"], required=True)
+    parser.add_argument("--split", choices=[EVAL_PARTITION], default=EVAL_PARTITION)
     parser.add_argument("--limit", type=int, default=0, help="Write at most N samples for a quick preview")
     parser.add_argument("--out", required=True, help="Output JSONL path")
     parser.add_argument("--primary-tokenizer", required=True, help="Local Qwen2.5-7B-Instruct directory")
@@ -1032,11 +988,7 @@ def main(argv: list[str] | None = None) -> None:
     gen = Generator(ts)
     if args.stats:
         ts.write_metadata(args.stats)
-    indices = [
-        i
-        for i in range(PROBE_COUNTS[args.probe])
-        if split_for(args.probe, i) == args.split
-    ]
+    indices = list(range(PROBE_COUNTS[args.probe]))
     if args.limit:
         indices = indices[: args.limit]
     out = Path(args.out)

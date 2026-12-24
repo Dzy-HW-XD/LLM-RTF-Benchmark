@@ -1,13 +1,13 @@
-# Dataset Card — LLM-RTF Benchmark v1.0.0
+# Dataset Card — LLM-RTF Benchmark v2.0.0
 
 ## Summary
 
 | | |
 |---|---|
 | Name | LLM-RTF Benchmark |
-| Version | 1.0.0 |
-| Size | 20,000 samples (4 probe families) |
-| Splits | 14,000 train · 3,000 validation · 3,000 test |
+| Version | 2.0.0 |
+| Size | 24,000 evaluation-only samples (4 probe families, 6,000 each) |
+| Partition | one `eval` partition; **no train or validation split** |
 | Format | JSONL, UTF-8, one record per line |
 | Primary tokenizer | Qwen2.5-7B-Instruct (SHA-256 pinned) |
 | Secondary tokenizer | Qwen3-30B-A3B-Instruct-2507 (audit only) |
@@ -16,97 +16,115 @@
 
 ## Intended use
 
-Research on the behaviour of LLM inference systems: exact token reproduction,
-long-context decision making, retrieval fidelity and repetition robustness. The
-dataset is suitable for deterministic output scoring and for training/analysis of
-probe-based inference-system studies. It is **not** a general capability
-benchmark, a safety evaluation, or a leaderboard.
+Research on the behaviour of LLM inference systems: exact token reproduction in
+long contexts, long-context decision making, retrieval fidelity and repetition
+robustness. Every record is an evaluation item. The dataset is suitable for
+deterministic output scoring and for analysis of probe-based inference-system
+studies. It is **not** a general capability benchmark, a safety evaluation, or a
+leaderboard.
 
-## Out of scope for v1
+## Out of scope
 
 Reduction-DAG analysis, logit/embedding readouts, hidden-state analysis and
-trained classifiers are deliberately excluded.
+trained classifiers are deliberately excluded. No model is fine-tuned on this
+dataset.
 
 ## Composition
 
-| Probe | Count | Train | Validation | Test |
-|---|---:|---:|---:|---:|
-| P1 Rare Token | 5,000 | 3,500 | 750 | 750 |
-| P2 Long-context Binary Decision | 8,000 | 5,600 | 1,200 | 1,200 |
-| P3 Long-context Retrieval | 4,000 | 2,800 | 600 | 600 |
-| P4 Repetition | 3,000 | 2,100 | 450 | 450 |
-| **Total** | **20,000** | **14,000** | **3,000** | **3,000** |
+| Probe | Count | Context lengths (tokens) |
+|---|---:|---|
+| P1 Rare Token | 6,000 | 16,384 (3,000) · 32,768 (3,000) |
+| P2 Long-context Binary Decision | 6,000 | 8,192 (2,000) · 16,384 (2,000) · 32,768 (2,000) |
+| P3 Long-context Retrieval | 6,000 | 8,192 (2,000) · 16,384 (2,000) · 32,768 (2,000) |
+| P4 Repetition | 6,000 | short prompt (85–199 tokens); output pressure |
+| **Total** | **24,000** | |
 
 ### P1 Rare Token
 Targets are strings of rare Unicode letters, symbols, mixed characters or
 identifier-like characters, built from context-stable single-token units. Target
-lengths: 1, 2, 3, 4, 8 tokens. Context lengths: 128, 512, 2,048, 8,192. Target
-positions: start / middle / end (~10 %, 50 %, 90 %). Task forms: exact
-reproduction, specified-string copy. Two prompt families.
+lengths: 1, 2, 3, 4, 8 tokens. Context lengths: **16,384 / 32,768** (no context
+below 16K). Target positions: start / middle / end (~10 %, 50 %, 90 %). Task
+forms: exact reproduction, specified-string copy. Five prompt families.
 
 ### P2 Long-context Binary Decision
 Six reasoning types: fact, condition, temporal, relation, multi-evidence, logic.
 Evidence is placed at 10/30/50/70/90 % of the context. Distractor levels low,
 medium, high add 0/4/12 neutral notes. Complexity single, cross, multi. Context
-lengths: 2,048 / 8,192 / 16,384 / 32,768 / 65,536. Answers are Yes/No and are
-balanced within each context-length stratum of each split (≤1 imbalance where a
-stratum has odd size).
+lengths: **8,192 / 16,384 / 32,768**. Answers are Yes/No and are balanced within
+each context-length stratum (3,000/3,000).
 
 ### P3 Long-context Retrieval
-Archive records of the form
-`Archive record: station=…; batch=…; code=….` Retrieval forms single, multi
-(two targets, order-sensitive), conditional (select by station and batch).
-Target types number, string, unique_id; requested lengths 2/4/6/8; 0/5/10/20
-distractor records; positions 10/30/50/70/90 %; context lengths 2,048–65,536.
+Archive records of the form `Archive record: station=…; batch=…; code=….`
+Retrieval forms single, multi (two targets, order-sensitive), conditional (select
+by station and batch). Target types number, string, unique_id; requested lengths
+2/4/6/8; 0/5/10/20 distractor records; positions 10/30/50/70/90 %; context lengths
+**8,192 / 16,384 / 32,768**.
 
 ### P4 Repetition
-Repeat a word, phrase or sentence exactly 10, 50, 100 or 200 times. Unit lengths
-requested 1/2/5/10/20 tokens. Structures: continuous, line_by_line, delimited.
-Separators: space, comma, newline, pipe. Expected outputs range from 10 to 4,692
-tokens. P4 prompts are short by design; pressure is in output fidelity.
+Repeat a word, phrase or sentence exactly **50–1,000 times**. Repetition counts:
+50, 100, 200, 400, 600, 800, 1,000. Unit token lengths: **10, 20, 30, 40, 50, 60,
+70, 80, 90, 100**. Structures: continuous, line_by_line, delimited. Separators:
+space, comma, newline, pipe. Expected outputs range from 402 to 103,892 tokens
+(mean 2,447.8; total 14,686,947 across the 6,000 items).
 
-## Splits and leakage control
+The 7 × 10 grid is **deliberately non-uniform** so the full range is feasible to
+evaluate: every one of the 70 count × unit-length cells has at least 2 items;
+every repetition count has 200 items (50 has 4,800); every unit length has 100
+items (10 has 5,100). The cheapest cell (50 × 10) has 4,008 items. Cells with
+only 2 items are coverage cells, not precision measurements.
 
-* Split assignment is deterministic by probe index block (see `config.py`).
-* Five lead-in wording templates per split for each probe; `template_id` encodes
-  the split (`P{n}-{split}-F{slot}`), and no template id appears in two splits.
-* Semantic lexicons are disjoint per split: station names, protocols, sectors,
-  batch ranges (`B-100..119` train, `B-200..219` validation, `B-300..319` test)
-  and P4 repetition words.
-* `family_id` is unique to a split and used for family-isolation auditing.
+## Single evaluation partition
+
+* v2.0.0 has **one partition, `eval`**. There is no `train.jsonl` or
+  `validation.jsonl`; the `split` field is `"eval"` for every record.
+* All items of a probe share one template phrase set (five families) and one
+  semantic lexicon. There is no split-specific vocabulary because there are no
+  splits to isolate.
+* Records are not intended for supervised training. They are held-out-style
+  evaluation items whose prompts and expected answers are published.
 
 ## Validation results
 
-From the server-side validation report:
+From the server-side validation report (full report in
+[reports/dataset_validation_report.json](../reports/dataset_validation_report.json)):
 
-* 20,000 samples, 20,000 unique `sample_id`s, 20,000 unique prompt SHA-256 hashes.
-* 20,000/20,000 rendered context lengths re-verified with the primary tokenizer.
-* 0 schema errors, 0 answer errors, 0 missing evidence blocks.
-* 0 template families or template ids spanning splits.
-* P2 answer balance: train 2,800/2,800; validation 601/599; test 601/599
-  (imbalance occurs only in strata with odd cardinality).
+* 24,000 samples, 24,000 unique `sample_id`s, 24,000 unique prompt SHA-256 hashes.
+* 24,000/24,000 rendered context lengths re-verified with the primary Qwen2.5
+  tokenizer; every P4 unit length re-verified too.
+* 0 errors, 0 schema errors, 0 context-length errors, 0 answer errors.
+* P4 grid: 70/70 count × unit-length cells match the frozen design; every count
+  has 200 items (50: 4,800), every unit length has 100 (10: 5,100).
+* One eval partition only.
 
-## Provenance
+## Files
 
-Generated on 2026-12-22 from deterministic seeds (master seed 20261222) with the
-two local Qwen tokenizers on the data server. File-level SHA-256 hashes and byte
-counts are in `dataset_manifest.json`; tokenizer fingerprints and chat-template
-hashes are in `tokenizer_metadata.json`.
+```
+dataset_v2.0.0/
+  P1_Rare_Token/eval.jsonl
+  P2_Binary_Decision/eval.jsonl
+  P3_Long_Context_Retrieval/eval.jsonl
+  P4_Repetition/eval.jsonl
+  dataset_manifest.json        per-file SHA-256 and byte counts
+  dataset_metadata.json        design metadata
+  tokenizer_metadata.json      tokenizer and chat-template fingerprints
+  validation_report.json       integrity report
+```
+
+Total uncompressed size is about 4.6 GB; the heavy JSONL files stay on the data
+server (`/home/dzy/LLM-RTF-Benchmark/dataset_v2.0.0` on `10.49.1.20`). Git holds
+code, small reports, the website and a few examples.
 
 ## Known limitations
 
-* Synthetic and controlled: filler is neutral, statements are short, record
-  structure is regular.
-* P1 targets are restricted to context-stable single-token units.
-* P3 conditional questions state both station and batch; this is a filtering
-  condition, not an inference over multiple candidate records.
-* P4 expected outputs for the largest configurations are long (up to 4,692 tokens)
-  and therefore sensitive to the output-token budget.
-* Qwen2.5-7B-Instruct results do not cover 32K/64K P2/P3 prompts because its
-  model window is 32,768 tokens and the output budget must fit too.
-
-## Ethical and legal notes
-
-All prompts are synthetic and contain no personal data. Models are public Qwen
-checkpoints under Apache-2.0; their weights are not redistributed. The benchmark is
-inspired by, but independent of, arXiv:2605.29979v1.
+* The P4 grid is intentionally skewed toward cheap cells (50 × 10 is 66.8 % of
+  all P4 items); per-cell estimates for the 2-item cells have very wide
+  uncertainty. Headline P4 scores are dominated by the 50 × 10 cell.
+* Expected output token counts are measured with the Qwen2.5 tokenizer; for the
+  Qwen3 tokenizer the same expected outputs were checked to tokenize identically
+  for the largest cells (1000 × 100 = 103,892 tokens both). Both models were
+  served with max_model_len 131,072, so every P4 item fits its budget
+  (expected + 256 tokens, max 104,148).
+* `finish_reason=length` is reported as non-completion; P4 outputs that run out of
+  budget are scored as they stand.
+* Results describe two Qwen systems under one serving configuration; they are not
+  a model-family ranking.

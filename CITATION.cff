@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use LLM-RTF Benchmark, please cite this repository."
 title: "LLM-RTF Benchmark"
-version: "1.0.0"
+version: "2.0.0"
 date-released: 2026-12-22
 license: MIT
 type: software
@@ -16,7 +16,7 @@ keywords:
   - long-context
   - retrieval
   - repetition
-abstract: "A 20,000-sample deterministic prompt-probe benchmark for studying rare-token reproduction, long-context binary decision, long-context retrieval and repetition behaviour of LLM inference systems."
+abstract: "A 24,000-sample evaluation-only deterministic prompt-probe benchmark for studying rare-token reproduction, long-context binary decision, long-context retrieval and repetition behaviour of LLM inference systems. Every sample belongs to a single eval partition (6,000 per probe)."
 preferred-citation:
   type: article
   title: "Fingerprinting Inference Systems of Large Language Models"

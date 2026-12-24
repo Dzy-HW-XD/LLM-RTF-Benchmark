@@ -1,9 +1,9 @@
 # LLM-RTF Benchmark
 
-**A 20,000-sample, reproducible prompt-probe suite for studying the behaviour of LLM inference systems.**
+**A 24,000-sample, evaluation-only prompt-probe suite for studying the behaviour of LLM inference systems.**
 
-[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4/)
-[![Dataset](https://img.shields.io/badge/dataset-v1.0.0-18201c)](SPECIFICATION.md)
+[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/)
+[![Dataset](https://img.shields.io/badge/dataset-v2.0.0-18201c)](SPECIFICATION.md)
 [![License](https://img.shields.io/badge/license-MIT-d97745)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-345c8a)](pyproject.toml)
 
@@ -13,36 +13,45 @@ with deterministic prompts, exact token-length control and automatic scoring.
 It is an independent extension inspired by the probe families in
 *Fingerprinting Inference Systems of Large Language Models*
 ([arXiv:2605.29979](https://arxiv.org/abs/2605.29979)), not a reproduction of
-that paper's dataset. Version 1 contains no Reduction-DAG, logit, hidden-state or
-classifier experiments.
+that paper's dataset. Version 2.0.0 contains no Reduction-DAG, logit, hidden-state
+or classifier experiments.
+
+**v2.0.0 is evaluation-only: there is no train or validation split.** Every one of
+the 24,000 samples belongs to a single `eval` partition (6,000 per probe). The
+former split-isolation machinery is gone; all items of a probe share one template
+family set and one semantic lexicon.
 
 ## At a glance
 
 | Probe | Task | Samples | Context lengths (tokens) |
 |---|---|---:|---|
-| **P1 Rare Token** | Reproduce an exact rare string of 1–8 tokens | 5,000 | 128 · 512 · 2,048 · 8,192 |
-| **P2 Long-context Binary Decision** | Yes/No from evidence in a long archive | 8,000 | 2,048 → 65,536 |
-| **P3 Long-context Retrieval** | Exact single, multi-target or conditional lookup | 4,000 | 2,048 → 65,536 |
-| **P4 Repetition** | Repeat a unit 10–200 times in a declared format | 3,000 | short prompt, long output |
-| **Total** | | **20,000** | |
+| **P1 Rare Token** | Reproduce an exact rare string of 1–8 tokens | 6,000 | 16,384 · 32,768 |
+| **P2 Long-context Binary Decision** | Yes/No from evidence in a long archive | 6,000 | 8,192 · 16,384 · 32,768 |
+| **P3 Long-context Retrieval** | Exact single, multi-target or conditional lookup | 6,000 | 8,192 · 16,384 · 32,768 |
+| **P4 Repetition** | Repeat a unit 50–1,000 times, unit length 10–100 tokens | 6,000 | short prompt, long output |
+| **Total** | | **24,000** | |
 
-Splits: **14,000 train / 3,000 validation / 3,000 test**. Train, validation and
-test use disjoint template wording, semantic lexicons (stations, protocols,
-sectors, batch ranges, repetition words) and family IDs. Every prompt is
-length-exact under the primary Qwen2.5 tokenizer: `context_length` is measured
-on the fully rendered chat template (system + user + assistant header), and the
-validator re-tokenizes every record.
+Minimum context lengths: **P1 16K**, **P2 and P3 8K**. P4 prompts are short by
+design (85–199 tokens); its pressure is in the output: repetition counts 50, 100,
+200, 400, 600, 800, 1,000 and unit token lengths 10–100 in steps of 10, with all
+70 count × unit-length cells populated (at least 2 items each). The grid is
+deliberately non-uniform — 4,800 items use 50 repetitions and 5,100 use 10-token
+units — so the full range is feasible to evaluate. Full table:
+[SPECIFICATION.md §2.2](SPECIFICATION.md).
 
-All 20,000 samples pass the integrity checks: unique IDs and prompt SHA-256
-hashes, exact rendered context lengths, intact evidence, zero template-family
-split leakage, zero errors. The heavy JSONL dataset (~4.2 GB) stays on the data
-server; this repository carries code, small reports, the website and a few
-examples.
+Every prompt is length-exact under the primary Qwen2.5 tokenizer: `context_length`
+is measured on the fully rendered chat template (system + user + assistant header),
+and the validator re-tokenizes every record and every P4 unit.
+
+All 24,000 samples pass the integrity checks: unique IDs and prompt SHA-256 hashes,
+exact rendered context lengths, intact evidence, 70/70 P4 grid cells, zero errors.
+The heavy JSONL dataset (~4.6 GB) stays on the data server; this repository carries
+code, small reports, the website and a few examples.
 
 ## Website and links
 
-- **Live website (Swarm, content-addressed):** https://bzz.limo/bzz/d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4/
-  (reference `d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4`).
+- **Live website (Swarm, content-addressed):** https://bzz.limo/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/
+  (reference `8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942`).
   The same files are in [site/index.html](site/index.html); publication details and
   mirror gateways are in [reports/publication.json](reports/publication.json).
 - **Bilingual:** use the header toggle (中文 / EN) or append `?lang=zh` / `?lang=en`
@@ -56,17 +65,17 @@ examples.
 ```
 .
 ├── src/llm_rtf/             Python package
-│   ├── config.py            frozen design constants (counts, lengths, taxonomies)
+│   ├── config.py            frozen design constants (counts, eval partition, lengths, P4 grid)
 │   ├── tokenizers.py        Qwen tokenizer loading, fingerprints, token-stable filler
 │   ├── generate.py          deterministic generation of P1–P4 + CLI
-│   ├── validate.py          structural and token-length validator
+│   ├── validate.py          structural, P4-grid and token-length validator
 │   ├── scoring.py           four deterministic scorers
 │   └── evaluate.py          OpenAI-compatible evaluation client
 ├── scripts/
 │   ├── generate_dataset.py  parallel full-dataset generation + SHA-256 manifest
 │   ├── run_inference.py     server-side vLLM evaluation runner
 │   ├── summarize_runs.py    aggregate raw outputs into a compact public summary
-│   └── build_site_data.py   build website data payloads
+│   └── build_public_site_data.py  build website data payloads from reports
 ├── templates/template_library.json
 ├── site/                    static website (HTML/CSS/JS, no external CDN)
 ├── reports/                 lightweight dataset reports and evaluation summary
@@ -83,74 +92,83 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate
 pip install -e ".[tokenizers,dev]"
 
-# 1. Generate one probe/split preview (needs local Qwen tokenizer directories)
-python -m llm_rtf.generate --probe P2 --split test --limit 10 \
-  --out preview/P2_test_preview.jsonl \
+# 1. Generate one probe preview (needs local Qwen tokenizer directories)
+python -m llm_rtf.generate --probe P2 --limit 10 \
+  --out preview/P2_eval_preview.jsonl \
   --primary-tokenizer /path/to/Qwen2.5-7B-Instruct \
   --secondary-tokenizer /path/to/Qwen3-30B-A3B-Instruct-2507
 
-# 2. Generate the full 20,000-sample dataset on the data server
-python scripts/generate_dataset.py --out dataset_v1.0.0 --workers 24
+# 2. Generate the full 24,000-sample eval dataset on the data server
+python scripts/generate_dataset.py --out dataset_v2.0.0 --workers 24
 
-# 3. Validate (re-tokenize every rendered prompt)
-python -m llm_rtf.validate --dataset dataset_v1.0.0 \
+# 3. Validate (re-tokenize every rendered prompt and every P4 unit)
+python -m llm_rtf.validate --dataset dataset_v2.0.0 \
   --tokenizer-path /path/to/Qwen2.5-7B-Instruct \
   --report reports/dataset_validation_report.json --fail-on-error
 
-# 4. Evaluate a served model (vLLM OpenAI-compatible endpoint)
-python -m llm_rtf.evaluate --dataset dataset_v1.0.0 --probe P2 --split test \
+# 4. Evaluate a served model (vLLM OpenAI-compatible endpoint, max_model_len 131072)
+python -m llm_rtf.evaluate --dataset dataset_v2.0.0 --probe P2 --split eval \
   --model Qwen2.5-7B-Instruct --endpoint http://127.0.0.1:18001 \
-  --run-id qwen25_p2_test --max-context 32768 --out runs
+  --run-id qwen25_v2_p2 --max-context 131072 --concurrency 16 --out runs
 
-# 5. Score / aggregate
-python -m llm_rtf.score --input runs/your_run.results.jsonl
+# 5. Aggregate
 python scripts/summarize_runs.py
 ```
 
 The server-side helper `scripts/run_inference.py` is the runner used for the
-published results (the package `evaluate` command is the cleaned-up equivalent).
-Both require the dataset on the machine running the evaluation.
+published results. It stores the per-request `max_tokens` and dataset metadata with
+every result row; P4 uses an automatic per-item budget of
+`expected_output_tokens + 256`. Both it and the package `evaluate` command require
+the dataset on the machine running the evaluation.
 
 ## Published evaluation
 
 Results are **measured, not illustrative**: both models were served locally with
-vLLM 0.29.0, prompted with the test split only, temperature 0.0, top-p 1.0, seed
-20261222. Raw responses, finish reasons, usage and latency were recorded on the
+vLLM 0.29.0, prompted with the single eval partition, temperature 0.0, top-p 1.0,
+seed 20261222. Raw responses, finish reasons, usage and latency were recorded on the
 server; the website and [reports/evaluation_summary.json](reports/evaluation_summary.json)
 show aggregate metrics.
 
-- **Qwen2.5-7B-Instruct** (BF16, 32,768-token window): all P1 and P4 test
-  items; P2/P3 only for context lengths that fit together with the output budget
-  (2,048 / 8,192 / 16,384). 32K and 64K P2/P3 items are skipped and reported as
-  skipped — prompts are never truncated.
-- **Qwen3-30B-A3B-Instruct-2507** (BF16, served with an 81,920-token window,
-  tensor parallel 2): full P1–P4 test set, including 65,536-token prompts.
+- **Qwen2.5-7B-Instruct** (BF16, served with a 131,072-token window using YaRN ×4
+  RoPE scaling, TP=1): all 24,000 eval items.
+- **Qwen3-30B-A3B-Instruct-2507** (BF16, served with a 131,072-token window,
+  native context, TP=2): all 24,000 eval items.
 
-Exact numbers, per-length breakdowns and the eligibility rule are in the
-evaluation summary and on the website.
+Both models: 0 skipped, and no prompt was ever truncated. Completion budgets: P1 128,
+P2 64, P3 128, P4 `expected_output_tokens + 256` per item (up to 104,148 for
+1,000 × 100 tokens). Exact numbers, per-length breakdowns, P4 results by repetition
+count and unit length, and the eligibility rule are in the evaluation summary and
+on the website.
 
-### Headline results (test split, exact match %)
+### Headline results (eval partition, exact match %)
 
+<!-- RESULTS_TABLE_START -->
 | Probe | Qwen2.5-7B-Instruct | n | Qwen3-30B-A3B-Instruct-2507 | n |
 |---|---:|---:|---:|---:|
-| P1 Rare Token | 29.47 | 750 | 77.60 | 750 |
-| P2 Binary Decision | 89.67 | 600 | 92.75 | 1,200 |
-| P3 Retrieval | 98.06 | 360 | 99.67 | 600 |
-| P4 Repetition (exact sequence) | 37.33 | 450 | 51.33 | 450 |
+| P1 Rare Token | 15.90 | 6,000 | 74.00 | 6,000 |
+| P2 Binary Decision | 81.95 | 6,000 | 93.75 | 6,000 |
+| P3 Retrieval | 95.10 | 6,000 | 99.77 | 6,000 |
+| P4 Repetition (exact sequence) | 17.00 | 6,000 | 40.60 | 6,000 |
 
-Qwen2.5 P2/P3 cover 2K/8K/16K only; Qwen3 covers 2K–64K. P4's 6,144-token
-output budget and the prompt-wording correction are documented in
-[docs/evaluation_protocol.md](docs/evaluation_protocol.md) and
-[docs/p4_prompt_correction.md](docs/p4_prompt_correction.md).
+Both models: 48,000 scored responses, all results present. `n` is the number of
+scored responses per probe; P4 shows exact-sequence match.
+
+**P4 completion and truncation.** P4 outputs often run past the requested count
+(extra spacing, punctuation or numbering) and are then cut off at the per-item
+budget, so `finish_reason="length"` is common: completion is 69.08 % for Qwen2.5
+and 74.80 % for Qwen3. Truncated responses are still scored as they stand and are
+included in every P4 number; the website's P4 table reports the truncated count per
+repetition count, unit length and cell. These are model behaviours, not skipped
+items (0 items were skipped).
 
 ## Dataset layout
 
 ```
-dataset_v1.0.0/
-  P1_Rare_Token/{train,validation,test}.jsonl
-  P2_Binary_Decision/{train,validation,test}.jsonl
-  P3_Long_Context_Retrieval/{train,validation,test}.jsonl
-  P4_Repetition/{train,validation,test}.jsonl
+dataset_v2.0.0/
+  P1_Rare_Token/eval.jsonl
+  P2_Binary_Decision/eval.jsonl
+  P3_Long_Context_Retrieval/eval.jsonl
+  P4_Repetition/eval.jsonl
   dataset_manifest.json     per-file SHA-256 and byte counts
   dataset_metadata.json
   tokenizer_metadata.json
@@ -158,14 +176,14 @@ dataset_v1.0.0/
 ```
 
 The dataset is intentionally not committed to Git. A small, human-readable slice
-of test-set targets is in [reports/examples.json](reports/examples.json) and is
+of eval-set targets is in [reports/examples.json](reports/examples.json) and is
 rendered by the website. Ask the data-server administrator for the full JSONL
 files; their integrity is pinned by the SHA-256 manifest.
 
 ### Record fields (summary)
 
-`sample_id`, `probe_type`, `split`, `template_id`, `family_id`, `prompt`,
-`user_prompt`, `system_prompt`, `expected_answer`, `answer_type`,
+`sample_id`, `probe_type`, `split` (always `"eval"`), `template_id`, `family_id`,
+`prompt`, `user_prompt`, `system_prompt`, `expected_answer`, `answer_type`,
 `context_length`, `target_position`, `target_token_ids`, `difficulty`,
 `generation_seed`, `dataset_version`, `scorer`, `metadata`.
 
@@ -186,7 +204,31 @@ All scoring is deterministic and automatic — no judge model:
 | P4 | `p4_repetition` | exact sequence match, repetition-count accuracy, format validity, completion |
 
 An HTTP/timeout error is never scored as an incorrect answer; such rows are kept
-in the raw audit logs and excluded from aggregates.
+in the raw audit logs and excluded from aggregates. A response cut off by the output
+budget (`finish_reason="length"`) is scored as it stands and is reported as
+non-completion.
+
+## P4 results by repetition count
+
+The website's P4 panel lets you filter both models' results by repetition count
+(50, 100, 200, 400, 600, 800, 1,000) and by unit token length (10–100), and shows
+a chart of exact-sequence accuracy by repetition count. The same data is in
+`reports/evaluation_summary.json` under
+`evaluation.models[model].probes.P4.by_rep_count`, `by_unit_length` and
+`by_count_unit_length`.
+
+
+| Repetition count | n | Qwen2.5 exact sequence % | Qwen2.5 completion % | Qwen3 exact sequence % | Qwen3 completion % |
+|---:|---:|---:|---:|---:|---:|
+| 50 | 4,800 | 17.4 | 77.2 | 42.1 | 84.9 |
+| 100 | 200 | 18.5 | 40.0 | 39.0 | 39.0 |
+| 200 | 200 | 19.0 | 35.5 | 32.5 | 32.5 |
+| 400 | 200 | 13.0 | 36.0 | 33.0 | 33.0 |
+| 600 | 200 | 8.0 | 33.5 | 30.5 | 30.5 |
+| 800 | 200 | 13.0 | 35.5 | 34.5 | 34.5 |
+| 1,000 | 200 | 21.0 | 38.5 | 37.0 | 37.5 |
+
+The full 70-cell grid (repetition count × unit token length, with n, exact-sequence match, repetition-count accuracy, format validity, completion, mean output tokens, mean expected tokens, mean latency and truncated count) is in [reports/evaluation_summary.json](reports/evaluation_summary.json) under `evaluation.models[model].probes.P4`.
 
 ## Tests
 
@@ -195,9 +237,9 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-The unit tests cover design constants, split schedules, deterministic sample IDs,
-stratified length allocation, all four scorers and the P4 reconstruction rule.
-They do not require model weights.
+The unit tests cover design constants, the eval-only counts and length floors, the P4
+grid, deterministic sample IDs, all four scorers, the P4 reconstruction rule and the
+bilingual site data. They do not require model weights.
 
 ## Citation
 
@@ -209,7 +251,7 @@ the probe families:
   title  = {LLM-RTF Benchmark: Prompt Probes for Inference-System Behaviour},
   author = {LLM-RTF Benchmark contributors},
   year   = {2026},
-  note   = {Version 1.0.0, https://github.com/Dzy-HW-XD/LLM-RTF-Benchmark}
+  note   = {Version 2.0.0, https://github.com/Dzy-HW-XD/LLM-RTF-Benchmark}
 }
 
 @article{fingerprinting2026,

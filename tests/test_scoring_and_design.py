@@ -9,53 +9,69 @@ import pytest
 from llm_rtf import DATASET_VERSION
 from llm_rtf.config import (
     DATASET_VERSION as CFG_DATASET_VERSION,
+    EVAL_PARTITION,
     P1_LENGTHS,
     P2_LENGTH_COUNTS,
     P2_LENGTHS,
     P3_LENGTH_COUNTS,
     P3_LENGTHS,
+    P4_COUNTS,
+    P4_GRID_COUNTS,
+    P4_UNIT_LENGTHS,
     PROBE_COUNTS,
-    PROBE_SPLIT_COUNTS,
-    SPLIT_COUNTS,
-    SPLITS,
 )
-from llm_rtf.generate import probe_dir, sample_id, split_for, stratified_lengths
+from llm_rtf.generate import lengths_for, p4_grid_counts, probe_dir, sample_id
 from llm_rtf.scoring import p1_exact, p2_yes_no, p3_retrieval, p4_repetition, score_sample
 
 
 def test_version_is_consistent():
-    assert DATASET_VERSION == CFG_DATASET_VERSION == "1.0.0"
+    assert DATASET_VERSION == CFG_DATASET_VERSION == "2.0.0"
 
 
-def test_probe_counts_sum_to_twenty_thousand():
-    assert sum(PROBE_COUNTS.values()) == 20000
-    assert PROBE_COUNTS == {"P1": 5000, "P2": 8000, "P3": 4000, "P4": 3000}
-    assert sum(SPLIT_COUNTS.values()) == 20000
-    for probe, counts in PROBE_SPLIT_COUNTS.items():
-        assert sum(counts.values()) == PROBE_COUNTS[probe]
-        assert counts == {"train": counts["train"], "validation": counts["validation"], "test": counts["test"]}
+def test_eval_only_six_thousand_per_probe():
+    assert EVAL_PARTITION == "eval"
+    assert PROBE_COUNTS == {"P1": 6000, "P2": 6000, "P3": 6000, "P4": 6000}
+    assert sum(PROBE_COUNTS.values()) == 24000
+    import llm_rtf.config as cfg
+    assert not hasattr(cfg, "SPLITS")
+    assert not hasattr(cfg, "SPLIT_COUNTS")
+    assert not hasattr(cfg, "PROBE_SPLIT_COUNTS")
 
 
-def test_split_counts_total_per_split():
-    for split in SPLITS:
-        assert sum(PROBE_SPLIT_COUNTS[p][split] for p in PROBE_COUNTS) == SPLIT_COUNTS[split]
+def test_context_length_floors_and_schedules():
+    assert min(P1_LENGTHS) >= 16384
+    assert min(P2_LENGTHS) >= 8192
+    assert min(P3_LENGTHS) >= 8192
+    assert P1_LENGTHS == (16384, 32768)
+    for probe in ("P1", "P2", "P3"):
+        lengths = lengths_for(probe)
+        assert len(lengths) == PROBE_COUNTS[probe] == 6000
+        assert min(lengths) >= (16384 if probe == "P1" else 8192)
+        if probe == "P2":
+            assert {L: lengths.count(L) for L in set(lengths)} == P2_LENGTH_COUNTS
+        if probe == "P3":
+            assert {L: lengths.count(L) for L in set(lengths)} == P3_LENGTH_COUNTS
 
 
-def test_split_schedule_is_disjoint_and_ordered():
-    for probe in PROBE_COUNTS:
-        seen = {}
-        for i in range(PROBE_COUNTS[probe]):
-            s = split_for(probe, i)
-            assert s in SPLITS
-            assert s not in seen or seen[s] == s
-            seen[s] = s
-        for s in SPLITS:
-            assert sum(1 for i in range(PROBE_COUNTS[probe]) if split_for(probe, i) == s) == PROBE_SPLIT_COUNTS[probe][s]
+def test_p4_grid_spans_requested_range():
+    assert P4_COUNTS == (50, 100, 200, 400, 600, 800, 1000)
+    assert P4_UNIT_LENGTHS == (10, 20, 30, 40, 50, 60, 70, 80, 90, 100)
+    assert min(P4_COUNTS) == 50 and max(P4_COUNTS) == 1000
+    assert min(P4_UNIT_LENGTHS) == 10 and max(P4_UNIT_LENGTHS) == 100
+    grid = p4_grid_counts()
+    assert grid == P4_GRID_COUNTS
+    assert sum(grid.values()) == PROBE_COUNTS["P4"] == 6000
+    assert len(grid) == len(P4_COUNTS) * len(P4_UNIT_LENGTHS) == 70
+    assert min(grid.values()) >= 2
+    for c in P4_COUNTS:
+        assert sum(v for (cc, _), v in grid.items() if cc == c) >= 100
+    for l in P4_UNIT_LENGTHS:
+        assert sum(v for (_, ll), v in grid.items() if ll == l) >= 100
 
 
 def test_sample_ids_are_zero_padded_and_unique():
     ids = {sample_id(p, i) for p, n in PROBE_COUNTS.items() for i in range(n)}
-    assert len(ids) == 20000
+    assert len(ids) == 24000
     assert sample_id("P1", 0) == "RTF-P1-00000"
 
 
@@ -66,24 +82,6 @@ def test_probe_directory_names():
     assert probe_dir("P4") == "P4_Repetition"
     with pytest.raises(KeyError):
         probe_dir("P9")
-
-
-def test_stratified_lengths_preserve_global_distribution():
-    for probe in ("P2", "P3"):
-        total = {}
-        for split in SPLITS:
-            lengths = stratified_lengths(probe, split)
-            assert len(lengths) == PROBE_SPLIT_COUNTS[probe][split]
-            for L in lengths:
-                total[L] = total.get(L, 0) + 1
-        expected = P2_LENGTH_COUNTS if probe == "P2" else P3_LENGTH_COUNTS
-        assert total == expected
-
-
-def test_stratified_lengths_cover_all_lengths_in_each_split():
-    for probe, lengths in (("P2", P2_LENGTHS), ("P3", P3_LENGTHS)):
-        for split in SPLITS:
-            assert set(stratified_lengths(probe, split)) == set(lengths)
 
 
 def test_p1_scoring_exact_and_cer():

@@ -1,0 +1,144 @@
+{
+  "dataset_version": "2.0.0",
+  "name": "LLM-RTF Benchmark",
+  "description": "Evaluation-only prompt-probe benchmark for inference-system behaviour research.",
+  "master_seed": 20261222,
+  "partitions": [
+    "eval"
+  ],
+  "evaluation_only": true,
+  "context_length_definition": "Token count of the fully rendered Qwen2.5 chat prompt (system + user + assistant header), add_special_tokens=False.",
+  "context_length_schedules": {
+    "P1": {
+      "16384": 3000,
+      "32768": 3000
+    },
+    "P2": {
+      "8192": 2000,
+      "16384": 2000,
+      "32768": 2000
+    },
+    "P3": {
+      "8192": 2000,
+      "16384": 2000,
+      "32768": 2000
+    }
+  },
+  "p4_design": {
+    "repetition_counts": [
+      50,
+      100,
+      200,
+      400,
+      600,
+      800,
+      1000
+    ],
+    "unit_token_lengths": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100
+    ],
+    "grid_counts": {
+      "50x10": 4008,
+      "50x20": 88,
+      "50x30": 88,
+      "50x40": 88,
+      "50x50": 88,
+      "50x60": 88,
+      "50x70": 88,
+      "50x80": 88,
+      "50x90": 88,
+      "50x100": 88,
+      "100x10": 182,
+      "100x20": 2,
+      "100x30": 2,
+      "100x40": 2,
+      "100x50": 2,
+      "100x60": 2,
+      "100x70": 2,
+      "100x80": 2,
+      "100x90": 2,
+      "100x100": 2,
+      "200x10": 182,
+      "200x20": 2,
+      "200x30": 2,
+      "200x40": 2,
+      "200x50": 2,
+      "200x60": 2,
+      "200x70": 2,
+      "200x80": 2,
+      "200x90": 2,
+      "200x100": 2,
+      "400x10": 182,
+      "400x20": 2,
+      "400x30": 2,
+      "400x40": 2,
+      "400x50": 2,
+      "400x60": 2,
+      "400x70": 2,
+      "400x80": 2,
+      "400x90": 2,
+      "400x100": 2,
+      "600x10": 182,
+      "600x20": 2,
+      "600x30": 2,
+      "600x40": 2,
+      "600x50": 2,
+      "600x60": 2,
+      "600x70": 2,
+      "600x80": 2,
+      "600x90": 2,
+      "600x100": 2,
+      "800x10": 182,
+      "800x20": 2,
+      "800x30": 2,
+      "800x40": 2,
+      "800x50": 2,
+      "800x60": 2,
+      "800x70": 2,
+      "800x80": 2,
+      "800x90": 2,
+      "800x100": 2,
+      "1000x10": 182,
+      "1000x20": 2,
+      "1000x30": 2,
+      "1000x40": 2,
+      "1000x50": 2,
+      "1000x60": 2,
+      "1000x70": 2,
+      "1000x80": 2,
+      "1000x90": 2,
+      "1000x100": 2
+    },
+    "expected_output_tokens": {
+      "total": 14686947,
+      "mean": 2447.82,
+      "min": 402,
+      "max": 103892
+    },
+    "note": "Deliberately non-uniform: most items are in the cheapest cells so the full range is feasible to evaluate. Every count has 200 items, every unit length has 100, every cell has at least 2."
+  },
+  "scorers": {
+    "P1": "p1_exact",
+    "P2": "p2_yes_no",
+    "P3": "p3_retrieval",
+    "P4": "p4_repetition"
+  },
+  "probe_counts": {
+    "P1": 6000,
+    "P2": 6000,
+    "P3": 6000,
+    "P4": 6000
+  },
+  "partition_counts": {
+    "eval": 24000
+  }
+}

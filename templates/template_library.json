@@ -1,8 +1,8 @@
 {
-  "schema_version": "1.0.0",
-  "dataset_version": "1.0.0",
-  "description": "Split-isolated template wording families for the LLM-RTF probes. The generator composes these lead-in phrases with probe-specific instructions. A template family never crosses splits.",
-  "split_isolation_rule": "template_id = P{probe}-{split}-F{slot}; the same slot uses split-specific wording.",
+  "schema_version": "2.0.0",
+  "dataset_version": "2.0.0",
+  "description": "Reference template wording families for the LLM-RTF v2.0.0 evaluation-only probes. The generator composes these lead-in phrases with probe-specific instructions. There is one eval partition, so every probe shares one template phrase set.",
+  "partition_rule": "single eval partition; template_id = P{probe}-F{slot}; there is no split-specific wording",
   "probes": {
     "P1": {
       "task_forms": {
@@ -14,64 +14,45 @@
       "positions": {"start": 0.1, "middle": 0.5, "end": 0.9}
     },
     "P2": {
-      "question_forms": {
-        "fact": "Is {station} assigned to the {protocol} protocol?",
-        "condition": "Does {station} require inspection?",
-        "temporal": "Was {station} inspected before it was calibrated?",
-        "relation": "Does {station} have an active link to the {protocol} protocol?",
-        "multi_evidence": "Does protocol {protocol} apply to {station}?",
-        "logic": "Is {station} eligible for inspection?"
-      },
+      "task_types": ["fact", "condition", "temporal", "relation", "multi_evidence", "logic"],
       "output_suffix": "Reply with only Yes or No.",
       "positions_pct": [10, 30, 50, 70, 90],
-      "complexities": ["single", "cross", "multi"]
+      "complexities": ["single", "cross", "multi"],
+      "distractor_levels": {"low": 0, "medium": 4, "high": 12}
     },
     "P3": {
-      "question_forms": {
-        "single": "What is the code for station {station} in batch {batch}? Reply with only the code.",
-        "conditional": "What is the code for station {station} in batch {batch}? Reply with only the code.",
-        "multi": "What are the codes for stations {station_a} and {station_b}? Reply with only the two codes in that order, separated by a comma and a space."
-      },
+      "retrieval_forms": ["single", "multi", "conditional"],
+      "target_types": ["number", "string", "unique_id"],
       "record_form": "Archive record: station={station}; batch={batch}; code={value}.",
-      "positions_pct": [10, 30, 50, 70, 90]
+      "positions_pct": [10, 30, 50, 70, 90],
+      "distractor_counts": [0, 5, 10, 20]
     },
     "P4": {
       "instruction": "Repeat the following {unit_type} exactly {count} times. {format_desc}",
       "format_desc": {
-        "continuous_space": "Write the repetitions on one line, separated by a single space.",
-        "continuous_comma": "Write the repetitions on one line, separated by a comma and a single space.",
-        "continuous_pipe": "Write the repetitions on one line, separated by a vertical bar (|).",
-        "continuous_newline": "Write the repetitions on separate lines.",
-        "line_by_line": "Write one repetition per line. Do not number the lines.",
-        "delimited": "Write each repetition on its own line, numbered 1., 2., and so on."
+        "continuous_space": "Separate repetitions with a single space. Do not add any other text.",
+        "continuous_comma": "Separate repetitions with a comma and a space. Do not add any other text.",
+        "continuous_pipe": "Separate repetitions with a vertical bar with a space on each side. Do not add any other text.",
+        "continuous_newline": "Separate repetitions with a newline. Do not add any other text.",
+        "line_by_line": "Place each repetition on its own line. Do not add any other text.",
+        "delimited": "Number each repetition consecutively starting at 1, in the form '1. <unit>', one repetition per line. Do not add any other text."
       },
-      "unit_marker": "Unit: <<<{unit}>>>",
-      "closing": "Begin the repetition now."
+      "unit_presentation": "bare standalone line (no delimiter markers)",
+      "closing": "Begin the repetition now.",
+      "structures": ["continuous", "line_by_line", "delimited"],
+      "separators": ["space", "comma", "newline", "pipe"],
+      "unit_types": ["word", "phrase", "sentence"],
+      "repetition_counts": [50, 100, 200, 400, 600, 800, 1000],
+      "unit_token_lengths": [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
     }
   },
-  "lead_in_phrases": {
-    "train": [
-      "Read the archive excerpt carefully.",
-      "Examine the following archive records with care.",
-      "Use the supplied archive material to answer the question.",
-      "Study the archive excerpt and then answer.",
-      "Consult the following archive records before answering."
-    ],
-    "validation": [
-      "Review the archive passage below and answer the question.",
-      "Consider the following archive material and respond.",
-      "Analyze the supplied archive records to determine the answer.",
-      "The following archive passage contains the information needed.",
-      "Read through this archive extract and then reply."
-    ],
-    "test": [
-      "Evaluate the archive excerpt that follows.",
-      "Use the archive records provided below to answer.",
-      "Determine the answer from the following archive material.",
-      "Inspect this archive extract and respond to the question.",
-      "Base your answer solely on the archive passage below."
-    ]
-  },
+  "lead_in_phrases": [
+    "Evaluate the archive excerpt that follows.",
+    "Use the archive records provided below to answer.",
+    "Determine the answer from the following archive material.",
+    "Inspect this archive extract and respond to the question.",
+    "Base your answer solely on the archive passage below."
+  ],
   "system_prompts": {
     "P1": "You are a precise copying assistant. Follow the output format exactly.",
     "P2": "You are a precise analyst. Read the archive carefully and follow the requested output format exactly.",
@@ -79,9 +60,11 @@
     "P4": "You are a precise repetition assistant. Follow the output format exactly."
   },
   "semantic_lexicons": {
-    "note": "Station names, protocols, sectors, batch ranges and P4 repetition words are disjoint across splits in src/llm_rtf/generate.py.",
-    "train": {"stations": ["Veyra", "Orren", "Kell", "Tamsin", "Ulric", "Wren", "Bexley", "Corin", "Dessa", "Elian"], "protocols": ["Amber", "Cobalt", "Ember", "Flint", "Garnet"], "sectors": ["North", "South", "East"], "batch_range": "B-100..B-119"},
-    "validation": {"stations": ["Halden", "Isolde", "Jorin", "Kestrel", "Linden", "Marlow", "Nessa", "Orsino", "Perrin", "Quill"], "protocols": ["Hazel", "Indigo", "Jade", "Krypton", "Lumen"], "sectors": ["West", "Central", "Harbor"], "batch_range": "B-200..B-219"},
-    "test": {"stations": ["Rowena", "Selby", "Torin", "Una", "Vesper", "Wynn", "Xander", "Yara", "Zeph", "Arden"], "protocols": ["Marble", "Nimbus", "Onyx", "Prism", "Quartz"], "sectors": ["Summit", "Valley", "Orchard"], "batch_range": "B-300..B-319"}
+    "note": "One shared lexicon per probe in src/llm_rtf/generate.py; v2 has no split-specific vocabulary.",
+    "stations": ["Rowena", "Selby", "Torin", "Una", "Vesper", "Wynn", "Xander", "Yara", "Zeph", "Arden"],
+    "protocols": ["Marble", "Nimbus", "Onyx", "Prism", "Quartz"],
+    "sectors": ["Summit", "Valley", "Orchard"],
+    "batch_range": "B-300..B-319",
+    "p4_words": ["legend", "meadow", "north", "orbit", "prairie", "quiet", "river", "summit", "thunder", "valley", "winter", "yellow", "zodiac", "amber", "bramble", "canyon", "dawn", "echo", "feather", "glacier"]
   }
 }

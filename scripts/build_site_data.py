@@ -1,6 +1,7 @@
-"""Build a lightweight public site payload from server reports and run results.
+"""Legacy v1.0.0 builder (kept for the historical train/validation/test layout).
 
-Run on the server after inference completes. Outputs website/data/website.json.
+v2.0.0 uses ``build_public_site_data.py``; this script is not part of the v2
+pipeline and will not run against a v2 dataset (there are no split counts).
 """
 from __future__ import annotations
 import argparse, json, hashlib, sys, time

@@ -27,3 +27,11 @@ published metric.
 Because every row's `prompt` SHA-256 is part of the validation ledger, the
 published dataset version 1.0.0 is the post-fix state. The dataset version label
 was kept at 1.0.0 as this repository is the first public release.
+
+## v2.0.0
+
+Version 2.0.0 keeps the corrected bare-line wording and regenerates the whole
+dataset from the same deterministic generator with the new design (eval only,
+6,000 per probe, longer contexts, P4 counts 50–1,000 and unit lengths 10–100).
+The v2 evaluation budgets P4 per item at `expected_output_tokens + 256`, so the
+old 6,144-token cap is gone. No v1 raw result is part of any v2 metric.

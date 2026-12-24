@@ -2,14 +2,14 @@
   "publication": {
     "title": "LLM-RTF Benchmark — Inference under the probe (English / 简体中文)",
     "network": "Ethereum Swarm",
-    "version": "1.0.0",
-    "published_utc": "2026-12-23T01:27:00Z",
-    "verified_utc": "2026-12-23T01:33:19Z",
-    "swarm_reference": "d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4",
-    "primary_url": "https://bzz.limo/bzz/d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4/",
+    "version": "2.0.0",
+    "published_utc": "2026-12-24T00:59:51Z",
+    "verified_utc": "2026-12-24T00:59:51Z",
+    "swarm_reference": "8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942",
+    "primary_url": "https://bzz.limo/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/",
     "languages": {
-      "en": "https://bzz.limo/bzz/d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4/?lang=en",
-      "zh": "https://bzz.limo/bzz/d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4/?lang=zh"
+      "en": "https://bzz.limo/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/?lang=en",
+      "zh": "https://bzz.limo/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/?lang=zh"
     },
     "language_switch": {
       "toggle": "Header button: 中文 (when English) / EN (when Chinese); switches all static copy, metric labels, charts, filters and example captions without reloading the page.",
@@ -17,9 +17,9 @@
       "not_translated": "Dataset prompts, target strings, evidence, questions, expected answers and model outputs stay in their original English exactly as the models saw them (as stated in the Examples section)."
     },
     "gateway_urls": {
-      "bzz.limo": "https://bzz.limo/bzz/d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4/",
-      "api.gateway.ethswarm.org": "https://api.gateway.ethswarm.org/bzz/d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4/",
-      "gateway.ethswarm.org": "https://gateway.ethswarm.org/bzz/d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4/"
+      "bzz.limo": "https://bzz.limo/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/",
+      "api.gateway.ethswarm.org": "https://api.gateway.ethswarm.org/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/",
+      "gateway.ethswarm.org": "https://gateway.ethswarm.org/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/"
     },
     "upload_method": "POST https://api.gateway.ethswarm.org/bzz with Content-Type application/x-tar, Swarm-Collection: true, Swarm-Index-Document: index.html",
     "upload_status": 201,
@@ -31,12 +31,11 @@
       "data/summary.json": true,
       "data/examples.json": true
     },
-    "previous_reference_english_only": "918b53807f82703b56c9487f82a3a8a68c3279fe5b53ef322e406aa8f9079b10",
+    "content_verification": "Each file fetched from bzz.limo was compared byte-for-byte (SHA-256) with site/.",
     "notes": [
       "The public gateway stamped the upload with its own batch (no postage headers were supplied); retention is not guaranteed by the gateway.",
-      "gateway.ethswarm.org and api.gateway.ethswarm.org showed a 'Request Approval' moderation page for this reference at verification time; bzz.limo serves the full site without approval. A moderation request was submitted to the API gateway.",
-      "The site is content-addressed: updating any file produces a new reference. The Swarm reference recorded here corresponds to the files in site/ at this commit.",
-      "Browser smoke test (headless Edge, desktop 1440px and mobile 390px): EN→中文→reload persists; ?lang=zh deep link works on the live bzz.limo URL; 4 scorecards and 3 examples per tab render in both languages; no horizontal overflow on mobile."
+      "The site is content-addressed: updating any file produces a new reference. The reference recorded here corresponds to the files in site/ at this commit.",
+      "v2.0.0 site: single eval partition (24,000 items), P4 filters by repetition count and unit token length, real v2 results for both models."
     ]
   },
   "repository": {
@@ -46,18 +45,43 @@
     "visibility": "public"
   },
   "dataset": {
-    "version": "1.0.0",
-    "total_samples": 20000,
-    "split_counts": {"train": 14000, "validation": 3000, "test": 3000},
+    "version": "2.0.0",
+    "total_samples": 24000,
+    "probe_counts": {
+      "P1": 6000,
+      "P2": 6000,
+      "P3": 6000,
+      "P4": 6000
+    },
+    "partitions": [
+      "eval"
+    ],
+    "partition_counts": {
+      "eval": 24000
+    },
     "location": "data server only (not in Git)",
     "manifest": "reports/dataset_manifest.json",
-    "validation_report": "reports/dataset_validation_report.json"
+    "validation_report": "reports/dataset_validation_report.json",
+    "metadata": "reports/dataset_metadata.json"
   },
   "evaluation": {
-    "models": ["Qwen2.5-7B-Instruct", "Qwen3-30B-A3B-Instruct-2507"],
-    "responses": 4470,
+    "models": [
+      "Qwen2.5-7B-Instruct",
+      "Qwen3-30B-A3B-Instruct-2507"
+    ],
+    "responses": 48000,
     "errors": 0,
     "missing": 0,
-    "summary": "reports/evaluation_summary.json"
+    "summary": "reports/evaluation_summary.json",
+    "generated_utc": "2026-12-24T00:52:50Z"
+  },
+  "history": {
+    "v1.0.0": {
+      "version": "1.0.0",
+      "swarm_reference": "d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4",
+      "primary_url": "https://bzz.limo/bzz/d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4/",
+      "published_utc": "2026-12-23T01:27:00Z",
+      "note": "v1.0.0 train/validation/test site; superseded by v2.0.0. Kept as history."
+    }
   }
 }

@@ -247,3 +247,25 @@ html[lang="zh-CN"] .brand-tag { letter-spacing: 0.08em; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* v2.0.0 — P4 results by repetition count (chart + filterable table) */
+.p4-panel { margin-top: 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); padding: clamp(22px, 2.5vw, 32px); }
+.p4-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px 30px; flex-wrap: wrap; margin-bottom: 12px; }
+.p4-head h3 { font-family: var(--serif); font-weight: 500; font-size: 24px; letter-spacing: -0.015em; margin: 0 0 4px; }
+.p4-head .chart-note { margin: 0; }
+.p4-controls { display: flex; gap: 14px; flex-wrap: wrap; }
+.p4-controls label { display: flex; flex-direction: column; gap: 4px; font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.p4-controls select { font-family: var(--mono); font-size: 12px; color: var(--ink); background: var(--paper-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-width: 120px; }
+.p4-controls select:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.p4-summary { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.p4-chart-wrap { padding: 16px 0 6px; border-top: 1px solid var(--line); }
+.p4-chart-wrap .panel-head { margin-bottom: 8px; flex-wrap: wrap; }
+.p4-table-wrap { overflow-x: auto; margin-top: 8px; }
+.p4-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 860px; }
+.p4-table th { text-align: right; font-family: var(--mono); font-size: 9px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 8px 8px; border-bottom: 1px solid var(--ink); vertical-align: bottom; }
+.p4-table td { text-align: right; padding: 10px 8px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.p4-table th:first-child, .p4-table td:first-child { text-align: left; }
+.p4-table .p4-model { font-weight: 600; white-space: normal; min-width: 170px; }
+.p4-table .p4-model i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 7px; }
+.p4-table .p4-strong { font-weight: 700; color: var(--green); }
+html[lang="zh-CN"] .p4-head h3 { letter-spacing: 0; }

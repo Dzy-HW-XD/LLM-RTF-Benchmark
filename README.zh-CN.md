@@ -1,9 +1,9 @@
 # LLM-RTF Benchmark
 
-**面向大语言模型推理系统行为研究的 20,000 条可复现 Prompt 探针基准。**
+**面向大语言模型推理系统行为研究的 24,000 条纯评测 Prompt 探针基准。**
 
-[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4/)
-[![Dataset](https://img.shields.io/badge/dataset-v1.0.0-18201c)](SPECIFICATION.md)
+[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/)
+[![Dataset](https://img.shields.io/badge/dataset-v2.0.0-18201c)](SPECIFICATION.md)
 [![License](https://img.shields.io/badge/license-MIT-d97745)](LICENSE)
 
 LLM-RTF 围绕推理系统的四个边界设计探针：**稀有 Token 复述**、**长上下文二分类判断**、
@@ -11,9 +11,13 @@ LLM-RTF 围绕推理系统的四个边界设计探针：**稀有 Token 复述**�
 Qwen Chat 模板精确控制，评分全部自动完成。项目受
 *Fingerprinting Inference Systems of Large Language Models*
 ([arXiv:2605.29979](https://arxiv.org/abs/2605.29979)) 的四类探针启发，是独立扩展，
-不是该论文数据集的复刻。v1.0.0 不包含 Reduction DAG、logits、hidden states 或分类器实验。
+不是该论文数据集的复刻。v2.0.0 不包含 Reduction DAG、logits、hidden states 或分类器实验。
 
-**在线网站（Swarm）：** https://bzz.limo/bzz/d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4/
+**v2.0.0 是纯评测基准：没有训练集，也没有验证集。** 全部 24,000 条样本都属于同一个
+`eval` 评测分区（每类探针 6,000 条）。原先按 train / validation / test 隔离模板与词表的
+机制已经移除；同一探针的所有样本共享同一组模板族与语义词表，不用于微调或训练。
+
+**在线网站（Swarm）：** https://bzz.limo/bzz/8888a60439eddee3602555e2da013ac58170817ef92fa4c50659df565c0b3942/
 
 **中英文切换：** 点击网页右上角的 `中文 / EN` 按钮，或在网址后追加 `?lang=zh` / `?lang=en`。选择会保存在浏览器中，下次访问自动沿用；首次访问跟随浏览器语言。数据集中的 Prompt、问题、证据与标准答案保留原始英文（与模型实际输入一致），仅站点界面、指标标签、图表与说明文字提供中文翻译。
 
@@ -21,57 +25,90 @@ Qwen Chat 模板精确控制，评分全部自动完成。项目受
 
 | 探针 | 任务 | 数量 | 上下文长度（Token） |
 |---|---|---:|---|
-| **P1 Rare Token** | 精确复述 1–8 个 Token 的稀有字符串 | 5,000 | 128 · 512 · 2,048 · 8,192 |
-| **P2 Long-context Binary Decision** | 在长档案中依据证据回答 Yes/No | 8,000 | 2,048 → 65,536 |
-| **P3 Long-context Retrieval** | 精确检索单个、多个或条件限定的编码 | 4,000 | 2,048 → 65,536 |
-| **P4 Repetition** | 按指定格式重复一个单元 10–200 次 | 3,000 | 短 Prompt，长输出 |
-| **合计** | | **20,000** | |
+| **P1 Rare Token** | 精确复述 1–8 个 Token 的稀有字符串 | 6,000 | 16,384 · 32,768 |
+| **P2 Long-context Binary Decision** | 在长档案中依据证据回答 Yes/No | 6,000 | 8,192 · 16,384 · 32,768 |
+| **P3 Long-context Retrieval** | 精确检索单个、多个或条件限定的编码 | 6,000 | 8,192 · 16,384 · 32,768 |
+| **P4 Repetition** | 按指定格式重复一个单元 50–1,000 次，单元长度 10–100 Token | 6,000 | 短 Prompt，长输出 |
+| **合计** | | **24,000** | |
 
-划分：**Train 14,000 / Validation 3,000 / Test 3,000**。三个划分在模板措辞、
-语义词表（站点名、协议名、扇区、批次范围、重复词）与模板族 ID 上完全隔离。
+最短上下文：**P1 16K，P2 与 P3 8K**。P4 的 Prompt 本身很短（85–199 Token），压力在输出：
+重复次数为 50、100、200、400、600、800、1,000，单元 Token 长度为 10–100（步长 10），
+7 × 10 = 70 个「重复次数 × 单元长度」网格单元全部有样本（每个至少 2 条）。网格**刻意非均匀**：
+4,800 条使用 50 次重复，5,100 条使用 10 Token 单元，使完整范围可评测。完整分配表见
+[SPECIFICATION.md](SPECIFICATION.md)。
+
 `context_length` 是在完整渲染的 Qwen2.5 Chat Prompt 上实测的 Token 数（包含 system、
-user 与 assistant 起始标记），验证脚本会重新分词核对每一条记录。
+user 与 assistant 起始标记），验证脚本会重新分词核对每一条记录与每一个 P4 单元。
 
-**验证结果：20,000 条样本、20,000 个唯一 ID、20,000 个唯一 Prompt SHA-256、
-20,000 条上下文长度复核通过，0 错误，0 跨划分模板族泄漏。**
+**验证结果：24,000 条样本、24,000 个唯一 ID、24,000 个唯一 Prompt SHA-256、
+24,000 条上下文长度复核通过、70/70 个 P4 网格单元、0 错误、只有 1 个 `eval` 分区。**
 
-重数据（约 4.2 GB 的 JSONL）只保存在数据服务器上；Git 仓库只包含代码、
+重数据（约 4.6 GB 的 JSONL）只保存在数据服务器上；Git 仓库只包含代码、
 轻量报告、网站与少量示例。
 
 ## 真实评测结果
 
-两个模型均通过本机 vLLM 0.29.0 以 BF16 实际运行，仅使用 test 划分，
+两个模型均通过本机 vLLM 0.29.0 以 BF16 实际运行，使用唯一的 `eval` 分区全部 24,000 条样本，
 `temperature=0.0`、`top_p=1.0`、`seed=20261222`，原始输出、结束原因、Token 用量
 与延迟均保存在服务器，网页与 [reports/evaluation_summary.json](reports/evaluation_summary.json)
 中的数字全部来自真实运行。
 
-- **Qwen2.5-7B-Instruct**：原生 32,768 Token 窗口。P1/P4 全量测试集；P2/P3 仅评测
-  `context_length + max_tokens ≤ 32768` 的层（2K/8K/16K），32K/64K 层标记为跳过，
-  不截断 Prompt。
-- **Qwen3-30B-A3B-Instruct-2507**：以 81,920 Token 窗口、TP=2 提供服务，覆盖包括
-  65,536 Token 在内的完整 P1–P4 测试集。
+- **Qwen2.5-7B-Instruct**：BF16，以 131,072 Token 窗口提供服务（原生 32,768 Token，
+  使用 YaRN ×4 RoPE 扩展），TP=1，评测全部 24,000 条。
+- **Qwen3-30B-A3B-Instruct-2507**：BF16，以 131,072 Token 窗口（原生支持）提供服务，
+  TP=2，评测全部 24,000 条。
 
-具体分数、分层结果与准入规则见网站与评测摘要。
+两个模型均为 0 跳过、从不截断 Prompt。输出预算：P1 128、P2 64、P3 128；P4 每条为
+`期望输出 Token + 256`（1,000 × 100 Token 时最高 104,148）。具体分数、分层结果与准入规则
+见网站与评测摘要。
 
-### 主要结果（test 划分，精确匹配 %）
+### 主要结果（eval 分区，精确匹配 %）
 
+<!-- RESULTS_TABLE_START -->
 | 探针 | Qwen2.5-7B-Instruct | n | Qwen3-30B-A3B-Instruct-2507 | n |
 |---|---:|---:|---:|---:|
-| P1 Rare Token | 29.47 | 750 | 77.60 | 750 |
-| P2 Binary Decision | 89.67 | 600 | 92.75 | 1,200 |
-| P3 Retrieval | 98.06 | 360 | 99.67 | 600 |
-| P4 Repetition（精确序列） | 37.33 | 450 | 51.33 | 450 |
+| P1 Rare Token | 15.90 | 6,000 | 74.00 | 6,000 |
+| P2 Binary Decision | 81.95 | 6,000 | 93.75 | 6,000 |
+| P3 Retrieval | 95.10 | 6,000 | 99.77 | 6,000 |
+| P4 Repetition (exact sequence) | 17.00 | 6,000 | 40.60 | 6,000 |
 
-Qwen2.5 的 P2/P3 仅覆盖 2K/8K/16K；Qwen3 覆盖 2K–64K。P4 的 6,144 Token 输出预算
-与提示词措辞修正记录见 [docs/evaluation_protocol.md](docs/evaluation_protocol.md) 与
-[docs/p4_prompt_correction.md](docs/p4_prompt_correction.md)。
+两个模型共 48,000 条有效评测响应；结果完整。`n` 为各探针的计分响应数；P4 为精确序列匹配率。
+
+**P4 的完成与截断。** P4 的回答常超出要求的重复次数（多出空格、标点或编号），
+直到用尽每条样本的输出预算而被截断，因此 `finish_reason="length"` 较常见：完成率为
+Qwen2.5 69.08 %、Qwen3 74.80 %。被截断的响应仍按其现有内容计分，并包含在所有 P4
+数字中；网站 P4 表格给出按重复次数、单元长度及单元格的截断条数。这是模型行为，不是
+跳过或排除样本（跳过数为 0）。
+<!-- RESULTS_TABLE_END -->
+
+## P4：按重复次数查看每个模型的结果
+
+网站的 P4 面板支持按**重复次数**（50、100、200、400、600、800、1,000）与
+**单元 Token 长度**（10–100）筛选，同时给出两个模型的 n、精确序列匹配率、重复计数准确率、
+格式有效率、完成率、平均输出 Token、平均期望 Token、平均延迟与截断条数，并有一张
+按重复次数展示精确序列匹配率的折线图。同样的数据在
+`reports/evaluation_summary.json` 的
+`evaluation.models[模型].probes.P4.by_rep_count`、`by_unit_length`、`by_count_unit_length`。
+
+
+| 重复次数 | n | Qwen2.5 精确序列 % | Qwen2.5 完成率 % | Qwen3 精确序列 % | Qwen3 完成率 % |
+|---:|---:|---:|---:|---:|---:|
+| 50 | 4,800 | 17.4 | 77.2 | 42.1 | 84.9 |
+| 100 | 200 | 18.5 | 40.0 | 39.0 | 39.0 |
+| 200 | 200 | 19.0 | 35.5 | 32.5 | 32.5 |
+| 400 | 200 | 13.0 | 36.0 | 33.0 | 33.0 |
+| 600 | 200 | 8.0 | 33.5 | 30.5 | 30.5 |
+| 800 | 200 | 13.0 | 35.5 | 34.5 | 34.5 |
+| 1,000 | 200 | 21.0 | 38.5 | 37.0 | 37.5 |
+
+完整 70 格（重复次数 × 单元 Token 长度，含 n、精确序列匹配、重复计数准确率、格式有效率、完成率、平均输出 Token、平均期望 Token、平均延迟与截断条数）见 [reports/evaluation_summary.json](reports/evaluation_summary.json) 的 `evaluation.models[model].probes.P4`。
 
 ## 目录
 
 ```
 src/llm_rtf/           Python 包（配置、分词器、生成、验证、评分、评测客户端）
 scripts/               数据集生成、服务器推理、汇总与网站数据构建脚本
-templates/             模板库（模板措辞与语义词表按划分隔离）
+templates/             模板库（单一 eval 分区的模板措辞与共享词表）
 site/                  静态网站（HTML/CSS/JS，无外部 CDN）
 reports/               轻量数据报告、验证报告、评测摘要与少量示例
 tests/                 不需要模型权重的 pytest 单元测试
@@ -85,23 +122,23 @@ docs/                  架构、数据卡、评测协议、P4 提示词修正记
 pip install -e ".[tokenizers,dev]"
 
 # 生成单探针预览（需要本地 Qwen tokenizer 目录）
-python -m llm_rtf.generate --probe P2 --split test --limit 10 \
-  --out preview/P2_test_preview.jsonl \
+python -m llm_rtf.generate --probe P2 --limit 10 \
+  --out preview/P2_eval_preview.jsonl \
   --primary-tokenizer /path/to/Qwen2.5-7B-Instruct \
   --secondary-tokenizer /path/to/Qwen3-30B-A3B-Instruct-2507
 
 # 全量生成（在数据服务器上执行）
-python scripts/generate_dataset.py --out dataset_v1.0.0 --workers 24
+python scripts/generate_dataset.py --out dataset_v2.0.0 --workers 24
 
-# 验证（重新分词核对每条 Prompt 的上下文长度）
-python -m llm_rtf.validate --dataset dataset_v1.0.0 \
+# 验证（重新分词核对每条 Prompt 的上下文长度与每个 P4 单元）
+python -m llm_rtf.validate --dataset dataset_v2.0.0 \
   --tokenizer-path /path/to/Qwen2.5-7B-Instruct \
   --report reports/dataset_validation_report.json --fail-on-error
 
-# 评测一个 OpenAI 兼容端点
-python -m llm_rtf.evaluate --dataset dataset_v1.0.0 --probe P2 --split test \
+# 评测一个 OpenAI 兼容端点（max_model_len 131072）
+python -m llm_rtf.evaluate --dataset dataset_v2.0.0 --probe P2 --split eval \
   --model Qwen2.5-7B-Instruct --endpoint http://127.0.0.1:18001 \
-  --run-id qwen25_p2_test --max-context 32768 --out runs
+  --run-id qwen25_v2_p2 --max-context 131072 --concurrency 16 --out runs
 
 # 聚合
 python scripts/summarize_runs.py
@@ -118,7 +155,8 @@ python scripts/summarize_runs.py
 | P3 | `p3_retrieval` | 精确匹配；多目标逐项准确率（顺序敏感）；CER |
 | P4 | `p4_repetition` | 精确序列匹配、重复计数准确率、格式有效性、完成率 |
 
-HTTP/超时错误不会被记为答错：它们单独归档，不计入任何分数汇总。
+HTTP/超时错误不会被记为答错：它们单独归档，不计入任何分数汇总。被输出预算截断的响应
+（`finish_reason="length"`）按其现有内容评分，并计为未完成。
 
 ## 文档
 
@@ -136,7 +174,7 @@ HTTP/超时错误不会被记为答错：它们单独归档，不计入任何分
   title  = {LLM-RTF Benchmark: Prompt Probes for Inference-System Behaviour},
   author = {LLM-RTF Benchmark contributors},
   year   = {2026},
-  note   = {Version 1.0.0, https://github.com/Dzy-HW-XD/LLM-RTF-Benchmark}
+  note   = {Version 2.0.0, https://github.com/Dzy-HW-XD/LLM-RTF-Benchmark}
 }
 ```
 

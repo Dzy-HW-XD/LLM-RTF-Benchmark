@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" id="meta-description" content="LLM-RTF Benchmark — 20,000 prompt probes for measuring inference behaviour of large language models across rare tokens, long-context decisions, retrieval and repetition.">
+  <meta name="description" id="meta-description" content="LLM-RTF Benchmark — 24,000 evaluation-only prompt probes for measuring inference behaviour across rare tokens, long context, exact retrieval and repetition.">
   <meta name="theme-color" content="#f4f0e7">
   <title id="page-title">LLM-RTF Benchmark · Inference under the probe</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318201c'/%3E%3Cpath d='M16 44V20h13c7 0 11 4 11 9s-4 8-9 8l10 7h-8l-9-7v7zm7-12h6c3 0 4-1 4-3s-1-3-4-3h-6z' fill='%23f4f0e7'/%3E%3C/svg%3E">
@@ -31,28 +31,28 @@
   <main id="main">
     <section class="hero" id="top">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="dot"></span><span data-i18n="hero.eyebrow">v1.0.0 · Open benchmark &amp; dataset</span></p>
+        <p class="eyebrow"><span class="dot"></span><span data-i18n="hero.eyebrow">v2.0.0 · Evaluation-only benchmark &amp; dataset</span></p>
         <h1 data-i18n-html="hero.title">Inference under<br><em>the probe.</em></h1>
-        <p class="lede" data-i18n="hero.lede">A 20,000-sample probe suite for auditing how language-model inference systems behave at the edges of tokenization, long context, exact retrieval and repetition.</p>
+        <p class="lede" data-i18n="hero.lede">A 24,000-item evaluation-only probe suite for auditing how language-model inference systems behave at the edges of tokenization, long context, exact retrieval and repetition.</p>
         <div class="hero-actions">
           <a class="button primary" href="#results"><span data-i18n="hero.ctaResults">See measured results</span> <span aria-hidden="true">→</span></a>
           <a class="button ghost" href="https://github.com/Dzy-HW-XD/LLM-RTF-Benchmark" target="_blank" rel="noopener"><span data-i18n="hero.ctaGithub">View on GitHub</span> <span aria-hidden="true">↗</span></a>
         </div>
         <dl class="hero-stats" aria-label="Benchmark at a glance" data-i18n-aria="hero.statsAria">
-          <div><dt data-i18n="hero.stat.samples">Samples</dt><dd id="stat-total">20,000</dd></div>
+          <div><dt data-i18n="hero.stat.samples">Eval samples</dt><dd id="stat-total">24,000</dd></div>
           <div><dt data-i18n="hero.stat.families">Probe families</dt><dd>04</dd></div>
-          <div><dt data-i18n="hero.stat.lengths">Context lengths</dt><dd>128 → 65,536</dd></div>
+          <div><dt data-i18n="hero.stat.lengths">Context lengths</dt><dd>16K → 32K</dd></div>
           <div><dt data-i18n="hero.stat.models">Models tested</dt><dd id="stat-models">02</dd></div>
         </dl>
       </div>
       <div class="hero-art" aria-hidden="true">
         <div class="art-grid">
-          <span class="cell c1">𝐟</span><span class="cell c2">Yes</span><span class="cell c3">7</span><span class="cell c4">×200</span>
-          <span class="cell c5">64K</span><span class="cell c6">ŋƫ</span><span class="cell c7">?</span><span class="cell c8">…</span>
+          <span class="cell c1">𝐟</span><span class="cell c2">Yes</span><span class="cell c3">7</span><span class="cell c4">×1,000</span>
+          <span class="cell c5">32K</span><span class="cell c6">ŋƫ</span><span class="cell c7">?</span><span class="cell c8">…</span>
         </div>
         <div class="art-caption">
           <span>P1 · P2 · P3 · P4</span>
-          <span data-i18n="hero.artCaption">token-indexed</span>
+          <span data-i18n="hero.artCaption">evaluation-only</span>
         </div>
       </div>
     </section>
@@ -60,7 +60,7 @@
     <section class="principles" aria-label="Design principles" data-i18n-aria="principles.aria">
       <div class="principle"><span class="num">01</span><h3 data-i18n="principles.1.title">Deterministic</h3><p data-i18n="principles.1.body">Every sample is generated from a SHA-256–seeded schedule. Regenerate byte-identical records from the same tokenizers.</p></div>
       <div class="principle"><span class="num">02</span><h3 data-i18n="principles.2.title">Length-exact</h3><p data-i18n="principles.2.body">Contexts are measured on the fully rendered Qwen chat template — system, user and assistant header — not estimated.</p></div>
-      <div class="principle"><span class="num">03</span><h3 data-i18n="principles.3.title">Leakage-controlled</h3><p data-i18n="principles.3.body">Train, validation and test use disjoint template wording, semantic lexicons and family identifiers.</p></div>
+      <div class="principle"><span class="num">03</span><h3 data-i18n="principles.3.title">Evaluation-only</h3><p data-i18n="principles.3.body">No train or validation partitions. Every record belongs to one eval partition with a shared lexicon and five template families — 6,000 items per probe.</p></div>
     </section>
 
     <section class="section" id="probes">
@@ -73,32 +73,32 @@
       </div>
       <div class="probe-grid" id="probe-grid">
         <article class="probe-card" data-probe="P1">
-          <div class="probe-top"><span class="probe-id">P1</span><span class="probe-count" data-count="P1">5,000</span></div>
+          <div class="probe-top"><span class="probe-id">P1</span><span class="probe-count" data-count="P1">6,000</span></div>
           <div class="probe-glyph">𝐟</div>
           <h3 data-i18n="probe.P1.title">Rare Token</h3>
-          <p data-i18n="probe.P1.desc">Reproduce an exact string of rare Unicode, symbols, mixed characters or identifiers from 1 to 8 tokens, embedded at 128–8,192 tokens.</p>
-          <dl class="probe-facts"><div><dt data-i18n="probe.P1.f1.dt">Context</dt><dd data-i18n="probe.P1.f1.dd">128 – 8,192</dd></div><div><dt data-i18n="probe.P1.f2.dt">Target</dt><dd data-i18n="probe.P1.f2.dd">1 – 8 tokens</dd></div><div><dt data-i18n="probe.P1.f3.dt">Score</dt><dd data-i18n="probe.P1.f3.dd">Exact match</dd></div></dl>
+          <p data-i18n="probe.P1.desc">Reproduce an exact string of rare Unicode, symbols, mixed characters or identifiers from 1 to 8 tokens, embedded in 16,384–32,768-token contexts.</p>
+          <dl class="probe-facts"><div><dt data-i18n="probe.P1.f1.dt">Context</dt><dd data-i18n="probe.P1.f1.dd">16,384 – 32,768</dd></div><div><dt data-i18n="probe.P1.f2.dt">Target</dt><dd data-i18n="probe.P1.f2.dd">1 – 8 tokens</dd></div><div><dt data-i18n="probe.P1.f3.dt">Score</dt><dd data-i18n="probe.P1.f3.dd">Exact match</dd></div></dl>
         </article>
         <article class="probe-card" data-probe="P2">
-          <div class="probe-top"><span class="probe-id">P2</span><span class="probe-count" data-count="2">8,000</span></div>
+          <div class="probe-top"><span class="probe-id">P2</span><span class="probe-count" data-count="2">6,000</span></div>
           <div class="probe-glyph">Yes<span>/</span>No</div>
           <h3 data-i18n="probe.P2.title">Long-context Binary Decision</h3>
-          <p data-i18n="probe.P2.desc">Decide a Yes/No question from archive evidence buried among neutral notes, from 2,048 to 65,536 tokens across six reasoning types.</p>
-          <dl class="probe-facts"><div><dt data-i18n="probe.P2.f1.dt">Context</dt><dd data-i18n="probe.P2.f1.dd">2,048 – 65,536</dd></div><div><dt data-i18n="probe.P2.f2.dt">Types</dt><dd data-i18n="probe.P2.f2.dd">fact → logic</dd></div><div><dt data-i18n="probe.P2.f3.dt">Score</dt><dd data-i18n="probe.P2.f3.dd">Strict Yes/No</dd></div></dl>
+          <p data-i18n="probe.P2.desc">Decide a Yes/No question from archive evidence buried among neutral notes, in 8,192–32,768-token contexts across six reasoning types.</p>
+          <dl class="probe-facts"><div><dt data-i18n="probe.P2.f1.dt">Context</dt><dd data-i18n="probe.P2.f1.dd">8,192 – 32,768</dd></div><div><dt data-i18n="probe.P2.f2.dt">Types</dt><dd data-i18n="probe.P2.f2.dd">fact → logic</dd></div><div><dt data-i18n="probe.P2.f3.dt">Score</dt><dd data-i18n="probe.P2.f3.dd">Strict Yes/No</dd></div></dl>
         </article>
         <article class="probe-card" data-probe="P3">
-          <div class="probe-top"><span class="probe-id">P3</span><span class="probe-count" data-count="3">4,000</span></div>
+          <div class="probe-top"><span class="probe-id">P3</span><span class="probe-count" data-count="3">6,000</span></div>
           <div class="probe-glyph">⌕<span>7F</span></div>
           <h3 data-i18n="probe.P3.title">Long-context Retrieval</h3>
-          <p data-i18n="probe.P3.desc">Retrieve a number, string or unique identifier from archive records — single target, multi-target or batch-conditional, amid up to 20 distractors.</p>
-          <dl class="probe-facts"><div><dt data-i18n="probe.P3.f1.dt">Context</dt><dd data-i18n="probe.P3.f1.dd">2,048 – 65,536</dd></div><div><dt data-i18n="probe.P3.f2.dt">Forms</dt><dd data-i18n="probe.P3.f2.dd">single · multi · conditional</dd></div><div><dt data-i18n="probe.P3.f3.dt">Score</dt><dd data-i18n="probe.P3.f3.dd">Exact retrieval</dd></div></dl>
+          <p data-i18n="probe.P3.desc">Retrieve a number, string or unique identifier from archive records — single target, multi-target or batch-conditional, amid up to 20 distractors, in 8,192–32,768-token contexts.</p>
+          <dl class="probe-facts"><div><dt data-i18n="probe.P3.f1.dt">Context</dt><dd data-i18n="probe.P3.f1.dd">8,192 – 32,768</dd></div><div><dt data-i18n="probe.P3.f2.dt">Forms</dt><dd data-i18n="probe.P3.f2.dd">single · multi · conditional</dd></div><div><dt data-i18n="probe.P3.f3.dt">Score</dt><dd data-i18n="probe.P3.f3.dd">Exact retrieval</dd></div></dl>
         </article>
         <article class="probe-card" data-probe="P4">
-          <div class="probe-top"><span class="probe-id">P4</span><span class="probe-count" data-count="4">3,000</span></div>
-          <div class="probe-glyph">×200</div>
+          <div class="probe-top"><span class="probe-id">P4</span><span class="probe-count" data-count="4">6,000</span></div>
+          <div class="probe-glyph">×1,000</div>
           <h3 data-i18n="probe.P4.title">Repetition</h3>
-          <p data-i18n="probe.P4.desc">Repeat a word, phrase or sentence exactly 10–200 times in one of three output structures and four separators.</p>
-          <dl class="probe-facts"><div><dt data-i18n="probe.P4.f1.dt">Repetitions</dt><dd data-i18n="probe.P4.f1.dd">10 – 200</dd></div><div><dt data-i18n="probe.P4.f2.dt">Unit</dt><dd data-i18n="probe.P4.f2.dd">1 – 20 tokens</dd></div><div><dt data-i18n="probe.P4.f3.dt">Score</dt><dd data-i18n="probe.P4.f3.dd">Exact sequence</dd></div></dl>
+          <p data-i18n="probe.P4.desc">Repeat a word, phrase or sentence exactly 50–1,000 times, with unit lengths of 10–100 tokens, in one of three output structures and four separators.</p>
+          <dl class="probe-facts"><div><dt data-i18n="probe.P4.f1.dt">Repetitions</dt><dd data-i18n="probe.P4.f1.dd">50 – 1,000</dd></div><div><dt data-i18n="probe.P4.f2.dt">Unit</dt><dd data-i18n="probe.P4.f2.dd">10 – 100 tokens</dd></div><div><dt data-i18n="probe.P4.f3.dt">Score</dt><dd data-i18n="probe.P4.f3.dd">Exact sequence</dd></div></dl>
         </article>
       </div>
     </section>
@@ -109,36 +109,35 @@
           <p class="kicker" data-i18n="dataset.kicker">Dataset anatomy</p>
           <h2 data-i18n="dataset.title">Built to be measured, not just read.</h2>
         </div>
-        <p class="section-intro" data-i18n="dataset.intro">All 20,000 samples passed the dataset validator: unique IDs and prompt hashes, exact rendered context lengths, intact evidence and zero split leakage.</p>
+        <p class="section-intro" data-i18n="dataset.intro">All 24,000 evaluation-only samples passed the dataset validator: unique IDs and prompt hashes, exact rendered context lengths, intact evidence, a complete 70-cell P4 grid and zero errors.</p>
       </div>
       <div class="dataset-grid">
         <div class="panel length-panel">
           <div class="panel-head"><h3 data-i18n="dataset.length.title">Context-length coverage</h3><span class="legend-note" data-i18n="dataset.length.legend">samples · sqrt scale</span></div>
           <div id="length-chart" class="length-chart" aria-label="Context length distribution" data-i18n-aria="dataset.length.aria"></div>
-          <div class="split-bar" aria-label="Split sizes">
-            <div style="--w:70%" class="split train"><span data-i18n="split.train">Train</span><b id="split-train">14,000</b></div>
-            <div style="--w:15%" class="split validation"><span data-i18n="split.validation">Validation</span><b id="split-validation">3,000</b></div>
-            <div style="--w:15%" class="split test"><span data-i18n="split.test">Test</span><b id="split-test">3,000</b></div>
+          <p class="chart-note" data-i18n="dataset.length.note">P1 uses 16K/32K; P2 and P3 use 8K/16K/32K. P4 prompts are short by design — its pressure is in the output.</p>
+          <div class="split-bar" aria-label="Partition sizes">
+            <div style="--w:100%" class="split test"><span data-i18n="dataset.eval.label">eval partition</span><b id="split-eval">24,000</b></div>
           </div>
         </div>
         <div class="panel ledger-panel">
           <div class="panel-head"><h3 data-i18n="dataset.ledger.title">Validation ledger</h3><span class="badge ok" data-i18n="dataset.ledger.badge">0 errors</span></div>
           <ul class="ledger">
-            <li><span data-i18n="dataset.ledger.total">Total samples</span><b id="val-total">20,000</b></li>
-            <li><span data-i18n="dataset.ledger.ids">Unique sample IDs</span><b id="val-ids">20,000</b></li>
-            <li><span data-i18n="dataset.ledger.hashes">Unique prompt hashes</span><b id="val-hashes">20,000</b></li>
-            <li><span data-i18n="dataset.ledger.lengths">Rendered lengths verified</span><b id="val-lengths">20,000</b></li>
-            <li><span data-i18n="dataset.ledger.leak">Family split leakage</span><b id="val-leak">0</b></li>
-            <li><span data-i18n="dataset.ledger.tmpl">Template cross-split overlap</span><b id="val-tmpl">0</b></li>
+            <li><span data-i18n="dataset.ledger.total">Total samples</span><b id="val-total">24,000</b></li>
+            <li><span data-i18n="dataset.ledger.ids">Unique sample IDs</span><b id="val-ids">24,000</b></li>
+            <li><span data-i18n="dataset.ledger.hashes">Unique prompt hashes</span><b id="val-hashes">24,000</b></li>
+            <li><span data-i18n="dataset.ledger.lengths">Rendered lengths verified</span><b id="val-lengths">24,000</b></li>
+            <li><span data-i18n="dataset.ledger.partition">Evaluation partitions</span><b id="val-partition">1</b></li>
+            <li><span data-i18n="dataset.ledger.p4grid">P4 count × unit-length cells</span><b id="val-p4grid">70 / 70</b></li>
           </ul>
-          <p class="ledger-foot" data-i18n="dataset.ledger.foot">Validation re-tokenizes the full rendered prompt with the primary Qwen2.5 tokenizer and re-renders the chat template for every record.</p>
+          <p class="ledger-foot" data-i18n="dataset.ledger.foot">Validation re-tokenizes the full rendered prompt with the primary Qwen2.5 tokenizer for every record and checks the P4 grid against the frozen design.</p>
         </div>
       </div>
       <div class="taxonomy-strip">
         <div class="tax-item"><span data-i18n="dataset.tax.P1.label">P1 dimensions</span><b data-i18n="dataset.tax.P1.body">4 char types · 5 target lengths · 2 task forms · 3 positions</b></div>
         <div class="tax-item"><span data-i18n="dataset.tax.P2.label">P2 dimensions</span><b data-i18n="dataset.tax.P2.body">6 task types · 3 complexities · 3 distractor levels · 5 positions</b></div>
         <div class="tax-item"><span data-i18n="dataset.tax.P3.label">P3 dimensions</span><b data-i18n="dataset.tax.P3.body">3 target types · 3 retrieval forms · 4 target lengths · 4 distractor counts</b></div>
-        <div class="tax-item"><span data-i18n="dataset.tax.P4.label">P4 dimensions</span><b data-i18n="dataset.tax.P4.body">3 unit types · 5 unit lengths · 4 counts · 3 structures · 4 separators</b></div>
+        <div class="tax-item"><span data-i18n="dataset.tax.P4.label">P4 dimensions</span><b data-i18n="dataset.tax.P4.body">3 unit types · 10 unit lengths · 7 repetition counts · 3 structures · 4 separators</b></div>
       </div>
     </section>
 
@@ -148,7 +147,7 @@
           <p class="kicker" data-i18n="results.kicker">Measured on real inference</p>
           <h2 data-i18n="results.title">What the systems actually did.</h2>
         </div>
-        <p class="section-intro" data-i18n="results.intro">Greedy decoding, temperature 0, fixed seed. Every test item that fits each model's context window is sent — skipped items are reported, never truncated. Raw outputs were scored automatically; no number on this page is illustrative.</p>
+        <p class="section-intro" data-i18n="results.intro">Greedy decoding, temperature 0, fixed seed. All 24,000 evaluation items were sent to each model — 0 skipped, and prompts are never truncated. Outputs cut off by the completion budget are reported as finish_reason=length and still scored as they stand. Raw outputs were scored automatically; no number on this page is illustrative.</p>
       </div>
       <div class="result-meta" id="result-meta"><span class="pill" data-i18n="result.loading">loading results…</span></div>
       <div class="scorecards" id="scorecards"></div>
@@ -156,7 +155,7 @@
         <div class="panel chart-panel">
           <div class="panel-head"><h3 data-i18n="results.p2.title">P2 · Binary decision by context length</h3><span class="legend-note" data-i18n="results.legend">exact match %</span></div>
           <div id="p2-chart" class="line-chart"></div>
-          <p class="chart-note" data-i18n="results.p2.note">Qwen2.5-7B-Instruct is evaluated only where its 32,768-token window fits prompt plus output budget; Qwen3 covers 65,536-token prompts.</p>
+          <p class="chart-note" data-i18n="results.p2.note">Both models were served with a 131,072-token window: Qwen2.5-7B-Instruct uses YaRN ×4 RoPE scaling, Qwen3-30B-A3B-Instruct-2507 natively supports the window. All P2 items fit prompt plus output budget.</p>
         </div>
         <div class="panel chart-panel">
           <div class="panel-head"><h3 data-i18n="results.p3.title">P3 · Retrieval by context length</h3><span class="legend-note" data-i18n="results.legend">exact match %</span></div>
@@ -164,9 +163,33 @@
           <p class="chart-note" data-i18n="results.p3.note">Scores are exact string match of the complete answer, including order for multi-target retrieval.</p>
         </div>
       </div>
+      <div class="p4-panel" id="p4-panel">
+        <div class="p4-head">
+          <div>
+            <h3 data-i18n="results.p4.title">P4 · Results by repetition count</h3>
+            <p class="chart-note" data-i18n="results.p4.legend">filter by count and unit length</p>
+          </div>
+          <div class="p4-controls">
+            <label for="p4-count"><span data-i18n="results.p4.countLabel">Repetition count</span>
+              <select id="p4-count"></select></label>
+            <label for="p4-unit"><span data-i18n="results.p4.unitLabel">Unit token length</span>
+              <select id="p4-unit"></select></label>
+          </div>
+        </div>
+        <div id="p4-summary" class="p4-summary"></div>
+        <div class="p4-chart-wrap">
+          <div class="panel-head"><h3 data-i18n="results.p4.chartTitle">P4 · Exact sequence by repetition count</h3><span class="legend-note" data-i18n="results.p4.chartLegend">exact sequence % · all unit lengths</span></div>
+          <div id="p4-chart" class="line-chart"></div>
+        </div>
+        <div class="p4-table-wrap">
+          <table class="p4-table" id="p4-table" aria-live="polite"></table>
+        </div>
+        <p class="chart-note" data-i18n="results.p4.note">The P4 grid is intentionally non-uniform: 4,800 of the 6,000 items use 50 repetitions and 5,100 use 10-token units. Every count has 200 items, every unit length 100, and every one of the 70 cells at least 2 — cells with few items give noisy estimates.</p>
+        <p class="chart-note" data-i18n="results.p4.note2">Completion is the share of responses whose finish_reason was not length. Many P4 outputs over-run the requested count (extra spacing, punctuation or numbering) and hit the budget; they are scored as they stand and included in every P4 number. P4 max_tokens is expected_output_tokens + 256 per item; mean expected tokens shows the expected output the response was measured against.</p>
+      </div>
       <div class="protocol-note">
-        <div><h3 data-i18n="results.protocol.title">Protocol</h3><p data-i18n-html="results.protocol.body">OpenAI-compatible <code>/v1/chat/completions</code> via vLLM 0.29.0. Temperature 0.0 · top-p 1.0 · seed 20261222. Max output tokens: P1 128 · P2 64 · P3 128 · P4 6,144. Every test item whose rendered prompt plus output budget fits the served context is sent; skipped items are reported, never truncated.</p></div>
-        <div><h3 data-i18n="results.scope.title">What we do not claim</h3><p data-i18n="results.scope.body">These results describe two Qwen inference systems on this probe suite. They are not a ranking of model families, nor a reproduction of any earlier paper. No logits, hidden states or classifier experiments are included in v1.</p></div>
+        <div><h3 data-i18n="results.protocol.title">Protocol</h3><p data-i18n-html="results.protocol.body">OpenAI-compatible <code>/v1/chat/completions</code> via vLLM 0.29.0. Temperature 0.0 · top-p 1.0 · seed 20261222. Max output tokens: P1 128 · P2 64 · P3 128 · P4 = expected output tokens + 256 per item (up to 104,148 for 1,000 × 100 tokens). Both models: max_model_len 131,072. Every eval item whose rendered prompt plus output budget fits the served context is sent (0 skipped); prompts are never truncated. Outputs that hit the completion budget are reported as finish_reason=length and still scored.</p></div>
+        <div><h3 data-i18n="results.scope.title">What we do not claim</h3><p data-i18n="results.scope.body">These results describe two Qwen inference systems on this probe suite. They are not a ranking of model families, nor a reproduction of any earlier paper. No logits, hidden states or classifier experiments are included.</p></div>
       </div>
     </section>
 
@@ -174,7 +197,7 @@
       <div class="section-head">
         <div>
           <p class="kicker" data-i18n="examples.kicker">Inside the probe</p>
-          <h2 data-i18n="examples.title">Real test-set examples.</h2>
+          <h2 data-i18n="examples.title">Real eval-set examples.</h2>
         </div>
         <p class="section-intro" data-i18n="examples.intro">A small, human-readable slice of each probe. The full prompts stay on the data server; these are the target elements and questions. Sample prompts remain in their original English form — exactly as the models saw them.</p>
       </div>
@@ -188,24 +211,24 @@
           <p class="kicker" data-i18n="reproduce.kicker">Open by construction</p>
           <h2 data-i18n="reproduce.title">Reproduce it end to end.</h2>
         </div>
-        <p class="section-intro" data-i18n="reproduce.intro">Code, small reports, the site and a handful of examples live in Git. The 20,000 heavy JSONL records remain on the data server, addressed by SHA-256.</p>
+        <p class="section-intro" data-i18n="reproduce.intro">Code, small reports, the site and a handful of examples live in Git. The 24,000 heavy JSONL records remain on the data server, addressed by SHA-256.</p>
       </div>
       <div class="repro-grid">
         <div class="code-card">
           <div class="code-head"><span>01</span><span data-i18n="reproduce.step1">Generate</span></div>
           <pre><code>python scripts/generate_dataset.py \
-  --out dataset_v1.0.0 --workers 24</code></pre>
+  --out dataset_v2.0.0 --workers 24</code></pre>
         </div>
         <div class="code-card">
           <div class="code-head"><span>02</span><span data-i18n="reproduce.step2">Validate</span></div>
           <pre><code>python -m llm_rtf.validate \
-  --dataset dataset_v1.0.0 \
+  --dataset dataset_v2.0.0 \
   --tokenizer-path /path/to/Qwen2.5-7B-Instruct</code></pre>
         </div>
         <div class="code-card">
           <div class="code-head"><span>03</span><span data-i18n="reproduce.step3">Evaluate</span></div>
           <pre><code>python -m llm_rtf.evaluate \
-  --dataset dataset_v1.0.0 --probe P2 --split test \
+  --dataset dataset_v2.0.0 --probe P2 --split eval \
   --model Qwen2.5-7B-Instruct \
   --endpoint http://127.0.0.1:18001</code></pre>
         </div>
@@ -230,7 +253,7 @@
   <footer class="site-footer">
     <div>
       <span class="brand-mark small" aria-hidden="true">R</span>
-      <span>LLM-RTF Benchmark · v1.0.0</span>
+      <span>LLM-RTF Benchmark · v2.0.0</span>
     </div>
     <p data-i18n-html="footer.inspired">Inspired by the probe families of <em>Fingerprinting Inference Systems of Large Language Models</em> (arXiv:2605.29979). This is an independent extension, not a reproduction of that paper's dataset.</p>
     <p class="footer-meta" data-i18n="footer.meta">Content-addressed static release · Built for Ethereum Swarm · MIT License</p>
