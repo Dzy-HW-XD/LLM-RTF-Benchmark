@@ -20,6 +20,7 @@
     <nav aria-label="Primary" data-i18n-aria="a11y.primaryNav">
       <a href="#probes" data-i18n="nav.probes">Probes</a>
       <a href="#walkthrough" data-i18n="nav.walkthrough">Examples</a>
+      <a href="#skill" data-i18n="nav.skill">Skill</a>
       <a href="#dataset" data-i18n="nav.dataset">Dataset</a>
       <a href="#results" data-i18n="nav.results">Results</a>
       <a href="#reproduce" data-i18n="nav.reproduce">Reproduce</a>
@@ -105,6 +106,68 @@
         <p class="section-intro" data-i18n="walkthrough.intro">Each card is one real evaluation item: the prompt excerpt the model saw, the expected answer and both models' actual replies. An ellipsis (…) marks omitted filler or records; P3 shows the records one per line for reading. Prompt text stays in its original English — only this interface is translated.</p>
       </div>
       <div class="walk-list" id="walk-list" aria-label="Real probe examples" data-i18n-aria="walkthrough.aria"></div>
+    </section>
+
+    <section class="section" id="skill" aria-labelledby="skill-title">
+      <div class="skill-shell">
+        <div class="section-head">
+          <div>
+            <h2 id="skill-title" data-i18n="skill.title">Hand it to a model. Four probes, one paste.</h2>
+          </div>
+          <p class="section-intro" data-i18n="skill.intro">A portable Agent Skill built from the same four real eval items: copy one self-test prompt into any chat model, or point a standard-library script at an OpenAI-compatible endpoint. The official deterministic scorers run right here in your browser.</p>
+        </div>
+        <div class="skill-grid">
+          <article class="skill-card">
+            <h3 data-i18n="skill.copy.title">Copy one self-test prompt.</h3>
+            <p data-i18n="skill.copy.body">chat-self-test.md is a single self-contained message: four real eval items, one per probe, with no answers. Paste it into a fresh chat with the model you want to test.</p>
+            <div class="skill-actions">
+              <button class="button primary" id="skill-copy" type="button" data-i18n="skill.copy.button">Copy the self-test prompt</button>
+              <a class="button ghost" href="skills/llm-rtf-quick-check/chat-self-test.md" download data-i18n="skill.copy.download">Download .md</a>
+            </div>
+            <p class="skill-status" id="skill-copy-status" role="status" aria-live="polite"></p>
+            <p class="skill-hint" data-i18n="skill.copy.hint">The model replies with four blocks, each opened by a line like &lt;&lt;&lt;RTF-P1-00024&gt;&gt;&gt; and closed by &lt;&lt;&lt;END&gt;&gt;&gt;. The markers are the quick-check transport format, not part of any task answer.</p>
+            <div class="skill-preview-head">
+              <span data-i18n="skill.previewLabel">Start of the prompt</span>
+              <span id="skill-preview-meta" class="skill-preview-meta"></span>
+            </div>
+            <pre class="skill-preview" id="skill-preview" tabindex="0"></pre>
+          </article>
+          <article class="skill-card">
+            <h3 data-i18n="skill.score.title">Paste the reply. Score it exactly.</h3>
+            <p data-i18n="skill.score.body">Paste the model's reply here. The four official deterministic scorers run in this browser; nothing is uploaded. Blocks may come in any order and text outside them is ignored.</p>
+            <label class="skill-reply-label" for="skill-reply" data-i18n="skill.score.label">Model reply</label>
+            <textarea id="skill-reply" class="skill-reply" rows="9" spellcheck="false" autocomplete="off" data-i18n-placeholder="skill.score.placeholder" placeholder="Paste the model's reply here…"></textarea>
+            <div class="skill-actions">
+              <button class="button primary" id="skill-score" type="button" data-i18n="skill.score.button">Score the reply</button>
+              <button class="button ghost" id="skill-clear" type="button" data-i18n="skill.score.clear">Clear</button>
+            </div>
+            <p class="skill-status" id="skill-score-status" role="status" aria-live="polite"></p>
+            <div class="skill-results" id="skill-results" aria-live="polite"></div>
+          </article>
+        </div>
+        <div class="skill-run">
+          <div>
+            <h3 data-i18n="skill.api.title">Or run it against an OpenAI-compatible endpoint.</h3>
+            <p data-i18n="skill.api.body">quick_eval.py sends each item's original system and user prompts with the published decoding settings and budgets, then applies the same scorers. Python 3.10+, standard library only.</p>
+          </div>
+          <pre><code>python quick_eval.py --endpoint http://127.0.0.1:8000 --model my-model \
+  --max-context 131072 --out quick-check-results.json</code></pre>
+        </div>
+        <div class="skill-files">
+          <h3 data-i18n="skill.files.title">Inside the skill</h3>
+          <ul class="skill-file-list">
+            <li><a href="skills/llm-rtf-quick-check/SKILL.md" download><code>SKILL.md</code></a><span data-i18n="skill.file.skill">Agent Skill instructions: frontmatter, two modes, scoring rules</span></li>
+            <li><a href="skills/llm-rtf-quick-check/chat-self-test.md" download><code>chat-self-test.md</code></a><span data-i18n="skill.file.chat">One self-contained message to paste into a chat model — no answers</span></li>
+            <li><a href="skills/llm-rtf-quick-check/answer-key.md" download><code>answer-key.md</code></a><span data-i18n="skill.file.key">Expected answers and scoring rules — private</span></li>
+            <li><a href="skills/llm-rtf-quick-check/items.json" download><code>items.json</code></a><span data-i18n="skill.file.items">The four items: verbatim prompts, answers, budgets, scorers</span></li>
+            <li><a href="skills/llm-rtf-quick-check/quick_eval.py" download><code>quick_eval.py</code></a><span data-i18n="skill.file.script">API runner and deterministic scorer — standard library only</span></li>
+            <li><a href="skills/llm-rtf-quick-check/README.md" download><code>README.md</code></a><span data-i18n="skill.file.readme">Overview: three ways to use the skill</span></li>
+          </ul>
+          <p class="skill-install" data-i18n="skill.install">The folder follows the Agent Skills layout: GitHub Copilot, Claude Code and other hosts can load it from .github/skills/, .claude/skills/ or .agents/skills/. In this repository it lives at .github/skills/llm-rtf-quick-check/.</p>
+          <p class="skill-links"><a class="skill-github" href="https://github.com/Dzy-HW-XD/LLM-RTF-Benchmark/tree/main/.github/skills/llm-rtf-quick-check" target="_blank" rel="noopener" data-i18n="skill.files.github">Open the skill folder on GitHub ↗</a></p>
+        </div>
+        <p class="skill-note" data-i18n="skill.note">This is a four-item quick check built from LLM-RTF v2.0.0 — not the 24,000-item benchmark, not a ranking, and not statistically meaningful. The same four items appear in the walkthrough above.</p>
+      </div>
     </section>
 
     <section class="section" id="dataset">
@@ -231,6 +294,7 @@
   </footer>
 
   <script src="i18n.js" defer></script>
+  <script src="skill-scorer.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

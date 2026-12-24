@@ -1,4 +1,4 @@
-﻿# Architecture
+# Architecture
 
 ```
                        ┌─────────────────────────────────────────────┐
@@ -127,11 +127,11 @@ results and stores the metadata and per-request `max_tokens` with each row.
 
 The static site is English by default with a complete Simplified Chinese locale:
 
-* `site/i18n.js` holds two flat dictionaries (`en`, `zh`) of 209 keys each. They
+* `site/i18n.js` holds two flat dictionaries (`en`, `zh`) of 197 keys each. They
   cover all static copy, navigation, probe cards, dataset annotations, results
-  labels, P4-by-count filters and table headers, chart tooltips, example captions
-  and enum values. Placeholders (`{n}`, `{value}`, `{model}` …) are identical
-  across languages.
+  labels, P4-by-count filters and table headers, chart tooltips, example captions,
+  the Skill section and enum values. Placeholders (`{n}`, `{value}`, `{model}` …)
+  are identical across languages.
 * `site/index.html` keeps English text as the fallback and marks each node with
   `data-i18n` / `data-i18n-html` / `data-i18n-aria`. `site/app.js` swaps text on
   load and on toggle, then re-renders the dynamic scorecards, charts, P4 table and
@@ -157,6 +157,37 @@ Tests in `tests/test_site_i18n.py` verify dictionary key parity, placeholder
 parity, that every static `data-i18n*` key exists, that the toggle and script
 tag are present, that example payloads carry the P4 unit token length, and that
 the P4-by-count UI hooks exist.
+
+## Quick Check skill and the Skill section
+
+`.github/skills/llm-rtf-quick-check/` is a self-contained Agent Skill
+(`SKILL.md` with `name` / `description` frontmatter, plus `items.json`,
+`quick_eval.py`, `chat-self-test.md`, `answer-key.md`, `README.md`). GitHub
+Copilot and other Agent Skills hosts discover project skills under
+`.github/skills/`. The folder carries four real eval items — the same four as the
+walkthrough (`RTF-P1-00024`, `RTF-P2-00009`, `RTF-P3-00030`, `RTF-P4-00011`) — with
+their verbatim prompts, expected answers and published budgets (128 / 64 / 128 /
+756). It is a four-item quick check, not the 24,000-item benchmark.
+
+* `scripts/build_quick_check.py` renders `chat-self-test.md` (one paste-able
+  message, no answers) and `answer-key.md` deterministically from `items.json`.
+* `quick_eval.py` runs the four items against an OpenAI-compatible
+  `/v1/chat/completions` endpoint with the published protocol (system + user
+  messages, temperature 0, top-p 1, seed 20261222, per-item `max_tokens`;
+  `context_length + max_tokens > max_context` is skipped, never truncated) or
+  scores a pasted chat reply. Its scorers mirror `src/llm_rtf/scoring.py`.
+* `scripts/build_public_site_data.py` copies the folder to
+  `site/skills/llm-rtf-quick-check/` and writes `site/data/skill.json` (preview
+  text length, sample IDs). The website's **Skill** section copies the
+  self-test prompt (`navigator.clipboard`, with an `execCommand` fallback),
+  lists the downloads and scores a pasted reply in the browser with
+  `site/skill-scorer.js`, a JavaScript port of the same four scorers. Nothing
+  is uploaded; the answers never enter a request.
+* `tests/test_quick_check_skill.py` checks the skill layout and frontmatter,
+  that the items match the walkthrough, that the generated prompt has no
+  answers, scorer parity with `llm_rtf.scoring`, chat parsing and the website
+  hooks; `tests/test_site_i18n.py` checks the new dictionary keys and the
+  14 px minimum type size.
 
 ## Publication
 

@@ -3,13 +3,13 @@
     "title": "LLM-RTF Benchmark — Inference under the probe (English / 简体中文)",
     "network": "Ethereum Swarm",
     "version": "2.0.0",
-    "published_utc": "2026-12-24T03:10:14Z",
-    "verified_utc": "2026-12-24T03:10:14Z",
-    "swarm_reference": "195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2",
-    "primary_url": "https://bzz.limo/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/",
+    "published_utc": "2026-12-24T04:34:44Z",
+    "verified_utc": "2026-12-24T04:34:44Z",
+    "swarm_reference": "637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf",
+    "primary_url": "https://bzz.limo/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/",
     "languages": {
-      "en": "https://bzz.limo/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/?lang=en",
-      "zh": "https://bzz.limo/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/?lang=zh"
+      "en": "https://bzz.limo/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/?lang=en",
+      "zh": "https://bzz.limo/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/?lang=zh"
     },
     "language_switch": {
       "toggle": "Header button: 中文 (when English) / EN (when Chinese); switches all static copy, metric labels, charts, filters and example captions without reloading the page.",
@@ -17,9 +17,9 @@
       "not_translated": "Dataset prompts, target strings, evidence, questions, expected answers and model outputs stay in their original English exactly as the models saw them (as stated in the Examples section)."
     },
     "gateway_urls": {
-      "bzz.limo": "https://bzz.limo/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/",
-      "api.gateway.ethswarm.org": "https://api.gateway.ethswarm.org/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/",
-      "gateway.ethswarm.org": "https://gateway.ethswarm.org/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/"
+      "bzz.limo": "https://bzz.limo/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/",
+      "api.gateway.ethswarm.org": "https://api.gateway.ethswarm.org/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/",
+      "gateway.ethswarm.org": "https://gateway.ethswarm.org/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/"
     },
     "upload_method": "POST https://api.gateway.ethswarm.org/bzz with Content-Type application/x-tar, Swarm-Collection: true, Swarm-Index-Document: index.html",
     "upload_status": 201,
@@ -28,17 +28,45 @@
       "styles.css": true,
       "app.js": true,
       "i18n.js": true,
+      "skill-scorer.js": true,
       "data/summary.json": true,
       "data/examples.json": true,
-      "data/walkthrough.json": true
+      "data/walkthrough.json": true,
+      "data/skill.json": true,
+      "skills/llm-rtf-quick-check/SKILL.md": true,
+      "skills/llm-rtf-quick-check/chat-self-test.md": true,
+      "skills/llm-rtf-quick-check/answer-key.md": true,
+      "skills/llm-rtf-quick-check/items.json": true,
+      "skills/llm-rtf-quick-check/quick_eval.py": true,
+      "skills/llm-rtf-quick-check/README.md": true
     },
     "content_verification": "Each file fetched from bzz.limo was compared byte-for-byte (SHA-256) with site/.",
     "notes": [
       "The public gateway stamped the upload with its own batch (no postage headers were supplied); retention is not guaranteed by the gateway.",
       "The site is content-addressed: updating any file produces a new reference. The reference recorded here corresponds to the files in site/ at this commit.",
       "v2.0.0 site: single eval partition (24,000 items), P4 filters by repetition count and unit token length, real v2 results for both models.",
-      "Site revision: new Walkthrough section with one real eval item per probe (prompt excerpt, expected answer, both models' actual outputs and verdicts), sourced from reports/walkthrough.json; all small decorative labels removed and the minimum type size raised to 14px."
-    ]
+      "Site revision: new Skill section — copy the four-item self-test prompt, download the Agent Skill files, and score a pasted chat reply locally in the browser (site/skill-scorer.js). The skill lives at .github/skills/llm-rtf-quick-check/ and is copied into site/skills/ by scripts/build_public_site_data.py.",
+      "The Quick Check is four real eval items, one per probe (the walkthrough items), not the 24,000-item benchmark; the section and the skill say so."
+    ],
+    "skill": {
+      "repository_path": ".github/skills/llm-rtf-quick-check",
+      "files": [
+        "skills/llm-rtf-quick-check/SKILL.md",
+        "skills/llm-rtf-quick-check/chat-self-test.md",
+        "skills/llm-rtf-quick-check/answer-key.md",
+        "skills/llm-rtf-quick-check/items.json",
+        "skills/llm-rtf-quick-check/quick_eval.py",
+        "skills/llm-rtf-quick-check/README.md"
+      ],
+      "items": [
+        "RTF-P1-00024",
+        "RTF-P2-00009",
+        "RTF-P3-00030",
+        "RTF-P4-00011"
+      ],
+      "discovery": "Agent Skills project folder: .github/skills/<name>/SKILL.md with name/description frontmatter (GitHub Copilot, Claude Code, other Agent Skills hosts).",
+      "site_copy": "site/skills/llm-rtf-quick-check/ + site/data/skill.json + site/skill-scorer.js"
+    }
   },
   "repository": {
     "url": "https://github.com/Dzy-HW-XD/LLM-RTF-Benchmark",
@@ -98,6 +126,13 @@
       "primary_url": "https://bzz.limo/bzz/5f6025fcb5a860f16dabd64c2787509f8c9c25bee760bb606f0329cd64c442db/",
       "published_utc": "2026-12-24T03:07:21Z",
       "note": "Superseded site snapshot of v2.0.0. Kept as history."
+    },
+    "v2.0.0-quick-check-skill": {
+      "version": "2.0.0",
+      "swarm_reference": "195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2",
+      "primary_url": "https://bzz.limo/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/",
+      "published_utc": "2026-12-24T03:10:14Z",
+      "note": "Superseded site snapshot of v2.0.0 (walkthrough without the Quick Check skill). Kept as history."
     }
   }
 }

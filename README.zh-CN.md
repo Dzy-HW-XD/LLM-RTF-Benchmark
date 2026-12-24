@@ -2,7 +2,7 @@
 
 **面向大语言模型推理系统行为研究的 24,000 条纯评测 Prompt 探针基准。**
 
-[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/)
+[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/)
 [![Dataset](https://img.shields.io/badge/dataset-v2.0.0-18201c)](SPECIFICATION.md)
 [![License](https://img.shields.io/badge/license-MIT-d97745)](LICENSE)
 
@@ -17,9 +17,27 @@ Qwen Chat 模板精确控制，评分全部自动完成。项目受
 `eval` 评测分区（每类探针 6,000 条）。原先按 train / validation / test 隔离模板与词表的
 机制已经移除；同一探针的所有样本共享同一组模板族与语义词表，不用于微调或训练。
 
-**在线网站（Swarm）：** https://bzz.limo/bzz/195a73056e6e27702103847fd3a230548ce23bbc5ff5932dcf3dbb0687d5e3b2/
+**在线网站（Swarm）：** https://bzz.limo/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/
 
 **中英文切换：** 点击网页右上角的 `中文 / EN` 按钮，或在网址后追加 `?lang=zh` / `?lang=en`。选择会保存在浏览器中，下次访问自动沿用；首次访问跟随浏览器语言。数据集中的 Prompt、问题、证据与标准答案保留原始英文（与模型实际输入一致），仅站点界面、指标标签、图表与说明文字提供中文翻译。
+
+## Quick Check Skill：直接复制给大模型的自测
+
+[`.github/skills/llm-rtf-quick-check/`](.github/skills/llm-rtf-quick-check/README.md) 是一份自包含的 **Agent Skill**：题目就是网站样例区块的四条真实 eval 样本（P1 `RTF-P1-00024`、P2 `RTF-P2-00009`、P3 `RTF-P3-00030`、P4 `RTF-P4-00011`），带原始 Prompt、标准答案与已发布的输出预算。三种用法：
+
+- **直接复制给聊天模型（无需工具）。** 把 [`chat-self-test.md`](.github/skills/llm-rtf-quick-check/chat-self-test.md) 整份复制到被测模型的新对话中——它是一条自包含消息，包含四道题，**不含答案**。模型会返回四个块，以 `<<<RTF-P1-00024>>>` … 开始、`<<<END>>>` 结束。把回答粘贴到网站 **Skill** 区块（[中文](https://bzz.limo/bzz/637ee69d3ed3df81846ad8c95d3b717bd143dae9e5f89fbd244c518257aa46cf/?lang=zh#skill)）即可在浏览器本地评分（不上传任何内容），或运行 `python quick_eval.py --score-chat reply.txt --out quick-check-chat-results.json`。
+- **评测 OpenAI 兼容端点（与正式协议一致）。** `python quick_eval.py --endpoint http://127.0.0.1:8000 --model my-model --max-context 131072` 会把每条样本原始的 `system_prompt` 与 `user_prompt` 作为两条 chat 消息发送，`temperature=0.0`、`top_p=1.0`、`seed=20261222`，输出预算沿用已发布的 128 / 64 / 128 / 756，再用官方确定性评分器计分。仅需 Python 3.10+ 与标准库；`context_length + max_tokens` 超出 `--max-context` 的样本记为跳过，从不截断 Prompt。
+- **交给 Agent 自动完成。** 目录遵循 [Agent Skills](https://agentskills.io/specification) 结构：`SKILL.md` 带 YAML frontmatter（`name`、`description`），数据与脚本放在旁边。GitHub Copilot、Claude Code 等宿主会从 `.github/skills/`、`.claude/skills/` 或 `.agents/skills/` 发现项目级 Skill；本仓库放在 `.github/skills/llm-rtf-quick-check/`。复制整个目录即可在别的项目复用，或使用 `gh skill install Dzy-HW-XD/LLM-RTF-Benchmark llm-rtf-quick-check`（较新的 GitHub CLI）。
+
+| 文件 | 用途 |
+|---|---|
+| [`SKILL.md`](.github/skills/llm-rtf-quick-check/SKILL.md) | Agent Skill 说明：两种模式、评分规则、局限 |
+| [`chat-self-test.md`](.github/skills/llm-rtf-quick-check/chat-self-test.md) | 一条可直接粘贴给聊天模型的消息——不含答案 |
+| [`answer-key.md`](.github/skills/llm-rtf-quick-check/answer-key.md) | 标准答案、评分规则与可选的裁判 Prompt——**私密** |
+| [`items.json`](.github/skills/llm-rtf-quick-check/items.json) | 四条样本：原始 Prompt、答案、预算、评分器 |
+| [`quick_eval.py`](.github/skills/llm-rtf-quick-check/quick_eval.py) | API 运行器与确定性评分器（仅用标准库） |
+
+网站的 **Skill** 区块提供自测 Prompt 的一键复制、所有文件的下载链接，以及粘贴回答后的本地评分；效果见 [docs/preview-skill-zh.png](docs/preview-skill-zh.png)。四条题目的分数只是一次快速自测，不是 24,000 条完整基准，不是排名，也不具统计意义。
 
 ## 数据集一览
 
@@ -113,6 +131,7 @@ Qwen2.5 69.08 %、Qwen3 74.80 %。被截断的响应仍按其现有内容计分�
 src/llm_rtf/           Python 包（配置、分词器、生成、验证、评分、评测客户端）
 scripts/               数据集生成、服务器推理、汇总与网站数据构建脚本
 templates/             模板库（单一 eval 分区的模板措辞与共享词表）
+.github/skills/        可直接交给大模型的 Quick Check Agent Skill
 site/                  静态网站（HTML/CSS/JS，无外部 CDN）
 reports/               轻量数据报告、验证报告、评测摘要与少量示例
 tests/                 不需要模型权重的 pytest 单元测试

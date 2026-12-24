@@ -1,0 +1,33 @@
+{
+  "name": "llm-rtf-quick-check",
+  "version": "1.0.0",
+  "dataset_version": "2.0.0",
+  "chat_prompt_chars": 192983,
+  "preview": "# LLM-RTF Quick Check — paste this whole message into a chat model\n\nYou are taking the LLM-RTF Quick Check: four independent tasks from the LLM-RTF Benchmark\n(dataset v2.0.0). Each task below is one real `eval` item, reproduced verbatim: first the\nitem's original system instruction, then its original user message. Answer all four tasks\nwith your own inference. Do not use tools, search, code execution or external lookups.\n\n## How to answer\n\nFor each task, write one block whose first line is that task's marker, whose last line is\n`<<<END>>>`, and whose lines in between are your answer only. The marker lines must be on\nlines by themselves. Do not wrap the answer in code fences, and do not add explanations,\nheadings or any other text outside the four blocks.\n\nThe marker lines are this Quick Check's transport format. They are required for every\ntask and sit outside the task's answer: where a task says to output only its answer\n…",
+  "items": [
+    {
+      "sample_id": "RTF-P1-00024",
+      "probe": "P1"
+    },
+    {
+      "sample_id": "RTF-P2-00009",
+      "probe": "P2"
+    },
+    {
+      "sample_id": "RTF-P3-00030",
+      "probe": "P3"
+    },
+    {
+      "sample_id": "RTF-P4-00011",
+      "probe": "P4"
+    }
+  ],
+  "files": [
+    "SKILL.md",
+    "chat-self-test.md",
+    "answer-key.md",
+    "items.json",
+    "quick_eval.py",
+    "README.md"
+  ]
+}

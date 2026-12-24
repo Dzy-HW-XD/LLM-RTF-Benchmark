@@ -24,6 +24,8 @@
   let lang = initialLang();
   let summaryData = null;
   let walkthroughData = [];
+  let skillData = null;
+  let chatPromptText = null;
   const state = { p4Count: 'all', p4Unit: 'all' };
 
   function t(key, vars) {
@@ -41,6 +43,7 @@
     $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
     $$('[data-i18n-html]').forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); });
     $$('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    $$('[data-i18n-placeholder]').forEach((el) => { el.setAttribute('placeholder', t(el.dataset.i18nPlaceholder)); });
     const toggle = $('#lang-toggle');
     if (toggle) {
       toggle.textContent = lang === 'zh' ? 'EN' : '中文';
@@ -62,6 +65,7 @@
     } catch (e) { /* ignore */ }
     applyStatic();
     if (summaryData) renderData();
+    renderSkill();
     const toggle = $('#lang-toggle');
     if (toggle) toggle.focus();
   }
@@ -375,6 +379,140 @@
     }).join('');
   }
 
+  /* ---------- Skill: copy the self-test prompt, score a pasted reply in the browser ---------- */
+  const skill = { rows: null, message: null, busy: false };
+
+  function renderSkill() {
+    const pre = $('#skill-preview');
+    if (pre && skillData && !pre.textContent) pre.textContent = skillData.preview || '';
+    const meta = $('#skill-preview-meta');
+    if (meta && skillData) meta.textContent = t('skill.previewMeta', { chars: fmt(skillData.chat_prompt_chars || 0) });
+    const status = $('#skill-copy-status');
+    if (status && skill.message && skill.message.where === 'copy') {
+      status.textContent = t(skill.message.key, skill.message.vars || {});
+    }
+    renderSkillResults();
+  }
+
+  function renderSkillResults() {
+    const host = $('#skill-results');
+    if (!host) return;
+    const status = $('#skill-score-status');
+    if (status) status.textContent = (skill.message && skill.message.where === 'score') ? t(skill.message.key, skill.message.vars || {}) : '';
+    if (!skill.rows) { host.innerHTML = ''; return; }
+    const rows = skill.rows;
+    const scored = rows.filter((r) => r.status === 'scored');
+    const correct = scored.filter((r) => r.correct).length;
+    const errors = rows.filter((r) => r.status !== 'scored').length;
+    const cards = rows.map((r) => {
+      const verdict = r.status !== 'scored' ? 'error' : (r.correct ? 'correct' : 'wrong');
+      let detail;
+      if (r.status !== 'scored') {
+        detail = t('skill.parse.' + r.parse_status);
+      } else if (r.probe === 'P4') {
+        detail = t(r.correct ? 'skill.detail.exact' : 'skill.detail.notExact') + ' · ' + t('skill.detail.count', {
+          v: Number(r.scores.repetition_count_accuracy * 100).toFixed(1),
+          f: t(r.scores.format_validity ? 'skill.detail.formatOk' : 'skill.detail.formatBad'),
+        });
+      } else {
+        detail = t(r.correct ? 'skill.detail.exact' : 'skill.detail.notExact');
+      }
+      const output = r.status === 'scored'
+        ? `<pre class="skill-answer">${esc(r.output.length > 400 ? r.output.slice(0, 400) + '…' : r.output)}</pre>` : '';
+      return `<div class="skill-result is-${verdict}">
+        <div class="skill-result-head"><b>${esc(r.probe)}</b><code>${esc(r.sample_id)}</code><span class="skill-verdict">${esc(t('skill.verdict.' + verdict))}</span></div>
+        <div class="skill-result-detail">${esc(detail)}</div>${output}
+      </div>`;
+    }).join('');
+    host.innerHTML = `<p class="skill-summary">${esc(t('skill.score.summary', { correct, scored: scored.length }))}${errors ? ' · ' + esc(t('skill.score.errors', { n: errors })) : ''}</p>
+      <div class="skill-result-grid">${cards}</div>`;
+  }
+
+  function legacyCopy(text) {
+    try {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.left = '-9999px';
+      area.style.top = '0';
+      document.body.appendChild(area);
+      area.focus();
+      area.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(area);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  async function copyChatPrompt() {
+    if (!window.navigator) { skill.message = { where: 'copy', key: 'skill.copy.failed' }; renderSkill(); return; }
+    const button = $('#skill-copy');
+    if (button) button.disabled = true;
+    try {
+      let text = chatPromptText;
+      if (!text) {
+        const res = await fetch('skills/llm-rtf-quick-check/chat-self-test.md', { cache: 'no-store' });
+        if (!res.ok) throw new Error('chat-self-test.md → ' + res.status);
+        text = await res.text();
+        chatPromptText = text;
+      }
+      let copied = false;
+      if (window.navigator && navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } catch (e) { copied = false; }
+      }
+      if (!copied) copied = legacyCopy(text);
+      if (!copied) throw new Error('clipboard unavailable');
+      skill.message = { where: 'copy', key: 'skill.copy.copied', vars: { chars: fmt(text.length) } };
+    } catch (e) {
+      console.error(e);
+      skill.message = { where: 'copy', key: 'skill.copy.failed' };
+    }
+    if (button) button.disabled = false;
+    renderSkill();
+  }
+
+  async function scoreSkillReply() {
+    const box = $('#skill-reply');
+    if (!box) return;
+    const text = box.value;
+    if (!text.trim()) { skill.message = { where: 'score', key: 'skill.score.empty' }; renderSkillResults(); return; }
+    const scorer = window.LLM_RTF_SKILL;
+    if (!scorer) { skill.message = { where: 'score', key: 'skill.score.error' }; renderSkillResults(); return; }
+    try {
+      if (!skillData || !skillData.items || !skillData.items[0] || !skillData.items[0].scorer) {
+        const data = await loadJson('skills/llm-rtf-quick-check/items.json');
+        skillData = Object.assign({}, skillData || {}, { items: data.items });
+      }
+      skill.rows = scorer.scoreChat(text, skillData.items);
+      skill.message = null;
+    } catch (e) {
+      console.error(e);
+      skill.message = { where: 'score', key: 'skill.score.error' };
+    }
+    renderSkillResults();
+  }
+
+  function initSkill() {
+    const copy = $('#skill-copy');
+    if (copy) copy.addEventListener('click', copyChatPrompt);
+    const score = $('#skill-score');
+    if (score) score.addEventListener('click', scoreSkillReply);
+    const clear = $('#skill-clear');
+    if (clear) clear.addEventListener('click', () => {
+      const box = $('#skill-reply');
+      if (box) box.value = '';
+      skill.rows = null;
+      skill.message = null;
+      renderSkillResults();
+      if (box) box.focus();
+    });
+    renderSkill();
+  }
+
   function renderData() {
     if (!summaryData) return;
     renderValidation(summaryData);
@@ -393,11 +531,18 @@
     if (toggle) {
       toggle.addEventListener('click', () => setLang(lang === 'en' ? 'zh' : 'en'));
     }
+    initSkill();
     try {
-      const [summary, walkthrough] = await Promise.all([loadJson('data/summary.json'), loadJson('data/walkthrough.json')]);
+      const [summary, walkthrough, skillInfo] = await Promise.all([
+        loadJson('data/summary.json'),
+        loadJson('data/walkthrough.json'),
+        loadJson('data/skill.json').catch(() => null),
+      ]);
       summaryData = summary;
       walkthroughData = walkthrough.examples || [];
+      if (skillInfo) skillData = Object.assign({}, skillInfo, skillData || {});
       renderData();
+      renderSkill();
     } catch (e) {
       console.error(e);
       const meta = $('#result-meta');
