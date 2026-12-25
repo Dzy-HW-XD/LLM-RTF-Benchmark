@@ -1,34 +1,99 @@
 #!/usr/bin/env python3
 """OpenAI-compatible evaluation client for the evaluation-only LLM-RTF v2.
 
-Sends the system + user messages of each selected sample to a chat completions
-endpoint (vLLM, OpenAI, etc.), records raw outputs, finish reasons, usage and
-latency, and applies the deterministic scorers in ``llm_rtf.scoring``.
+It works with a local vLLM server and with any remote OpenAI-compatible chat
+completions API.  The runner sends the system + user messages of each selected
+sample, records raw outputs, finish reasons, usage, latency and response
+provenance (response ``model`` and ``system_fingerprint``), and applies the
+deterministic scorers in ``llm_rtf.scoring``.
 
-Only the single ``eval`` partition exists.  The script never truncates a prompt;
-samples whose rendered length plus completion budget exceeds ``--max-context`` are
-skipped explicitly and counted in the run summary.
+Deployment-aware API evaluation adds:
+
+* ``--api-key`` or ``LLM_RTF_API_KEY`` / ``OPENAI_API_KEY`` (Bearer auth; the
+  key is never written to results or manifests);
+* ``--reasoning-effort`` and ``--extra-body`` for reasoning/thinking switches;
+* ``--max-output-tokens``: items whose required completion budget exceeds the
+  served output cap are skipped explicitly instead of being silently truncated;
+* retries with exponential backoff for transient HTTP/network errors;
+* a ``{run_id}.manifest.json`` sidecar recording endpoint, requested model,
+  decoding settings, selection/coverage, response models/fingerprints and any
+  optional ``--serving-metadata`` describing the deployment under test.
+
+Only the single ``eval`` partition exists.  The client never truncates a prompt;
+samples whose rendered length plus completion budget exceeds ``--max-context``
+(or the output cap) are skipped explicitly and counted in the run summary.
 """
 from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import hashlib
 import json
+import os
+import random
+import re
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
 
-from .config import EVAL_PARTITION
+from .config import DATASET_VERSION, EVAL_PARTITION
 from .generate import probe_dir
 from .scoring import score_sample
 
 PROBE_MAX_TOKENS = {"P1": 128, "P2": 64, "P3": 128}
+RETRYABLE_HTTP_STATUS = {408, 425, 429, 500, 502, 503, 504}
+CORE_PAYLOAD_KEYS = {"model", "messages", "temperature", "top_p", "max_tokens", "seed", "stream"}
+ERROR_BODY_LIMIT = 1000
 
 
-def _post(url: str, payload: dict, timeout: int) -> dict:
+def chat_completions_url(endpoint: str) -> str:
+    """Normalize an endpoint or base URL to a chat-completions URL.
+
+    Accepts ``http://host:8000``, ``http://host:8000/v1``,
+    ``https://host/api/v1`` and an already complete ``.../chat/completions`` URL.
+    """
+    e = endpoint.strip().rstrip("/")
+    if e.endswith("/chat/completions"):
+        return e
+    if re.search(r"/v\d+(?:[a-z0-9.]*)?$", e, re.IGNORECASE):
+        return e + "/chat/completions"
+    return e + "/v1/chat/completions"
+
+
+def resolve_api_key(explicit: str | None = None) -> str | None:
+    """Resolve an API key from the CLI flag or environment (never logged)."""
+    if explicit:
+        return explicit
+    return os.environ.get("LLM_RTF_API_KEY") or os.environ.get("OPENAI_API_KEY") or None
+
+
+def build_headers(api_key: str | None) -> dict[str, str]:
+    headers = {
+        "Content-Type": "application/json",
+        "User-Agent": f"llm-rtf-eval/{DATASET_VERSION}",
+    }
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    return headers
+
+
+def parse_json_object(raw: str | None, flag: str) -> dict:
+    if not raw:
+        return {}
+    try:
+        obj = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"{flag} is not valid JSON: {exc}") from exc
+    if not isinstance(obj, dict):
+        raise SystemExit(f"{flag} must be a JSON object")
+    return obj
+
+
+def _post(url: str, payload: dict, timeout: int, headers: dict[str, str] | None = None) -> dict:
     data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(url, data=data, headers=headers or {"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
@@ -42,17 +107,74 @@ def load_rows(dataset: Path, probe: str, split: str = EVAL_PARTITION) -> list[di
 
 
 def budget_for(row: dict, args: argparse.Namespace) -> int:
-    if args.max_tokens:
-        return args.max_tokens
+    """Full completion budget for one request (never trimmed to fit context)."""
+    max_tokens = int(getattr(args, "max_tokens", 0) or 0)
+    if max_tokens > 0:
+        return max_tokens
     if row["probe_type"] == "P4":
         want = max(512, int(row["metadata"].get("expected_output_tokens", 0)) + 256)
-        return min(want, args.max_context - row["context_length"])
+        return want
     return PROBE_MAX_TOKENS[row["probe_type"]]
 
 
-def run_one(row: dict, endpoint: str, model: str, args: argparse.Namespace) -> dict:
-    max_tokens = budget_for(row, args)
-    payload = {
+def classify_rows(rows: list[dict], args: argparse.Namespace) -> tuple[list[dict], dict[str, int]]:
+    """Apply the context and output-cap eligibility rules without truncation."""
+    max_context = int(getattr(args, "max_context", 131072))
+    max_output = int(getattr(args, "max_output_tokens", 0) or 0)
+    eligible: list[dict] = []
+    skipped_context = 0
+    skipped_output = 0
+    for row in rows:
+        budget = budget_for(row, args)
+        if row["context_length"] + budget > max_context:
+            skipped_context += 1
+            continue
+        if max_output and budget > max_output:
+            skipped_output += 1
+            continue
+        eligible.append(row)
+    counts = {
+        "rows_total": len(rows),
+        "eligible": len(eligible),
+        "skipped_by_context": skipped_context,
+        "skipped_by_output_cap": skipped_output,
+    }
+    return eligible, counts
+
+
+def select_rows(rows: list[dict], *, sample_n: int | None, stratify: bool,
+                seed: int = 20261222) -> list[dict]:
+    """Deterministic (optionally stratified) subset selection after eligibility.
+
+    Stratification uses ``(context_length, expected_answer)`` for P2 and
+    ``context_length`` for the other probes; groups are shuffled with ``seed``.
+    """
+    if not sample_n or sample_n >= len(rows):
+        return list(rows)
+    rng = random.Random(seed)
+    if not stratify:
+        return rng.sample(rows, sample_n)
+    groups: dict[tuple, list[dict]] = {}
+    for r in rows:
+        key = (r["context_length"], r["expected_answer"] if r["probe_type"] == "P2" else None)
+        groups.setdefault(key, []).append(r)
+    out: list[dict] = []
+    leftover: list[dict] = []
+    for key in sorted(groups, key=str):
+        g = list(groups[key])
+        rng.shuffle(g)
+        take = max(1, round(sample_n * len(g) / len(rows)))
+        out.extend(g[:take])
+        leftover.extend(g[take:])
+    if len(out) < sample_n:
+        rng.shuffle(leftover)
+        out.extend(leftover[: sample_n - len(out)])
+    rng.shuffle(out)
+    return out[:sample_n]
+
+
+def build_payload(row: dict, model: str, max_tokens: int, args: argparse.Namespace) -> dict:
+    payload: dict[str, Any] = {
         "model": model,
         "messages": [
             {"role": "system", "content": row["system_prompt"]},
@@ -64,18 +186,94 @@ def run_one(row: dict, endpoint: str, model: str, args: argparse.Namespace) -> d
         "seed": args.seed,
         "stream": False,
     }
-    t0 = time.time()
-    error = None
+    reasoning_effort = getattr(args, "reasoning_effort", None)
+    if reasoning_effort:
+        payload["reasoning_effort"] = reasoning_effort
+    extra = getattr(args, "extra_body_dict", None)
+    if extra is None:
+        extra = parse_json_object(getattr(args, "extra_body", None), "--extra-body")
+    if extra:
+        overlap = sorted(CORE_PAYLOAD_KEYS.intersection(extra))
+        if overlap:
+            raise SystemExit(f"--extra-body must not override benchmark protocol fields: {', '.join(overlap)}")
+        payload.update(extra)
+    return payload
+
+
+def _error_body(exc: Exception) -> str | None:
+    if not hasattr(exc, "read"):
+        return None
     try:
-        resp = _post(endpoint.rstrip("/") + "/v1/chat/completions", payload, args.timeout)
-        choice = resp["choices"][0]
-        output = choice["message"].get("content") or ""
-        finish = choice.get("finish_reason")
-        usage = resp.get("usage", {})
-    except Exception as e:  # preserve audit trail instead of crashing the batch
-        output, finish, usage, error = "", None, {}, f"{type(e).__name__}: {e}"
+        return exc.read().decode("utf-8", "replace")[:ERROR_BODY_LIMIT]
+    except Exception:
+        return None
+
+
+def _reasoning_from_usage(usage: dict) -> int | None:
+    details = usage.get("completion_tokens_details") if isinstance(usage, dict) else None
+    if isinstance(details, dict) and details.get("reasoning_tokens") is not None:
+        try:
+            return int(details["reasoning_tokens"])
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
+def run_one(row: dict, endpoint: str, model: str, args: argparse.Namespace) -> dict:
+    max_tokens = budget_for(row, args)
+    payload = build_payload(row, model, max_tokens, args)
+    url = chat_completions_url(endpoint)
+    api_key = getattr(args, "api_key", None)
+    headers = build_headers(api_key)
+    timeout = int(getattr(args, "timeout", 3600))
+    max_attempts = 1 + max(0, int(getattr(args, "max_retries", 2)))
+    backoff = float(getattr(args, "retry_backoff", 1.0))
+
+    t0 = time.time()
+    error: str | None = None
+    http_status: int | None = None
+    err_body: str | None = None
+    response_model: str | None = None
+    system_fingerprint: str | None = None
+    response_id: str | None = None
+    output, reasoning, finish, usage = "", "", None, {}
+    attempts = 0
+    for attempt in range(1, max_attempts + 1):
+        attempts = attempt
+        error = None
+        http_status = None
+        err_body = None
+        try:
+            resp = _post(url, payload, timeout, headers)
+            choice = resp["choices"][0]
+            msg = choice.get("message") or {}
+            output = msg.get("content") or ""
+            reasoning = msg.get("reasoning_content") or msg.get("reasoning") or ""
+            finish = choice.get("finish_reason")
+            usage = resp.get("usage") or {}
+            response_model = resp.get("model")
+            system_fingerprint = resp.get("system_fingerprint")
+            response_id = resp.get("id")
+            break
+        except urllib.error.HTTPError as exc:
+            http_status = exc.code
+            err_body = _error_body(exc)
+            error = f"HTTPError {exc.code}: {exc.reason}"
+            if err_body:
+                error = f"{error}: {err_body[:300]}"
+            output, reasoning, finish, usage = "", "", None, {}
+            if exc.code not in RETRYABLE_HTTP_STATUS or attempt == max_attempts:
+                break
+        except Exception as exc:  # network/timeout/JSON error; preserve audit trail
+            output, reasoning, finish, usage = "", "", None, {}
+            error = f"{type(exc).__name__}: {exc}"
+            if attempt == max_attempts:
+                break
+        if attempt < max_attempts:
+            time.sleep(min(30.0, backoff * (2 ** (attempt - 1))))
+
     scores = score_sample(row, output, finish) if error is None else {}
-    return {
+    result = {
         "sample_id": row["sample_id"],
         "probe_type": row["probe_type"],
         "split": row["split"],
@@ -86,38 +284,154 @@ def run_one(row: dict, endpoint: str, model: str, args: argparse.Namespace) -> d
         "usage": usage,
         "latency_seconds": round(time.time() - t0, 3),
         "error": error,
+        "http_status": http_status,
+        "error_body": err_body,
+        "attempts": attempts,
         "scores": scores,
         "model": model,
+        "response_model": response_model,
+        "system_fingerprint": system_fingerprint,
+        "response_id": response_id,
+        "run_id": getattr(args, "run_id", None),
+        "run_label": getattr(args, "run_label", None),
         "max_tokens": max_tokens,
         "metadata": row.get("metadata", {}),
+        "reasoning_chars": len(reasoning),
+        "reasoning_tokens": _reasoning_from_usage(usage),
+    }
+    if getattr(args, "save_reasoning", False):
+        result["reasoning_content"] = reasoning
+    return result
+
+
+def _utc_now() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def _scan_results(path: Path) -> dict[str, dict]:
+    latest: dict[str, dict] = {}
+    if not path.exists():
+        return latest
+    with path.open(encoding="utf-8") as f:
+        for line in f:
+            try:
+                r = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(r, dict) and "sample_id" in r:
+                latest[r["sample_id"]] = r
+    return latest
+
+
+def _manifest_payload(args: argparse.Namespace, rows: list[dict], latest: dict[str, dict],
+                      selection_counts: dict[str, int] | None) -> dict:
+    selected_ids = [r["sample_id"] for r in rows]
+    selected = set(selected_ids)
+    completed = [latest[sid] for sid in selected_ids if sid in latest and not latest[sid].get("error")]
+    failed = [latest[sid] for sid in selected_ids if sid in latest and latest[sid].get("error")]
+    missing = [sid for sid in selected_ids if sid not in latest]
+    selected_sha = hashlib.sha256("\n".join(sorted(selected_ids)).encode()).hexdigest()
+    serving_metadata = getattr(args, "serving_metadata_dict", None)
+    if serving_metadata is None:
+        serving_metadata = parse_json_object(getattr(args, "serving_metadata", None), "--serving-metadata")
+    extra = getattr(args, "extra_body_dict", None)
+    if extra is None:
+        extra = parse_json_object(getattr(args, "extra_body", None), "--extra-body")
+    selection = dict(selection_counts or {})
+    selection.update({
+        "selected": len(selected_ids),
+        "sample_n": int(getattr(args, "sample_n", 0) or 0),
+        "stratify": bool(getattr(args, "stratify", False)),
+        "sample_seed": int(getattr(args, "sample_seed", 20261222)),
+        "selected_sha256": selected_sha,
+    })
+    return {
+        "schema": "llm-rtf-run-manifest/v1",
+        "dataset_version": DATASET_VERSION,
+        "generated_utc": _utc_now(),
+        "run_id": getattr(args, "run_id", None),
+        "run_label": getattr(args, "run_label", None) or getattr(args, "model", None),
+        "probe": rows[0]["probe_type"] if rows else getattr(args, "probe", None),
+        "split": EVAL_PARTITION,
+        "endpoint": getattr(args, "endpoint", None),
+        "chat_completions_url": chat_completions_url(args.endpoint) if getattr(args, "endpoint", None) else None,
+        "requested_model": getattr(args, "model", None),
+        "response_models": sorted({r.get("response_model") for r in completed if r.get("response_model")}),
+        "system_fingerprints": sorted({r.get("system_fingerprint") for r in completed if r.get("system_fingerprint")}),
+        "auth": "bearer" if getattr(args, "api_key", None) else "none",
+        "reasoning_effort": getattr(args, "reasoning_effort", None),
+        "extra_body": extra,
+        "serving_metadata": serving_metadata,
+        "decoding": {
+            "temperature": getattr(args, "temperature", 0.0),
+            "top_p": getattr(args, "top_p", 1.0),
+            "seed": getattr(args, "seed", 20261222),
+        },
+        "max_tokens": int(getattr(args, "max_tokens", 0) or 0) or "automatic (P1 128, P2 64, P3 128, P4 expected_output_tokens + 256)",
+        "max_context": int(getattr(args, "max_context", 131072)),
+        "max_output_tokens": int(getattr(args, "max_output_tokens", 0) or 0) or None,
+        "concurrency": int(getattr(args, "concurrency", 2)),
+        "timeout": int(getattr(args, "timeout", 3600)),
+        "max_retries": int(getattr(args, "max_retries", 2)),
+        "save_reasoning": bool(getattr(args, "save_reasoning", False)),
+        "selection": selection,
+        "coverage": {
+            "selected_n": len(selected_ids),
+            "completed_n": len(completed),
+            "error_n": len(failed),
+            "missing_n": len(missing),
+            "complete": len(missing) == 0 and len(failed) == 0,
+            "completed_sha256": hashlib.sha256(
+                "\n".join(sorted(r["sample_id"] for r in completed)).encode()
+            ).hexdigest(),
+        },
     }
 
 
-def evaluate_rows(rows: list[dict], args: argparse.Namespace) -> list[dict]:
+def _write_manifest(path: Path, payload: dict) -> None:
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def evaluate_rows(rows: list[dict], args: argparse.Namespace,
+                  selection_counts: dict[str, int] | None = None) -> list[dict]:
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     results_path = out_dir / f"{args.run_id}.results.jsonl"
-    done: dict[str, dict] = {}
-    if results_path.exists() and args.resume:
-        with results_path.open(encoding="utf-8") as f:
-            for line in f:
-                try:
-                    r = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if not r.get("error"):
-                    done[r["sample_id"]] = r
+    manifest_path = out_dir / f"{args.run_id}.manifest.json"
+    if not getattr(args, "resume", True) and results_path.exists():
+        results_path.unlink()
+    latest = _scan_results(results_path) if getattr(args, "resume", True) else {}
+    done: dict[str, dict] = {
+        sid: r for sid, r in latest.items() if not r.get("error")
+    }
     pending = [r for r in rows if r["sample_id"] not in done]
+    _write_manifest(manifest_path, _manifest_payload(args, rows, latest, selection_counts))
+
+    def refresh_manifest() -> None:
+        # Merge pending-run completions into latest without re-reading a large file.
+        merged = dict(latest)
+        for sid, r in done.items():
+            merged[sid] = r
+        _write_manifest(manifest_path, _manifest_payload(args, rows, merged, selection_counts))
+
     with results_path.open("a", encoding="utf-8") as f:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=args.concurrency) as ex:
-            futures = [ex.submit(run_one, r, args.endpoint, args.model, args) for r in pending]
-            for n, fut in enumerate(concurrent.futures.as_completed(futures), 1):
-                res = fut.result()
-                f.write(json.dumps(res, ensure_ascii=False) + "\n")
-                f.flush()
-                done[res["sample_id"]] = res
-                if n % 10 == 0 or n == len(pending):
-                    print(f"[{args.model}] {n}/{len(pending)}", flush=True)
+        if pending:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=args.concurrency) as ex:
+                futures = [ex.submit(run_one, r, args.endpoint, args.model, args) for r in pending]
+                for n, fut in enumerate(concurrent.futures.as_completed(futures), 1):
+                    res = fut.result()
+                    f.write(json.dumps(res, ensure_ascii=False) + "\n")
+                    f.flush()
+                    latest[res["sample_id"]] = res
+                    if not res.get("error"):
+                        done[res["sample_id"]] = res
+                    if n % 10 == 0 or n == len(pending):
+                        print(f"[{args.model}] {n}/{len(pending)}", flush=True)
+                    if n % 50 == 0:
+                        refresh_manifest()
+    refresh_manifest()
     return [done[r["sample_id"]] for r in rows if r["sample_id"] in done]
 
 
@@ -129,57 +443,111 @@ def summarize(rows: list[dict]) -> dict[str, Any]:
             continue
         metrics: dict[str, Any] = {"n": len(rs)}
         keys = {
-            "P1": ("exact_match", "cer", "valid_output"),
-            "P2": ("exact_match", "valid_answer", "invalid_output"),
-            "P3": ("exact_match", "retrieval_accuracy", "multi_target_accuracy", "cer"),
+            "P1": ("exact_match", "cer", "valid_output", "completion"),
+            "P2": ("exact_match", "valid_answer", "invalid_output", "completion"),
+            "P3": ("exact_match", "retrieval_accuracy", "multi_target_accuracy", "cer", "completion"),
             "P4": ("exact_sequence_match", "repetition_count_accuracy", "format_validity", "completion"),
         }[probe]
         for k in keys:
-            vals = [r["scores"].get(k) for r in rs if r["scores"].get(k) is not None]
+            vals = [r["scores"].get(k) for r in rs if r.get("scores", {}).get(k) is not None]
             if vals:
                 metrics[k] = round(sum(vals) / len(vals), 4)
         out[probe] = metrics
     return out
 
 
-def main(argv: list[str] | None = None) -> None:
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--dataset", required=True)
+def build_parser(*, default_dataset: str | None = None, default_out: str = "runs") -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    if default_dataset is None:
+        p.add_argument("--dataset", required=True, help="Path to dataset_v2.0.0 directory")
+    else:
+        p.add_argument("--dataset", default=default_dataset, help="Path to dataset_v2.0.0 directory")
     p.add_argument("--probe", choices=["P1", "P2", "P3", "P4"], required=True)
     p.add_argument("--split", default=EVAL_PARTITION, choices=[EVAL_PARTITION])
-    p.add_argument("--model", required=True, help="Served model name")
-    p.add_argument("--endpoint", required=True, help="Base URL, e.g. http://127.0.0.1:8000")
+    p.add_argument("--model", required=True, help="Served/API model name sent in the request")
+    p.add_argument("--endpoint", required=True,
+                   help="OpenAI-compatible base URL or chat-completions URL "
+                        "(e.g. http://127.0.0.1:8000/v1 or https://api.example.com/v1)")
+    p.add_argument("--api-key", default=None,
+                   help="Bearer API key. Falls back to LLM_RTF_API_KEY or OPENAI_API_KEY; never written to disk")
+    p.add_argument("--reasoning-effort", default=None,
+                   help="Optional OpenAI-style reasoning_effort field, e.g. none (recorded in results/manifest)")
+    p.add_argument("--extra-body", default=None,
+                   help="Optional JSON object merged into each request body (e.g. vLLM chat_template_kwargs)")
+    p.add_argument("--serving-metadata", default=None,
+                   help="Optional JSON object describing the deployment under test (quantization, TP, engine, ...)")
     p.add_argument("--run-id", required=True)
-    p.add_argument("--out", default="runs")
+    p.add_argument("--run-label", default=None,
+                   help="Group label for multi-probe aggregation (defaults to --model)")
+    p.add_argument("--out", default=default_out)
     p.add_argument("--max-context", type=int, default=131072)
-    p.add_argument("--sample-n", type=int, default=0)
+    p.add_argument("--max-output-tokens", type=int, default=0,
+                   help="Served max output tokens; 0 = no separate cap. Items whose full budget exceeds it are skipped.")
+    p.add_argument("--sample-n", type=int, default=0, help="0 = all eligible items")
+    p.add_argument("--stratify", action="store_true", help="Deterministic stratified subset when --sample-n is set")
+    p.add_argument("--sample-seed", type=int, default=20261222)
     p.add_argument("--max-tokens", type=int, default=0, help="0 = automatic per probe (P4 expected output + 256)")
     p.add_argument("--temperature", type=float, default=0.0)
     p.add_argument("--top-p", type=float, default=1.0)
     p.add_argument("--seed", type=int, default=20261222)
     p.add_argument("--concurrency", type=int, default=2)
     p.add_argument("--timeout", type=int, default=3600)
+    p.add_argument("--max-retries", type=int, default=2,
+                   help="Retries after transient HTTP/network errors (default 2; permanent 4xx are not retried)")
+    p.add_argument("--retry-backoff", type=float, default=1.0, help="Base seconds for exponential retry backoff")
+    p.add_argument("--save-reasoning", action="store_true", help="Store reasoning_content in raw result rows")
     p.add_argument("--no-resume", dest="resume", action="store_false")
-    args = p.parse_args(argv)
+    return p
+
+
+def run_cli(args: argparse.Namespace) -> dict:
+    args.extra_body_dict = parse_json_object(getattr(args, "extra_body", None), "--extra-body")
+    args.serving_metadata_dict = parse_json_object(getattr(args, "serving_metadata", None), "--serving-metadata")
+    args.api_key = resolve_api_key(getattr(args, "api_key", None))
+    args.run_label = getattr(args, "run_label", None) or args.model
     rows = load_rows(Path(args.dataset), args.probe, args.split)
-    eligible = [r for r in rows if r["context_length"] + budget_for(r, args) <= args.max_context]
-    skipped = len(rows) - len(eligible)
-    if args.sample_n:
-        eligible = eligible[: args.sample_n]
-    print(f"{args.probe}/{args.split}: {len(eligible)} selected, {skipped} skipped by context+budget rule", flush=True)
-    results = evaluate_rows(eligible, args)
+    eligible, counts = classify_rows(rows, args)
+    selected = select_rows(eligible, sample_n=args.sample_n or None, stratify=args.stratify,
+                           seed=getattr(args, "sample_seed", 20261222))
+    print(f"{args.probe}/{args.split}: {len(selected)} selected from {counts['eligible']} eligible; "
+          f"skipped context={counts['skipped_by_context']} output_cap={counts['skipped_by_output_cap']} "
+          f"(dataset rows {counts['rows_total']})", flush=True)
+    results = evaluate_rows(selected, args, selection_counts=counts)
     summary = summarize(results)
+    latest = _scan_results(Path(args.out) / f"{args.run_id}.results.jsonl")
+    selected_ids = {r["sample_id"] for r in selected}
+    coverage = {
+        "selected_n": len(selected),
+        "completed_n": sum(1 for sid in selected_ids if sid in latest and not latest[sid].get("error")),
+        "error_n": sum(1 for sid in selected_ids if sid in latest and latest[sid].get("error")),
+        "missing_n": sum(1 for sid in selected_ids if sid not in latest),
+    }
     summary.update({
-        "skipped_by_max_context": skipped,
+        "run_id": args.run_id,
+        "run_label": args.run_label,
+        "dataset_version": DATASET_VERSION,
+        "endpoint": args.endpoint,
+        "requested_model": args.model,
+        "reasoning_effort": getattr(args, "reasoning_effort", None),
+        "skipped_by_context": counts["skipped_by_context"],
+        "skipped_by_output_cap": counts["skipped_by_output_cap"],
         "max_context": args.max_context,
+        "max_output_tokens": args.max_output_tokens or None,
         "max_tokens": args.max_tokens or "automatic (P1 128, P2 64, P3 128, P4 expected_output_tokens + 256)",
-        "eligibility_rule": "context_length + completion budget <= max_context",
+        "eligibility_rule": "context_length + completion budget <= max_context and (max_output_tokens is None or budget <= max_output_tokens)",
+        "coverage": coverage,
     })
     Path(args.out).mkdir(parents=True, exist_ok=True)
     (Path(args.out) / f"{args.run_id}.summary.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8"
     )
     print(json.dumps(summary, indent=2))
+    return summary
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = build_parser().parse_args(argv)
+    run_cli(args)
 
 
 if __name__ == "__main__":

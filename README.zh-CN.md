@@ -181,14 +181,60 @@ python -m llm_rtf.validate --dataset dataset_v2.0.0 \
   --tokenizer-path /path/to/Qwen2.5-7B-Instruct \
   --report reports/dataset_validation_report.json --fail-on-error
 
-# 评测一个 OpenAI 兼容端点（max_model_len 131072）
+# 评测本地 vLLM 模型（max_model_len 131072）
 python -m llm_rtf.evaluate --dataset dataset_v2.0.0 --probe P2 --split eval \
   --model Qwen2.5-7B-Instruct --endpoint http://127.0.0.1:18001 \
   --run-id qwen25_v2_p2 --max-context 131072 --concurrency 16 --out runs
 
-# 聚合
+# 直接评测任意 OpenAI 兼容 API（记录部署选型信息）
+export LLM_RTF_API_KEY=...   # 或 --api-key；密钥不会写入磁盘
+python -m llm_rtf.evaluate --dataset dataset_v2.0.0 --probe P1 \
+  --model qwen3.8-27b --endpoint https://api.example.com/v1 \
+  --reasoning-effort none --max-output-tokens 65536 \
+  --run-id qwen38_api_p1 --run-label qwen38-api \
+  --serving-metadata '{"quantization":"bf16","tp":4,"engine":"vllm"}' \
+  --concurrency 16 --out runs
+
+# 聚合已发布结果（针对已发布的两个模型）
 python scripts/summarize_runs.py
+
+# 按 manifest 聚合任意 API/vLLM 运行
+python scripts/summarize_api_runs.py --runs-dir runs --out summary/api_summary.json
 ```
+
+`python -m llm_rtf.evaluate` 与 `scripts/run_inference.py`（已发布结果所用的运行器）共用
+同一套支持 API 的客户端，都会在每条结果中保存单次请求的 `max_tokens`、数据集元数据、
+响应 `model` 与 `system_fingerprint`；P4 自动按条使用
+`expected_output_tokens + 256` 的输出预算。两者都要求运行评测的机器本地有数据集。
+
+### 直接对 API 评测（记录部署选型）
+
+部署选型（推理引擎/版本、TP、量化、chat template、reasoning 模式等）会改变模型行为，
+因此每次 API 运行都会在 `{run_id}.results.jsonl` 旁写入
+`{run_id}.manifest.json`：endpoint、请求模型名、响应返回的模型名、
+`system_fingerprint`、解码参数、`--reasoning-effort`、`--extra-body`、
+`--serving-metadata`、样本资格/跳过计数、选中样本哈希与覆盖情况。API key 只放在
+`Authorization: Bearer` 请求头里，不会写入结果、manifest 或汇总。
+
+- **Endpoint：** 可传基础 URL（`https://host/v1`、`https://host/api/v1` 或
+  `http://host:8000`），客户端会规范化为 `.../chat/completions`。
+- **鉴权：** `--api-key` 或环境变量 `LLM_RTF_API_KEY` / `OPENAI_API_KEY`
+  （`Authorization: Bearer`）；本地无鉴权服务可都省略。
+- **推理模型：** `--reasoning-effort none` 会发送 OpenAI 风格的该字段并记录；
+  `--extra-body '{"chat_template_kwargs":{"enable_thinking":false}}'` 可传 vLLM
+  专用开关。开启 reasoning 时隐藏思考可能耗尽答案预算，只能与相同设置的结果比较。
+- **服务端上限：** `--max-context` 是 prompt + 输出的总窗口；`--max-output-tokens`
+  是单次响应输出上限（例如 65536）。若某样本的完整协议预算（`128/64/128` 或 P4 的
+  `expected_output_tokens + 256`）超过任一上限，该样本会被**明确跳过并计数**，不会
+  悄悄截断；manifest 分别记录 `skipped_by_context` 与 `skipped_by_output_cap`。
+- **重试：** 对瞬态 HTTP 408/425/429/5xx 与网络/超时错误按指数退避重试
+  （默认 `--max-retries 2`）；永久性 4xx 只记录一次 `error` 行（含状态码与响应体），
+  不计入分数。
+- **溯源：** `--serving-metadata` 接受描述被测部署的 JSON 对象（引擎、TP、量化、
+  prefix caching 等）并写入 manifest。`scripts/summarize_api_runs.py` 按
+  `--run-label` / 模型分组，输出各探针指标、覆盖率、响应模型与 fingerprint，
+  不会覆盖已发布的 `summary/summary.json`。
+- **`scripts/run_inference.py`** 接受相同参数，并保持对已发布本地 vLLM 命令的向后兼容。
 
 ## 评分
 

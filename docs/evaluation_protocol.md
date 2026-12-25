@@ -118,3 +118,41 @@ The v1.0.0 raw results (test split only, 4,470 responses) remain archived on the
 server under the old `runs/qwen*_test.results.jsonl` names and are not part of any
 v2 metric. The v1 dataset directory `dataset_v1.0.0` is also still on the server
 for historical reference only; v2.0.0 has no train/validation data.
+
+## Direct API evaluation (remote or local OpenAI-compatible endpoints)
+
+The same runner supports remote APIs directly, which is useful because deployment
+choices (engine/version, TP, quantization, chat template, reasoning mode) can
+change measured behaviour. The dataset, messages, decoding defaults and scoring
+are identical; only transport and provenance are added.
+
+```bash
+export LLM_RTF_API_KEY=...   # or pass --api-key; never written to disk
+
+$PY -m llm_rtf.evaluate --dataset /home/dzy/LLM-RTF-Benchmark/dataset_v2.0.0 \
+  --probe P1 --model qwen3.8-27b --endpoint http://10.130.15.29:9862/v1 \
+  --reasoning-effort none --max-output-tokens 65536 \
+  --run-id qwen38_api_p1 --run-label qwen38-api \
+  --serving-metadata '{"engine":"vllm","quantization":"bf16"}' \
+  --concurrency 16 --out runs
+
+# repeat for P2, P3, P4 (P4 uses expected_output_tokens + 256 per item; items
+# above --max-output-tokens are skipped and counted, never truncated)
+
+# aggregate by manifest run_label (does not overwrite summary/summary.json)
+$PY scripts/summarize_api_runs.py --runs-dir runs --out summary/api_summary.json
+```
+
+Each run writes `{run_id}.results.jsonl`, `{run_id}.summary.json` and
+`{run_id}.manifest.json`. The manifest records endpoint, requested model,
+response `model`/`system_fingerprint`, decoding, `reasoning_effort`, `extra_body`,
+`serving_metadata`, `max_context`, `max_output_tokens`, selection/skip counts and
+coverage. Transient HTTP 408/425/429/5xx and network errors are retried with
+exponential backoff; permanent 4xx errors are recorded once as error rows. API
+keys are only sent in the `Authorization: Bearer` header.
+
+Use `--max-context` and `--max-output-tokens` matching the served deployment. For
+example, a model with a 1M input window and a 65,536 output cap still skips the 13
+P4 items whose required budget (up to 104,148) exceeds the output cap; the summary
+reports `skipped_by_output_cap = 13` and `full_probe_selected = false` rather than
+silently shortening their budgets.

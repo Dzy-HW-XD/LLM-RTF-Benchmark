@@ -105,13 +105,22 @@ Four pure scorers plus a CLI. See [SPECIFICATION.md](../SPECIFICATION.md) for
 exact definitions. No network access, no judge model.
 
 ### `evaluate.py`
-OpenAI-compatible chat-completions client. It sends `system_prompt` and
-`user_prompt` as chat messages, records raw output, finish reason, usage and
-latency, applies `scoring.score_sample`, and supports resuming by `sample_id`.
-Eligibility is `context_length + completion budget <= max_context`; prompts are
-never truncated. P4 uses a per-item budget of `expected_output_tokens + 256`.
-`scripts/run_inference.py` is the equivalent runner used for the published server
-results and stores the metadata and per-request `max_tokens` with each row.
+OpenAI-compatible chat-completions client for both local vLLM and remote APIs.
+It normalizes the endpoint, sends an optional `Authorization: Bearer` key (never
+persisted), supports `--reasoning-effort`, `--extra-body` and
+`--serving-metadata`, and retries transient HTTP/network errors with exponential
+backoff. It sends `system_prompt` and `user_prompt` as chat messages, records raw
+output, finish reason, usage, latency, response `model` and `system_fingerprint`,
+applies `scoring.score_sample`, and supports resuming by `sample_id`. Each run
+writes result rows plus a `{run_id}.manifest.json` sidecar (endpoint, deployment
+metadata, selection counts/hash, coverage). Eligibility is
+`context_length + completion budget <= max_context` and, when set, `budget <=
+max_output_tokens`; prompts and budgets are never truncated. P4 uses a per-item
+budget of `expected_output_tokens + 256`. `scripts/run_inference.py` is now a thin
+wrapper around the same client and remains the runner used for the published
+server results. `scripts/summarize_api_runs.py` aggregates arbitrary runs by
+manifest `run_label`; `scripts/summarize_runs.py` still builds the published
+summary for its two hard-coded reference models.
 
 ## Reproducibility contract
 

@@ -158,8 +158,9 @@ meaningful.
 │   └── evaluate.py          OpenAI-compatible evaluation client
 ├── scripts/
 │   ├── generate_dataset.py  parallel full-dataset generation + SHA-256 manifest
-│   ├── run_inference.py     server-side vLLM evaluation runner
-│   ├── summarize_runs.py    aggregate raw outputs into a compact public summary
+│   ├── run_inference.py     evaluation runner (local vLLM or remote OpenAI-compatible API)
+│   ├── summarize_runs.py    aggregate raw outputs into the published summary
+│   ├── summarize_api_runs.py aggregate API/vLLM runs using manifests (deployment provenance)
 │   ├── build_walkthrough.py one real eval item per probe (prompt, answer, both models' outputs)
 │   ├── build_quick_check.py render the skill's copy-paste prompt and answer key
 │   ├── build_agent_quick_start.py  write the short agent prompt (agent-quick-start.md)
@@ -195,20 +196,68 @@ python -m llm_rtf.validate --dataset dataset_v2.0.0 \
   --tokenizer-path /path/to/Qwen2.5-7B-Instruct \
   --report reports/dataset_validation_report.json --fail-on-error
 
-# 4. Evaluate a served model (vLLM OpenAI-compatible endpoint, max_model_len 131072)
+# 4a. Evaluate a local vLLM model (max_model_len 131072)
 python -m llm_rtf.evaluate --dataset dataset_v2.0.0 --probe P2 --split eval \
   --model Qwen2.5-7B-Instruct --endpoint http://127.0.0.1:18001 \
   --run-id qwen25_v2_p2 --max-context 131072 --concurrency 16 --out runs
 
-# 5. Aggregate
+# 4b. Evaluate ANY OpenAI-compatible API directly (deployment-aware)
+export LLM_RTF_API_KEY=...   # or pass --api-key; the key is never written to disk
+python -m llm_rtf.evaluate --dataset dataset_v2.0.0 --probe P1 \
+  --model qwen3.8-27b --endpoint https://api.example.com/v1 \
+  --reasoning-effort none --max-output-tokens 65536 \
+  --run-id qwen38_api_p1 --run-label qwen38-api \
+  --serving-metadata '{"quantization":"bf16","tp":4,"engine":"vllm"}' \
+  --concurrency 16 --out runs
+
+# 5a. Aggregate the published runs (hard-coded published models)
 python scripts/summarize_runs.py
+
+# 5b. Aggregate arbitrary API/vLLM runs from their manifests
+python scripts/summarize_api_runs.py --runs-dir runs --out summary/api_summary.json
 ```
 
-The server-side helper `scripts/run_inference.py` is the runner used for the
-published results. It stores the per-request `max_tokens` and dataset metadata with
-every result row; P4 uses an automatic per-item budget of
-`expected_output_tokens + 256`. Both it and the package `evaluate` command require
-the dataset on the machine running the evaluation.
+Both `python -m llm_rtf.evaluate` and `scripts/run_inference.py` (the runner used
+for the published results) share the same API-capable client and store the
+per-request `max_tokens`, dataset metadata, response `model` and
+`system_fingerprint` with every result row; P4 uses an automatic per-item budget of
+`expected_output_tokens + 256`. Both require the dataset on the machine running the
+evaluation.
+
+### Direct API evaluation (deployment-aware)
+
+Because deployment choices (engine/version, TP, quantization, chat template,
+reasoning mode) can change model behaviour, every API run records a
+`{run_id}.manifest.json` sidecar alongside `{run_id}.results.jsonl`: endpoint,
+requested model, response model(s), `system_fingerprint`, decoding settings,
+`--reasoning-effort`, `--extra-body`, `--serving-metadata`, eligibility/skip counts,
+selected-item hash and coverage. The API key is only sent in the `Authorization:
+Bearer` header and is never written to results, manifests or summaries.
+
+- **Endpoint:** pass a base URL (`https://host/v1`, `https://host/api/v1`, or
+  `http://host:8000`); the client normalizes it to `.../chat/completions`.
+- **Auth:** `--api-key` or environment `LLM_RTF_API_KEY` / `OPENAI_API_KEY`
+  (`Authorization: Bearer`). Omit both for an unauthenticated local server.
+- **Reasoning models:** `--reasoning-effort none` sends the OpenAI-style field and
+  records it; `--extra-body '{"chat_template_kwargs":{"enable_thinking":false}}'`
+  supports vLLM-specific switches. A reasoning-on run can spend the answer budget
+  on hidden thinking; compare it only with runs using the same setting.
+- **Served limits:** `--max-context` is the prompt + completion limit;
+  `--max-output-tokens` is a separate per-response output cap (for example 65536).
+  Items whose full protocol budget (`128/64/128` or P4
+  `expected_output_tokens + 256`) exceeds either limit are **skipped and counted**,
+  never silently truncated. The manifest reports `skipped_by_context` and
+  `skipped_by_output_cap` separately.
+- **Retries:** transient HTTP 408/425/429/5xx and network/timeout errors are retried
+  with exponential backoff (`--max-retries 2` by default); permanent 4xx errors are
+  recorded once as `error` rows with status and body and excluded from scores.
+- **Provenance:** `--serving-metadata` accepts a JSON object describing the
+  deployment under test (engine, TP, quantization, prefix caching, etc.) and is
+  stored in the manifest. `scripts/summarize_api_runs.py` groups runs by
+  `--run-label` / model and emits per-probe metrics, coverage, response models and
+  fingerprints without overwriting the published `summary/summary.json`.
+- **`scripts/run_inference.py`** accepts the same flags and remains backwards
+  compatible with the published local-vLLM commands.
 
 ## Published evaluation
 

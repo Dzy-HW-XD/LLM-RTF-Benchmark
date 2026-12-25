@@ -314,6 +314,43 @@ kept in the raw results. A model error is never counted as an incorrect answer.
 * Raw outputs, finish reasons, token usage and latency are stored on the data
   server; score summaries and representative examples are public.
 
+### 7.1 Direct API evaluation mode
+
+The same runner (`python -m llm_rtf.evaluate` / `scripts/run_inference.py`) can
+evaluate any OpenAI-compatible `/v1/chat/completions` API directly. This mode
+keeps the protocol above unchanged and adds deployment-aware bookkeeping:
+
+* **Endpoint and auth:** `--endpoint` accepts a base URL (with or without `/v1`)
+  or a full chat-completions URL. `--api-key` or environment `LLM_RTF_API_KEY` /
+  `OPENAI_API_KEY` is sent as `Authorization: Bearer`; the key is never written
+  to result rows, manifests or summaries.
+* **Reasoning switch:** `--reasoning-effort` (for example `none`) is sent as the
+  OpenAI-style request field and recorded in the manifest and result rows.
+  `--extra-body` merges a JSON object (for example vLLM
+  `chat_template_kwargs`) without overriding core protocol fields (`model`,
+  `messages`, `temperature`, `top_p`, `max_tokens`, `seed`, `stream`). Runs with
+  different reasoning settings are separate configurations and are not directly
+  comparable with the published non-reasoning protocol or with each other.
+* **Limits without truncation:** `--max-context` bounds prompt + completion
+  budget; `--max-output-tokens` optionally bounds a single response's output
+  (many hosted APIs cap this, e.g. 65,536). An item is sent only when its full
+  protocol budget (P1 128, P2 64, P3 128, P4 `expected_output_tokens + 256`)
+  fits both limits. Items exceeding either limit are skipped and counted
+  (`skipped_by_context`, `skipped_by_output_cap`); budgets are never reduced to
+  make an item fit. Skipping is reported per probe and makes `full_probe_selected`
+  false in the API summary.
+* **Retries/errors:** transient HTTP 408/425/429/5xx and network/timeout errors
+  are retried with exponential backoff; permanent 4xx responses are recorded once
+  as `error` rows with status and body and excluded from score aggregates.
+* **Provenance:** each run writes `{run_id}.manifest.json` beside its results:
+  endpoint, requested model, response `model` and `system_fingerprint` values,
+  decoding settings, reasoning effort, extra request body, optional
+  `--serving-metadata` JSON (engine, TP, quantization, caching, ...), selection
+  counts and hash, and coverage. `scripts/summarize_api_runs.py` groups manifests
+  by `--run-label` (default: requested model) and reports per-probe metrics,
+  coverage and deployment provenance without modifying the published
+  `summary/summary.json`.
+
 ## 8. Limitations and responsible interpretation
 
 * Results are for these two model/checkpoint/serving configurations only, on
