@@ -136,8 +136,11 @@ $PY -m llm_rtf.evaluate --dataset /home/dzy/LLM-RTF-Benchmark/dataset_v2.0.0 \
   --serving-metadata '{"engine":"vllm","quantization":"bf16"}' \
   --concurrency 16 --out runs
 
-# repeat for P2, P3, P4 (P4 uses expected_output_tokens + 256 per item; items
-# above --max-output-tokens are skipped and counted, never truncated)
+# repeat for P2, P3, P4. Default P4 policy is adaptive model_max:
+#   max_tokens = min(--max-output-tokens, max_context - context_length - 512)
+#   test P4 items only if expected_output_tokens + 256 <= max_tokens;
+#   items that do not fit are skipped_by_output_cap, never truncated.
+# --reasoning-effort none, --max-output-tokens 65536 for a 64K model.
 
 # aggregate by manifest run_label (does not overwrite summary/summary.json)
 $PY scripts/summarize_api_runs.py --runs-dir runs --out summary/api_summary.json
@@ -146,13 +149,15 @@ $PY scripts/summarize_api_runs.py --runs-dir runs --out summary/api_summary.json
 Each run writes `{run_id}.results.jsonl`, `{run_id}.summary.json` and
 `{run_id}.manifest.json`. The manifest records endpoint, requested model,
 response `model`/`system_fingerprint`, decoding, `reasoning_effort`, `extra_body`,
-`serving_metadata`, `max_context`, `max_output_tokens`, selection/skip counts and
-coverage. Transient HTTP 408/425/429/5xx and network errors are retried with
-exponential backoff; permanent 4xx errors are recorded once as error rows. API
-keys are only sent in the `Authorization: Bearer` header.
+`serving_metadata`, `p4_budget_policy`, `max_context`, `max_output_tokens`,
+selection/skip counts and coverage. Transient HTTP 408/425/429/5xx and network
+errors are retried with exponential backoff; permanent 4xx errors are recorded
+once as error rows. API keys are only sent in the `Authorization: Bearer` header.
 
-Use `--max-context` and `--max-output-tokens` matching the served deployment. For
-example, a model with a 1M input window and a 65,536 output cap still skips the 13
-P4 items whose required budget (up to 104,148) exceeds the output cap; the summary
-reports `skipped_by_output_cap = 13` and `full_probe_selected = false` rather than
-silently shortening their budgets.
+Use `--max-context` and `--max-output-tokens` matching the served deployment
+(for example 65,536 for a 64K-output model). The default adaptive P4 policy then
+skips the 13 P4 items whose golden output exceeds 65,536 tokens (8 of them at
+1,000 repetitions, including the 103,892-token worst case); the summary reports
+`skipped_by_output_cap = 13`, all metrics use only the 5,987 tested P4 items, and
+`full_probe_selected = false`. Pass `--p4-budget-policy expected_plus_margin` only
+to reproduce the earlier v2.0.0 `expected_output_tokens + 256` runs.

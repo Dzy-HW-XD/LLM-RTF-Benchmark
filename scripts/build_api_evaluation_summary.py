@@ -170,6 +170,7 @@ def agg_probe(all_rows: list[dict], probe: str, manifests: list[dict], run_dir: 
     completed_n = len(rs)
     skip_ctx = sum(int((m.get("selection") or {}).get("skipped_by_context") or 0) for m in manifests)
     skip_out = sum(int((m.get("selection") or {}).get("skipped_by_output_cap") or 0) for m in manifests)
+    first = manifests[0] if manifests else {}
     out.update({
         "expected_n": selected_n,
         "missing_n": max(0, selected_n - completed_n - len(errs)),
@@ -177,10 +178,14 @@ def agg_probe(all_rows: list[dict], probe: str, manifests: list[dict], run_dir: 
         "skipped_by_window": skip_ctx,
         "skipped_by_context": skip_ctx,
         "skipped_by_output_cap": skip_out,
-        "eligible_rule": "context_length + completion budget <= max_context (262144); no separate output cap",
-        "max_tokens": "expected_output_tokens + 256" if probe == "P4" else {"P1": 128, "P2": 64, "P3": 128}[probe],
-        "max_context": manifests[0].get("max_context") if manifests else None,
-        "max_output_tokens": manifests[0].get("max_output_tokens") if manifests else None,
+        "eligible_rule": first.get("eligibility_rule") or "context_length + completion budget <= max_context",
+        "max_tokens": (first.get("max_tokens") if probe == "P4" and first.get("max_tokens") else
+                       {"P1": 128, "P2": 64, "P3": 128, "P4": "expected_output_tokens + 256"}[probe]),
+        "p4_budget_policy": first.get("p4_budget_policy"),
+        "p4_margin_tokens": first.get("p4_margin_tokens"),
+        "p4_expected_token_scale": first.get("p4_expected_token_scale"),
+        "max_context": first.get("max_context"),
+        "max_output_tokens": first.get("max_output_tokens"),
         "run_ids": [m.get("run_id") for m in manifests],
         "response_models": sorted({r.get("response_model") for r in rs if r.get("response_model")}),
         "system_fingerprints": sorted({r.get("system_fingerprint") for r in rs if r.get("system_fingerprint")}),

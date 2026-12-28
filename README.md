@@ -242,12 +242,18 @@ Bearer` header and is never written to results, manifests or summaries.
   records it; `--extra-body '{"chat_template_kwargs":{"enable_thinking":false}}'`
   supports vLLM-specific switches. A reasoning-on run can spend the answer budget
   on hidden thinking; compare it only with runs using the same setting.
-- **Served limits:** `--max-context` is the prompt + completion limit;
-  `--max-output-tokens` is a separate per-response output cap (for example 65536).
-  Items whose full protocol budget (`128/64/128` or P4
-  `expected_output_tokens + 256`) exceeds either limit are **skipped and counted**,
-  never silently truncated. The manifest reports `skipped_by_context` and
-  `skipped_by_output_cap` separately.
+- **Adaptive P4 / served limits:** `--max-context` is the prompt + completion limit.
+  `--max-output-tokens` is the model's maximum output tokens (e.g. 65536). By
+  default (`--p4-budget-policy model_max`), P4 `max_tokens` is set to that model
+  maximum (bounded by what the context window can fit), and a P4 sample is tested
+  only if `ceil(expected_output_tokens * scale) + margin <= max_tokens`
+  (`--p4-margin-tokens 256`, `--p4-expected-token-scale 1.0`, `--p4-prompt-reserve-tokens 512`).
+  Samples that do not fit the model's maximum output are **skipped and counted**
+  as `skipped_by_output_cap`, never silently truncated; reports present metrics
+  over the samples actually tested (`n`). P1-P3 keep their fixed budgets
+  (128/64/128). The legacy `--p4-budget-policy expected_plus_margin` restores the
+  original `expected_output_tokens + 256` rule. The manifest reports
+  `skipped_by_context` and `skipped_by_output_cap` separately.
 - **Retries:** transient HTTP 408/425/429/5xx and network/timeout errors are retried
   with exponential backoff (`--max-retries 2` by default); permanent 4xx errors are
   recorded once as `error` rows with status and body and excluded from scores.
@@ -276,11 +282,12 @@ records the deployment provenance.
 - **qwen3.8-27b-1**: separate backend at `10.130.15.30:8002` (vLLM
   `vllm-0.35.0-44322302`): all 24,000 eval items.
 
-Both deployments: 0 errors, 0 skipped, and no prompt was ever truncated. Completion
-budgets: P1 128, P2 64, P3 128, P4 `expected_output_tokens + 256` per item (up to
-104,148 for 1,000 × 100 tokens). The API accepted P4 budgets up to 104,148 even
-though `/v1/models` reported a 65,536 output cap, so all 6,000 P4 items per model
-were sent. Exact numbers, per-length breakdowns, P4 results by repetition count and
+Both deployments: 0 errors, 0 skipped, and no prompt was ever truncated. This site
+snapshot used the legacy P4 budget (`expected_output_tokens + 256`, up to 104,148
+tokens for 1,000 × 100 tokens; the API accepted it although `/v1/models` reported a
+65,536 output cap). New runs default to the adaptive `model_max` P4 policy above,
+which would skip the 13/6,000 P4 items whose golden output exceeds a 65,536-token
+model maximum (8 of them at 1,000 repetitions). Exact numbers, per-length breakdowns, P4 results by repetition count and
 unit length, and the eligibility rule are in the evaluation summary and on the website.
 
 ### Headline results (eval partition, exact match %)

@@ -102,10 +102,11 @@ user 与 assistant 起始标记），验证脚本会重新分词核对每一条�
 - **qwen3.8-27b-1**：另一后端 `10.130.15.30:8002`（vLLM `vllm-0.35.0-44322302`），
   评测全部 24,000 条。
 
-两个部署均为 0 错误、0 跳过、从不截断 Prompt。输出预算：P1 128、P2 64、P3 128；P4 每条为
-`期望输出 Token + 256`（1,000 × 100 Token 时最高 104,148）。虽然 `/v1/models` 报告输出上限
-65,536，但 API 实测接受 P4 的完整预算，因此两个模型各自的 6,000 条 P4 样本全部发送。
-具体分数、分层结果与准入规则见网站与评测摘要。
+两个部署均为 0 错误、0 跳过、从不截断 Prompt。本网站快照使用的是旧版 P4 预算
+（`expected_output_tokens + 256`，1,000 × 100 Token 时最高 104,148；API 实测接受该预算，
+尽管 `/v1/models` 报告输出上限 65,536）。新运行默认使用上面的自适应 `model_max` 策略：
+若模型最大输出为 65,536，则会跳过 13/6,000 条 golden 超出上限的 P4 样本（其中 8 条在
+1,000 次档），且所有报告只统计实际测试的样本。具体分数、分层结果与准入规则见网站与评测摘要。
 
 ### 主要结果（eval 分区，精确匹配 %）
 
@@ -228,10 +229,16 @@ python scripts/summarize_api_runs.py --runs-dir runs --out summary/api_summary.j
 - **推理模型：** `--reasoning-effort none` 会发送 OpenAI 风格的该字段并记录；
   `--extra-body '{"chat_template_kwargs":{"enable_thinking":false}}'` 可传 vLLM
   专用开关。开启 reasoning 时隐藏思考可能耗尽答案预算，只能与相同设置的结果比较。
-- **服务端上限：** `--max-context` 是 prompt + 输出的总窗口；`--max-output-tokens`
-  是单次响应输出上限（例如 65536）。若某样本的完整协议预算（`128/64/128` 或 P4 的
-  `expected_output_tokens + 256`）超过任一上限，该样本会被**明确跳过并计数**，不会
-  悄悄截断；manifest 分别记录 `skipped_by_context` 与 `skipped_by_output_cap`。
+- **自适应 P4 / 服务端上限：** `--max-context` 是 prompt + 输出的总窗口；
+  `--max-output-tokens` 是模型的最大输出 Token 数（例如 65536）。默认
+  `--p4-budget-policy model_max` 下，P4 的 `max_tokens` 直接取模型最大输出（并受上下文
+  窗口可容纳量约束），且仅当
+  `ceil(expected_output_tokens * scale) + margin <= max_tokens`
+  （`--p4-margin-tokens 256`、`--p4-expected-token-scale 1.0`、`--p4-prompt-reserve-tokens 512`）
+  时才测试该样本；放不下的样本会**明确跳过并计入 `skipped_by_output_cap`**，不会静默截断。
+  最终报告的 `n` 与所有指标只基于实际测试的样本。P1–P3 保持固定预算（128/64/128）。
+  旧协议可用 `--p4-budget-policy expected_plus_margin` 复现（`expected_output_tokens + 256`）。
+  manifest 分别记录 `skipped_by_context` 与 `skipped_by_output_cap`。
 - **重试：** 对瞬态 HTTP 408/425/429/5xx 与网络/超时错误按指数退避重试
   （默认 `--max-retries 2`）；永久性 4xx 只记录一次 `error` 行（含状态码与响应体），
   不计入分数。

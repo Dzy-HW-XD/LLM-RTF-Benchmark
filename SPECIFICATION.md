@@ -331,14 +331,20 @@ keeps the protocol above unchanged and adds deployment-aware bookkeeping:
   `messages`, `temperature`, `top_p`, `max_tokens`, `seed`, `stream`). Runs with
   different reasoning settings are separate configurations and are not directly
   comparable with the published non-reasoning protocol or with each other.
-* **Limits without truncation:** `--max-context` bounds prompt + completion
-  budget; `--max-output-tokens` optionally bounds a single response's output
-  (many hosted APIs cap this, e.g. 65,536). An item is sent only when its full
-  protocol budget (P1 128, P2 64, P3 128, P4 `expected_output_tokens + 256`)
-  fits both limits. Items exceeding either limit are skipped and counted
-  (`skipped_by_context`, `skipped_by_output_cap`); budgets are never reduced to
-  make an item fit. Skipping is reported per probe and makes `full_probe_selected`
-  false in the API summary.
+* **Adaptive P4 and limits without truncation:** `--max-context` bounds the
+  prompt + generation window; `--max-output-tokens` is the model's maximum output
+  tokens (for example 65,536). Under the default `--p4-budget-policy model_max`,
+  P4 `max_tokens` is set to that model maximum (bounded by
+  `max_context - context_length - p4_prompt_reserve_tokens`), and a P4 sample is
+  tested only if
+  `ceil(expected_output_tokens * p4_expected_token_scale) + p4_margin_tokens <= max_tokens`
+  (defaults: scale 1.0, margin 256, reserve 512). P1-P3 keep their fixed budgets
+  (128/64/128). Items exceeding context or output limits are skipped and counted
+  (`skipped_by_context`, `skipped_by_output_cap`), never silently truncated;
+  reported metrics use only the samples actually tested (`n`). Legitimate output
+  is never shortened to fit. The legacy `--p4-budget-policy expected_plus_margin`
+  restores the original `expected_output_tokens + 256` rule. Skipping is reported
+  per probe and makes `full_probe_selected` false in the API summary.
 * **Retries/errors:** transient HTTP 408/425/429/5xx and network/timeout errors
   are retried with exponential backoff; permanent 4xx responses are recorded once
   as `error` rows with status and body and excluded from score aggregates.

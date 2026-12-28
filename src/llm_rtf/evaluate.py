@@ -106,21 +106,49 @@ def load_rows(dataset: Path, probe: str, split: str = EVAL_PARTITION) -> list[di
         return [json.loads(line) for line in f]
 
 
+def p4_required_tokens(row: dict, args: argparse.Namespace) -> int:
+    """Estimated tokens needed for the golden P4 output under the adaptive policy."""
+    import math
+    expected = int(row.get("metadata", {}).get("expected_output_tokens", 0) or 0)
+    scale = float(getattr(args, "p4_expected_token_scale", 1.0) or 1.0)
+    margin = max(0, int(getattr(args, "p4_margin_tokens", 256) or 0))
+    return int(math.ceil(expected * scale)) + margin
+
+
 def budget_for(row: dict, args: argparse.Namespace) -> int:
-    """Full completion budget for one request (never trimmed to fit context)."""
+    """Completion budget/ceiling for one request (never trimmed to fit context).
+
+    P4 defaults to ``model_max``: ``max_tokens`` is the model's maximum output
+    (``--max-output-tokens``), bounded by what the served context window can
+    actually fit for this prompt (``max_context - context_length - reserve``).
+    Samples whose golden output is estimated to need more than that budget are
+    skipped by :func:`classify_rows` rather than truncated.  If no explicit
+    model maximum is configured, the context remainder is used.
+    The legacy ``expected_plus_margin`` policy keeps the original
+    ``expected_output_tokens + 256`` rule for reproducing earlier runs.
+    """
     max_tokens = int(getattr(args, "max_tokens", 0) or 0)
     if max_tokens > 0:
         return max_tokens
     if row["probe_type"] == "P4":
-        want = max(512, int(row["metadata"].get("expected_output_tokens", 0)) + 256)
-        return want
+        policy = getattr(args, "p4_budget_policy", "model_max")
+        margin = max(0, int(getattr(args, "p4_margin_tokens", 256) or 0))
+        if policy == "expected_plus_margin":
+            return max(512, int(row["metadata"].get("expected_output_tokens", 0)) + margin)
+        max_context = int(getattr(args, "max_context", 131072))
+        reserve = max(0, int(getattr(args, "p4_prompt_reserve_tokens", 512) or 0))
+        context_budget = max(1, max_context - int(row["context_length"]) - reserve)
+        model_max = int(getattr(args, "max_output_tokens", 0) or 0)
+        budget = min(context_budget, model_max) if model_max > 0 else context_budget
+        return max(1, budget)
     return PROBE_MAX_TOKENS[row["probe_type"]]
 
 
 def classify_rows(rows: list[dict], args: argparse.Namespace) -> tuple[list[dict], dict[str, int]]:
-    """Apply the context and output-cap eligibility rules without truncation."""
+    """Apply context and output-budget eligibility rules without truncation."""
     max_context = int(getattr(args, "max_context", 131072))
     max_output = int(getattr(args, "max_output_tokens", 0) or 0)
+    p4_policy = getattr(args, "p4_budget_policy", "model_max")
     eligible: list[dict] = []
     skipped_context = 0
     skipped_output = 0
@@ -129,9 +157,19 @@ def classify_rows(rows: list[dict], args: argparse.Namespace) -> tuple[list[dict
         if row["context_length"] + budget > max_context:
             skipped_context += 1
             continue
-        if max_output and budget > max_output:
-            skipped_output += 1
-            continue
+        if row["probe_type"] == "P4":
+            if p4_policy == "model_max":
+                # Adaptive P4: only test samples whose golden output fits the model's max output.
+                if p4_required_tokens(row, args) > budget:
+                    skipped_output += 1
+                    continue
+            elif max_output and budget > max_output:
+                skipped_output += 1
+                continue
+        else:
+            if max_output and budget > max_output:
+                skipped_output += 1
+                continue
         eligible.append(row)
     counts = {
         "rows_total": len(rows),
@@ -308,6 +346,33 @@ def _utc_now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
+def _max_tokens_description(args: argparse.Namespace) -> Any:
+    explicit = int(getattr(args, "max_tokens", 0) or 0)
+    if explicit:
+        return explicit
+    policy = getattr(args, "p4_budget_policy", "model_max")
+    margin = max(0, int(getattr(args, "p4_margin_tokens", 256) or 0))
+    if policy == "expected_plus_margin":
+        return f"automatic (P1 128, P2 64, P3 128, P4 expected_output_tokens + {margin})"
+    reserve = max(0, int(getattr(args, "p4_prompt_reserve_tokens", 512) or 0))
+    cap = int(getattr(args, "max_output_tokens", 0) or 0)
+    base = f"model_max_output_tokens={cap}" if cap else "max_context - context_length"
+    return (f"automatic (P1 128, P2 64, P3 128, P4 budget = min({base}, "
+            f"max_context - context_length - {reserve}); adaptive golden fit)")
+
+
+def _eligibility_rule(args: argparse.Namespace) -> str:
+    policy = getattr(args, "p4_budget_policy", "model_max")
+    if policy == "model_max":
+        margin = max(0, int(getattr(args, "p4_margin_tokens", 256) or 0))
+        scale = float(getattr(args, "p4_expected_token_scale", 1.0) or 1.0)
+        return ("P1-P3: context_length + fixed budget <= max_context; "
+                "P4: tested only if ceil(expected_output_tokens * scale) + margin "
+                f"<= max_tokens (scale={scale}, margin={margin}); prompts are never truncated")
+    return ("context_length + completion budget <= max_context and "
+            "(max_output_tokens is None or budget <= max_output_tokens)")
+
+
 def _scan_results(path: Path) -> dict[str, dict]:
     latest: dict[str, dict] = {}
     if not path.exists():
@@ -367,7 +432,12 @@ def _manifest_payload(args: argparse.Namespace, rows: list[dict], latest: dict[s
             "top_p": getattr(args, "top_p", 1.0),
             "seed": getattr(args, "seed", 20261222),
         },
-        "max_tokens": int(getattr(args, "max_tokens", 0) or 0) or "automatic (P1 128, P2 64, P3 128, P4 expected_output_tokens + 256)",
+        "max_tokens": _max_tokens_description(args),
+        "p4_budget_policy": getattr(args, "p4_budget_policy", "model_max"),
+        "p4_prompt_reserve_tokens": int(getattr(args, "p4_prompt_reserve_tokens", 512) or 0),
+        "p4_margin_tokens": int(getattr(args, "p4_margin_tokens", 256) or 0),
+        "p4_expected_token_scale": float(getattr(args, "p4_expected_token_scale", 1.0) or 1.0),
+        "eligibility_rule": _eligibility_rule(args),
         "max_context": int(getattr(args, "max_context", 131072)),
         "max_output_tokens": int(getattr(args, "max_output_tokens", 0) or 0) or None,
         "concurrency": int(getattr(args, "concurrency", 2)),
@@ -482,11 +552,24 @@ def build_parser(*, default_dataset: str | None = None, default_out: str = "runs
     p.add_argument("--out", default=default_out)
     p.add_argument("--max-context", type=int, default=131072)
     p.add_argument("--max-output-tokens", type=int, default=0,
-                   help="Served max output tokens; 0 = no separate cap. Items whose full budget exceeds it are skipped.")
+                   help="Model maximum output tokens (e.g. 65536). With the default P4 model_max policy, max_tokens "
+                        "is set to min(this value, context remainder) and P4 samples needing more are skipped. "
+                        "With legacy expected_plus_margin it is the old output-cap eligibility limit. 0 = derive "
+                        "the context-limited ceiling for P4.")
+    p.add_argument("--p4-budget-policy", choices=["model_max", "expected_plus_margin"], default="model_max",
+                   help="P4 budget: model_max = model maximum output with adaptive sample selection (default); "
+                        "expected_plus_margin = legacy expected_output_tokens + margin")
+    p.add_argument("--p4-prompt-reserve-tokens", type=int, default=512,
+                   help="Safety reserve subtracted from max_context when deriving a P4 ceiling (default 512)")
+    p.add_argument("--p4-margin-tokens", type=int, default=256,
+                   help="Output margin used in the P4 golden-fit check and legacy P4 budget (default 256)")
+    p.add_argument("--p4-expected-token-scale", type=float, default=1.0,
+                   help="Scale applied to dataset expected_output_tokens for the adaptive P4 fit check (default 1.0)")
     p.add_argument("--sample-n", type=int, default=0, help="0 = all eligible items")
     p.add_argument("--stratify", action="store_true", help="Deterministic stratified subset when --sample-n is set")
     p.add_argument("--sample-seed", type=int, default=20261222)
-    p.add_argument("--max-tokens", type=int, default=0, help="0 = automatic per probe (P4 expected output + 256)")
+    p.add_argument("--max-tokens", type=int, default=0,
+                   help="0 = automatic per probe (P4 uses --p4-budget-policy)")
     p.add_argument("--temperature", type=float, default=0.0)
     p.add_argument("--top-p", type=float, default=1.0)
     p.add_argument("--seed", type=int, default=20261222)
@@ -533,8 +616,12 @@ def run_cli(args: argparse.Namespace) -> dict:
         "skipped_by_output_cap": counts["skipped_by_output_cap"],
         "max_context": args.max_context,
         "max_output_tokens": args.max_output_tokens or None,
-        "max_tokens": args.max_tokens or "automatic (P1 128, P2 64, P3 128, P4 expected_output_tokens + 256)",
-        "eligibility_rule": "context_length + completion budget <= max_context and (max_output_tokens is None or budget <= max_output_tokens)",
+        "max_tokens": _max_tokens_description(args),
+        "p4_budget_policy": getattr(args, "p4_budget_policy", "model_max"),
+        "p4_prompt_reserve_tokens": getattr(args, "p4_prompt_reserve_tokens", 512),
+        "p4_margin_tokens": getattr(args, "p4_margin_tokens", 256),
+        "p4_expected_token_scale": getattr(args, "p4_expected_token_scale", 1.0),
+        "eligibility_rule": _eligibility_rule(args),
         "coverage": coverage,
     })
     Path(args.out).mkdir(parents=True, exist_ok=True)

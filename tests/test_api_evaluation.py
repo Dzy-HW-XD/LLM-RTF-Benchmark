@@ -133,22 +133,52 @@ def test_resolve_api_key_env(monkeypatch):
 
 
 def test_budget_never_clamped_and_eligibility_skips():
-    args = argparse.Namespace(max_tokens=0, max_context=131072, max_output_tokens=0)
+    args = argparse.Namespace(max_tokens=0, max_context=131072, max_output_tokens=0,
+                              p4_budget_policy="expected_plus_margin")
     row = _p4_row(0, 100000)
     assert ev.budget_for(row, args) == 100256
     # Fits 131072 with context 90 -> eligible; when context is small it is skipped, not trimmed.
     eligible, counts = ev.classify_rows([row], args)
     assert len(eligible) == 1 and counts["skipped_by_context"] == 0
-    args_small_ctx = argparse.Namespace(max_tokens=0, max_context=50000, max_output_tokens=0)
+    args_small_ctx = argparse.Namespace(max_tokens=0, max_context=50000, max_output_tokens=0,
+                                        p4_budget_policy="expected_plus_margin")
     eligible, counts = ev.classify_rows([row], args_small_ctx)
     assert eligible == [] and counts["skipped_by_context"] == 1
-    # Output cap skips items instead of shortening their budget.
-    args_cap = argparse.Namespace(max_tokens=0, max_context=131072, max_output_tokens=65536)
+    # Legacy output cap skips items instead of shortening their budget.
+    args_cap = argparse.Namespace(max_tokens=0, max_context=131072, max_output_tokens=65536,
+                                  p4_budget_policy="expected_plus_margin")
     rows = [_p4_row(1, 70000), _p4_row(2, 1000)]
     eligible, counts = ev.classify_rows(rows, args_cap)
     assert [r["sample_id"] for r in eligible] == ["RTF-P4-00002"]
     assert counts["skipped_by_output_cap"] == 1
     assert ev.budget_for(rows[0], args_cap) == 70256
+
+
+def test_p4_model_max_budget_default():
+    args = argparse.Namespace(max_tokens=0, max_context=131072, max_output_tokens=0,
+                              p4_budget_policy="model_max", p4_prompt_reserve_tokens=512,
+                              p4_margin_tokens=256, p4_expected_token_scale=1.0)
+    row = _p4_row(0, 100000)
+    # Model-max policy: full context window minus prompt length and safety reserve.
+    assert ev.budget_for(row, args) == 131072 - 90 - 512
+    eligible, counts = ev.classify_rows([row], args)
+    assert eligible == [row] and counts["skipped_by_context"] == 0 and counts["skipped_by_output_cap"] == 0
+    # With model maximum output = 65,536: max_tokens is 65,536 and oversized golden samples are skipped.
+    args_cap = argparse.Namespace(max_tokens=0, max_context=131072, max_output_tokens=65536,
+                                  p4_budget_policy="model_max", p4_prompt_reserve_tokens=512,
+                                  p4_margin_tokens=256, p4_expected_token_scale=1.0)
+    big = _p4_row(0, 70000)
+    small = _p4_row(1, 1000)
+    assert ev.budget_for(big, args_cap) == 65536
+    eligible, counts = ev.classify_rows([big, small], args_cap)
+    assert [r["sample_id"] for r in eligible] == ["RTF-P4-00001"]
+    assert counts["skipped_by_output_cap"] == 1 and counts["skipped_by_context"] == 0
+    # The margin/scale can tighten the fit check.
+    args_tight = argparse.Namespace(max_tokens=0, max_context=131072, max_output_tokens=65536,
+                                    p4_budget_policy="model_max", p4_prompt_reserve_tokens=512,
+                                    p4_margin_tokens=256, p4_expected_token_scale=1.10)
+    eligible, counts = ev.classify_rows([_p4_row(2, 60000)], args_tight)
+    assert eligible == [] and counts["skipped_by_output_cap"] == 1
 
 
 def test_build_payload_reasoning_effort_and_extra_body():
@@ -295,9 +325,11 @@ def test_cli_output_cap_skips_p4_item(api_server, tmp_path):
     ev.main([
         "--dataset", str(dataset), "--probe", "P4", "--model", "api-model",
         "--endpoint", base, "--run-id", "p4_cap", "--out", str(runs),
+        "--p4-budget-policy", "expected_plus_margin",
         "--max-output-tokens", "65536", "--concurrency", "1", "--max-retries", "0",
     ])
     manifest = json.loads((runs / "p4_cap.manifest.json").read_text(encoding="utf-8"))
+    assert manifest["p4_budget_policy"] == "expected_plus_margin"
     assert manifest["selection"]["skipped_by_output_cap"] == 1
     assert manifest["selection"]["skipped_by_context"] == 0
     assert manifest["selection"]["selected"] == 1
@@ -308,6 +340,44 @@ def test_cli_output_cap_skips_p4_item(api_server, tmp_path):
     assert row["sample_id"] == "RTF-P4-00001"
     assert row["max_tokens"] == 1256
     assert len(server.requests) == 1
+
+
+def test_cli_p4_model_max_budget(api_server, tmp_path):
+    server, base = api_server
+
+    def responder(payload, n, path):
+        return 200, {
+            "id": f"r-{n}", "model": "served-qwen", "system_fingerprint": "fp",
+            "choices": [{"message": {"content": "word word"}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 2},
+        }
+
+    server.responder = responder
+    rows = [_p4_row(0, 70000), _p4_row(1, 1000)]
+    dataset = _write_dataset(tmp_path, "P4", rows)
+    runs = tmp_path / "runs"
+    ev.main([
+        "--dataset", str(dataset), "--probe", "P4", "--model", "api-model",
+        "--endpoint", base, "--run-id", "p4_model_max", "--out", str(runs),
+        "--max-context", "131072", "--max-output-tokens", "65536",
+        "--concurrency", "1", "--max-retries", "0",
+    ])
+    manifest = json.loads((runs / "p4_model_max.manifest.json").read_text(encoding="utf-8"))
+    assert manifest["p4_budget_policy"] == "model_max"
+    assert manifest["max_output_tokens"] == 65536
+    assert manifest["selection"]["selected"] == 1
+    assert manifest["selection"]["skipped_by_context"] == 0
+    assert manifest["selection"]["skipped_by_output_cap"] == 1
+    lines = (runs / "p4_model_max.results.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1
+    row = json.loads(lines[0])
+    assert row["sample_id"] == "RTF-P4-00001"
+    assert row["max_tokens"] == 65536
+    assert "model_max_output_tokens=65536" in manifest["max_tokens"]
+    summary = json.loads((runs / "p4_model_max.summary.json").read_text(encoding="utf-8"))
+    assert "tested only if" in summary["eligibility_rule"]
+    assert len(server.requests) == 1
+    assert server.requests[0]["payload"]["max_tokens"] == 65536
 
 
 def test_cli_resume_and_no_resume(api_server, tmp_path):
