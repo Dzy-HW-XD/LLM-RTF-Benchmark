@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+<rect width="1600" height="1080" fill="#f4f0e7"/>
+<text x="70" y="86" font-family="Georgia, Palatino, serif" font-size="52" fill="#18201c">LLM-RTF v2.0.0 — full eval, deepseek-v4.1-flash</text>
+<text x="70" y="134" font-size="25" fill="#39433c">24,000 eval items · 6,000 per probe · reasoning_effort = none · temperature 0 · published v2 budgets</text>
+<text x="70" y="172" font-size="22" fill="#5f675f">Exact-match rate on the full eval partition (all items scored, truncated replies included as they stand)</text>
+<line x1="470.0" y1="270" x2="470.0" y2="826" stroke="#d5cec0" stroke-width="1.5"/>
+<text x="470.0" y="866" font-size="21" fill="#5f675f" text-anchor="middle">0%</text>
+<line x1="662.0" y1="270" x2="662.0" y2="826" stroke="#d5cec0" stroke-width="1.5"/>
+<text x="662.0" y="866" font-size="21" fill="#5f675f" text-anchor="middle">20%</text>
+<line x1="854.0" y1="270" x2="854.0" y2="826" stroke="#d5cec0" stroke-width="1.5"/>
+<text x="854.0" y="866" font-size="21" fill="#5f675f" text-anchor="middle">40%</text>
+<line x1="1046.0" y1="270" x2="1046.0" y2="826" stroke="#d5cec0" stroke-width="1.5"/>
+<text x="1046.0" y="866" font-size="21" fill="#5f675f" text-anchor="middle">60%</text>
+<line x1="1238.0" y1="270" x2="1238.0" y2="826" stroke="#d5cec0" stroke-width="1.5"/>
+<text x="1238.0" y="866" font-size="21" fill="#5f675f" text-anchor="middle">80%</text>
+<line x1="1430.0" y1="270" x2="1430.0" y2="826" stroke="#d5cec0" stroke-width="1.5"/>
+<text x="1430.0" y="866" font-size="21" fill="#5f675f" text-anchor="middle">100%</text>
+<text x="70" y="312" font-size="30" font-weight="700" fill="#18201c">P1 · Rare Token</text>
+<text x="70" y="346" font-size="21" fill="#5f675f">精确复述稀有 Token</text>
+<text x="70" y="376" font-size="20" fill="#5f675f">n = 6,000 · completion 100.00% · mean out 7.6 tok</text>
+<rect x="470" y="278" width="960" height="70" rx="10" fill="#e5dfd0"/>
+<rect x="470" y="278" width="959.2" height="70" rx="10" fill="#1f5c43"/>
+<text x="1407.2" y="328" font-size="40" font-weight="700" fill="#f4f0e7" text-anchor="end">99.92%</text>
+<text x="70" y="452" font-size="30" font-weight="700" fill="#18201c">P2 · Binary Decision</text>
+<text x="70" y="486" font-size="21" fill="#5f675f">长上下文 Yes/No 判断</text>
+<text x="70" y="516" font-size="20" fill="#5f675f">n = 6,000 · completion 100.00% · mean out 2.0 tok</text>
+<rect x="470" y="418" width="960" height="70" rx="10" fill="#e5dfd0"/>
+<rect x="470" y="418" width="954.4" height="70" rx="10" fill="#1f5c43"/>
+<text x="1402.4" y="468" font-size="40" font-weight="700" fill="#f4f0e7" text-anchor="end">99.42%</text>
+<text x="70" y="592" font-size="30" font-weight="700" fill="#18201c">P3 · Retrieval</text>
+<text x="70" y="626" font-size="21" fill="#5f675f">长上下文条件检索</text>
+<text x="70" y="656" font-size="20" fill="#5f675f">n = 6,000 · completion 100.00% · mean out 7.2 tok</text>
+<rect x="470" y="558" width="960" height="70" rx="10" fill="#e5dfd0"/>
+<rect x="470" y="558" width="960.0" height="70" rx="10" fill="#1f5c43"/>
+<text x="1408.0" y="608" font-size="40" font-weight="700" fill="#f4f0e7" text-anchor="end">100.00%</text>
+<text x="70" y="732" font-size="30" font-weight="700" fill="#18201c">P4 · Repetition</text>
+<text x="70" y="766" font-size="21" fill="#5f675f">精确重复</text>
+<text x="70" y="796" font-size="20" fill="#5f675f">n = 6,000 · completion 86.47% · mean out 2218.3 tok</text>
+<rect x="470" y="698" width="960" height="70" rx="10" fill="#e5dfd0"/>
+<rect x="470" y="698" width="722.7" height="70" rx="10" fill="#1f5c43"/>
+<text x="1212.7" y="748" font-size="40" font-weight="700" fill="#18201c">75.28%</text>
+<line x1="70" y1="894" x2="1530" y2="894" stroke="#18201c" stroke-width="2"/>
+<text x="70" y="936" font-size="22" fill="#39433c">P4 also: repetition-count accuracy 98.82% · format validity 75.90% · truncated by budget 812 of 6,000</text>
+<text x="70" y="972" font-size="21" fill="#5f675f">Source: reports/deepseek-v4.1-flash-v2.0.0/summary.json · dataset SHA-256 verified against reports/dataset_manifest.json</text>
+<text x="70" y="1004" font-size="21" fill="#5f675f">One model, one serving configuration, four probes — not a ranking. Reasoning was turned off (reasoning_effort=none).</text>
+</svg>
