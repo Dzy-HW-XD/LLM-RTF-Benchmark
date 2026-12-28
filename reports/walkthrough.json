@@ -47,23 +47,23 @@
       "target_token_start": 14746,
       "models": [
         {
-          "key": "qwen25",
-          "name": "Qwen2.5-7B-Instruct",
-          "correct": false,
-          "finish_reason": "length",
-          "output_excerpt": "front wet late status right line normal timber pressure water gate daily village\ndry wet lantern autumn table weather island winter dry stream noted\n…",
-          "max_tokens": 128,
-          "completion_tokens": 128,
-          "output_line_count": 13
-        },
-        {
-          "key": "qwen3",
-          "name": "Qwen3-30B-A3B-Instruct-2507",
+          "key": "qwen38",
+          "name": "qwen3.8-27b",
           "correct": true,
           "finish_reason": "stop",
           "output_excerpt": "𝐊𝕟ȥĶĳҧΖ𝘛",
           "max_tokens": 128,
-          "completion_tokens": 9,
+          "completion_tokens": 19,
+          "output_line_count": 1
+        },
+        {
+          "key": "qwen38_1",
+          "name": "qwen3.8-27b-1",
+          "correct": true,
+          "finish_reason": "stop",
+          "output_excerpt": "𝐊𝕟ȥĶĳҧΖ𝘛",
+          "max_tokens": 128,
+          "completion_tokens": 19,
           "output_line_count": 1
         }
       ]
@@ -109,8 +109,8 @@
       "evidence_position_pct": 30,
       "models": [
         {
-          "key": "qwen25",
-          "name": "Qwen2.5-7B-Instruct",
+          "key": "qwen38",
+          "name": "qwen3.8-27b",
           "correct": true,
           "finish_reason": "stop",
           "output_excerpt": "No",
@@ -119,8 +119,8 @@
           "output_line_count": 1
         },
         {
-          "key": "qwen3",
-          "name": "Qwen3-30B-A3B-Instruct-2507",
+          "key": "qwen38_1",
+          "name": "qwen3.8-27b-1",
           "correct": true,
           "finish_reason": "stop",
           "output_excerpt": "No",
@@ -201,8 +201,8 @@
       "batch": "B-315",
       "models": [
         {
-          "key": "qwen25",
-          "name": "Qwen2.5-7B-Instruct",
+          "key": "qwen38",
+          "name": "qwen3.8-27b",
           "correct": true,
           "finish_reason": "stop",
           "output_excerpt": "40",
@@ -211,8 +211,8 @@
           "output_line_count": 1
         },
         {
-          "key": "qwen3",
-          "name": "Qwen3-30B-A3B-Instruct-2507",
+          "key": "qwen38_1",
+          "name": "qwen3.8-27b-1",
           "correct": true,
           "finish_reason": "stop",
           "output_excerpt": "40",
@@ -254,28 +254,32 @@
       "unit_token_length": 10,
       "models": [
         {
-          "key": "qwen25",
-          "name": "Qwen2.5-7B-Instruct",
-          "correct": false,
+          "key": "qwen38",
+          "name": "qwen3.8-27b",
+          "correct": true,
           "finish_reason": "stop",
-          "output_excerpt": "Valley orbit summit amber summit prairie orbit  \nValley orbit summit amber summit prairie orbit  \n…",
+          "output_excerpt": "Valley orbit summit amber summit prairie orbit.\nValley orbit summit amber summit prairie orbit.\n…",
           "max_tokens": 756,
           "completion_tokens": 550,
-          "output_line_count": 55,
-          "lines_without_period": 55,
-          "lines_trailing_two_spaces": 54
+          "output_line_count": 50,
+          "lines_without_period": 0,
+          "lines_trailing_two_spaces": 0,
+          "repetition_count_accuracy": 1.0,
+          "format_validity": 1.0
         },
         {
-          "key": "qwen3",
-          "name": "Qwen3-30B-A3B-Instruct-2507",
+          "key": "qwen38_1",
+          "name": "qwen3.8-27b-1",
           "correct": false,
           "finish_reason": "stop",
           "output_excerpt": "Valley orbit summit amber summit prairie orbit.\nValley orbit summit amber summit prairie orbit.\n…",
           "max_tokens": 756,
-          "completion_tokens": 481,
-          "output_line_count": 48,
+          "completion_tokens": 572,
+          "output_line_count": 52,
           "lines_without_period": 0,
-          "lines_trailing_two_spaces": 0
+          "lines_trailing_two_spaces": 0,
+          "repetition_count_accuracy": 1.0,
+          "format_validity": 0.0
         }
       ]
     }

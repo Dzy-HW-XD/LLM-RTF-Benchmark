@@ -161,8 +161,9 @@
       host.innerHTML = '<p class="example-empty">' + esc(t('result.noResults')) + '</p>';
       return;
     }
+    const deploymentPill = (summary.evaluation || {}).deployment_label || t('result.apiPill');
     meta.innerHTML = models.map((m) => `<span class="pill">${esc(m.model)}</span>`).join('') +
-      `<span class="pill">${esc(t('result.evalPartitionPill'))}</span><span class="pill">vLLM 0.29.0</span>`;
+      `<span class="pill">${esc(t('result.evalPartitionPill'))}</span><span class="pill">${esc(deploymentPill)}</span>`;
     host.innerHTML = ['P1', 'P2', 'P3', 'P4'].map((probe) => {
       const rows = models.map((m) => {
         const p = (m.probes || {})[probe];

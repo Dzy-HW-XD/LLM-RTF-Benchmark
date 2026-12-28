@@ -262,8 +262,8 @@ python quick_eval.py --reasoning-effort none --out quick-check-results.json</cod
         </div>
         <p class="chart-note" data-i18n="results.p4.note">Completion means the response was not cut off by the output limit (finish_reason ≠ length); it does not mean correct. P4 items vary from 50 to 1,000 repetitions and 10 to 100-token units, so the n column changes with the filter. Each P4 item allows expected_output_tokens + 256 output tokens.</p>
       </div>
-      <p class="scope-note" data-i18n="results.protocol.short">OpenAI-compatible /v1/chat/completions via vLLM 0.29.0 · greedy decoding · temperature 0.0 · top-p 1.0 · seed 20261222 · both models served with a 131,072-token window · prompts never truncated · max output tokens: P1 128, P2 64, P3 128, P4 expected + 256.</p>
-      <p class="scope-note" data-i18n="results.scope.short">These results describe two Qwen inference systems on this probe suite. They are not a ranking of model families.</p>
+      <p class="scope-note" data-i18n="results.protocol.short">OpenAI-compatible API via LiteLLM gateway (upstream vLLM) · reasoning_effort=none · greedy decoding · temperature 0.0 · top-p 1.0 · seed 20261222 · max context 262,144 · prompts never truncated · max output tokens: P1 128, P2 64, P3 128, P4 expected + 256 (API accepted up to 104,148).</p>
+      <p class="scope-note" data-i18n="results.scope.short">These results describe two API deployments on this probe suite: qwen3.8-27b (upstream Qwen4-35B-A3B-FP8, vLLM TP4-EP) and qwen3.8-27b-1 (separate backend, different vLLM fingerprint). qwen3.8-27b's P4 answers include a large share of refusal-style responses, so its P4 scores mix instruction compliance with repetition fidelity. Not a ranking of model families.</p>
     </section>
 
     <section class="section" id="reproduce">
@@ -288,9 +288,10 @@ python quick_eval.py --reasoning-effort none --out quick-check-results.json</cod
         <div class="code-card">
           <div class="code-head"><span>03</span><span data-i18n="reproduce.step3">Evaluate</span></div>
           <pre><code>python -m llm_rtf.evaluate \
-  --dataset dataset_v2.0.0 --probe P2 --split eval \
-  --model Qwen2.5-7B-Instruct \
-  --endpoint http://127.0.0.1:18001</code></pre>
+  --dataset dataset_v2.0.0 --probe P1 --split eval \
+  --model qwen3.8-27b \
+  --endpoint http://10.130.15.29:9862/v1 \
+  --reasoning-effort none --max-context 262144</code></pre>
         </div>
       </div>
       <p class="repro-note" data-i18n="reproduce.foot">Tokenizer fingerprints are pinned in the metadata. Data records carry per-file SHA-256 hashes. Evaluation records keep the raw response, finish reason, usage and latency.</p>

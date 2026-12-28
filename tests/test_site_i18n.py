@@ -81,7 +81,7 @@ def test_walkthrough_has_one_real_item_per_probe():
         assert e["sample_id"].startswith("RTF-" + e["probe"] + "-")
         assert e["prompt_lines"] and e["answer_preview"]
         assert isinstance(e["answer_lines"], int) and e["answer_lines"] >= 1
-        assert [m["key"] for m in e["models"]] == ["qwen25", "qwen3"]
+        assert [m["key"] for m in e["models"]] == ["qwen38", "qwen38_1"]
         for m in e["models"]:
             assert m["name"] and isinstance(m["correct"], bool)
             assert isinstance(m["output_excerpt"], str) and m["output_excerpt"]

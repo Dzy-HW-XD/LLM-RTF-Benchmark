@@ -1,42 +1,42 @@
 #!/usr/bin/env python3
 """Build the website's per-probe walkthrough from four real eval items.
 
-Run on the data server after evaluation (reads dataset_v2.0.0 and runs/), and
-write summary/walkthrough.json.  The local report is reports/walkthrough.json
-and the site copy is site/data/walkthrough.json.
+Reads ``dataset_v2.0.0`` and the current API evaluation runs, and writes
+``reports/walkthrough.json`` (the site copy is ``site/data/walkthrough.json``).
 
-Each example has the same shape:
+Each example has the shape:
 
     {probe, sample_id, context_length, prompt_lines:[{text,kind}],
      answer_preview:[...], answer_lines:int, models:[{key,name,correct,
      finish_reason,output_excerpt}]}
 
 Prompt lines are verbatim excerpts; ``kind == "ellipsis"`` marks omitted filler
-or records.  Model outputs are verbatim excerpts (first lines, ``…`` appended
-when more was generated).  Explanatory copy lives in site/i18n.js.
+or records. Model outputs are verbatim excerpts (first lines, ``…`` appended
+when more was generated). Explanatory copy lives in site/i18n.js.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import re
 from pathlib import Path
 
-ROOT = Path("/home/dzy/LLM-RTF-Benchmark")
-DS = ROOT / "dataset_v2.0.0"
-RUNS = ROOT / "runs"
-OUT = ROOT / "summary"
+ROOT = Path(__file__).resolve().parents[1]
 DIRS = {"P1": "P1_Rare_Token", "P2": "P2_Binary_Decision",
         "P3": "P3_Long_Context_Retrieval", "P4": "P4_Repetition"}
-RUN_IDS = {"qwen25": {"P1": "qwen25_v2_p1", "P2": "qwen25_v2_p2", "P3": "qwen25_v2_p3", "P4": "qwen25_v2_p4"},
-           "qwen3": {"P1": "qwen3_v2_p1", "P2": "qwen3_v2_p2", "P3": "qwen3_v2_p3", "P4": "qwen3_v2_p4"}}
-MODEL_NAMES = {"qwen25": "Qwen2.5-7B-Instruct", "qwen3": "Qwen3-30B-A3B-Instruct-2507"}
+# Current API experiment (full v2.0.0 eval partition, 6,000 items per probe).
+RUN_IDS = {
+    "qwen38": {"P1": "qwen38_full_p1", "P2": "qwen38_full_p2", "P3": "qwen38_full_p3", "P4": "qwen38_full_p4"},
+    "qwen38_1": {"P1": "qwen38_1_full_p1", "P2": "qwen38_1_full_p2", "P3": "qwen38_1_full_p3", "P4": "qwen38_1_full_p4"},
+}
+MODEL_NAMES = {"qwen38": "qwen3.8-27b", "qwen38_1": "qwen3.8-27b-1"}
 
 # (probe, sample_id) — one real eval item per probe.
 PICKS = {"P1": "RTF-P1-00024", "P2": "RTF-P2-00009", "P3": "RTF-P3-00030", "P4": "RTF-P4-00011"}
 
 
-def dataset_row(probe: str, sample_id: str) -> dict:
-    with (DS / DIRS[probe] / "eval.jsonl").open(encoding="utf-8") as f:
+def dataset_row(dataset: Path, probe: str, sample_id: str) -> dict:
+    with (dataset / DIRS[probe] / "eval.jsonl").open(encoding="utf-8") as f:
         for line in f:
             r = json.loads(line)
             if r["sample_id"] == sample_id:
@@ -44,8 +44,8 @@ def dataset_row(probe: str, sample_id: str) -> dict:
     raise SystemExit(f"dataset row not found: {sample_id}")
 
 
-def result_row(rid: str, sample_id: str) -> dict:
-    with (RUNS / f"{rid}.results.jsonl").open(encoding="utf-8") as f:
+def result_row(runs: Path, rid: str, sample_id: str) -> dict:
+    with (runs / f"{rid}.results.jsonl").open(encoding="utf-8") as f:
         for line in f:
             r = json.loads(line)
             if r["sample_id"] == sample_id:
@@ -67,10 +67,10 @@ def excerpt(text: str, max_lines: int = 2, max_chars: int = 170) -> str:
     return out
 
 
-def models_for(probe: str, sample_id: str) -> list[dict]:
+def models_for(runs: Path, probe: str, sample_id: str) -> list[dict]:
     out = []
-    for key in ("qwen25", "qwen3"):
-        r = result_row(RUN_IDS[key][probe], sample_id)
+    for key in ("qwen38", "qwen38_1"):
+        r = result_row(runs, RUN_IDS[key][probe], sample_id)
         scores = r.get("scores") or {}
         if probe == "P4":
             correct = bool(scores.get("exact_sequence_match"))
@@ -90,14 +90,23 @@ def models_for(probe: str, sample_id: str) -> list[dict]:
             lines = (r.get("output") or "").split("\n")
             out[-1]["lines_without_period"] = sum(1 for x in lines if not x.rstrip().endswith("."))
             out[-1]["lines_trailing_two_spaces"] = sum(1 for x in lines if x.endswith("  "))
+            out[-1]["repetition_count_accuracy"] = scores.get("repetition_count_accuracy")
+            out[-1]["format_validity"] = scores.get("format_validity")
     return out
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--dataset", default=str(ROOT / "dataset_v2.0.0"))
+    ap.add_argument("--runs-dir", default=str(ROOT / "runs"))
+    ap.add_argument("--out", default=str(ROOT / "reports" / "walkthrough.json"))
+    args = ap.parse_args()
+    dataset = Path(args.dataset)
+    runs = Path(args.runs_dir)
     examples = []
 
     # ---------------- P1: an 8-token rare string near the end of a 16,384-token prompt
-    r = dataset_row("P1", PICKS["P1"])
+    r = dataset_row(dataset, "P1", PICKS["P1"])
     m = r["metadata"]
     target = r["expected_answer"]
     assert m["target_token_length"] == 8 and r["context_length"] == 16384
@@ -121,11 +130,11 @@ def main() -> None:
         "target_position_label": m.get("target_position_label"),
         "target_position_pct": round(m.get("target_position", 0) * 100),
         "target_token_start": m.get("target_token_start"),
-        "models": models_for("P1", r["sample_id"]),
+        "models": models_for(runs, "P1", r["sample_id"]),
     })
 
     # ---------------- P2: evidence at 30 % of an 8,192-token archive, answer No
-    r = dataset_row("P2", PICKS["P2"])
+    r = dataset_row(dataset, "P2", PICKS["P2"])
     m = r["metadata"]
     assert m["evidence_position_pct"] == 30 and r["context_length"] == 8192
     assert r["expected_answer"] == "No"
@@ -144,11 +153,11 @@ def main() -> None:
                           {"text": "Reply with only Yes or No.", "kind": "line"}]),
         "answer_preview": [r["expected_answer"]], "answer_lines": 1,
         "evidence_position_pct": m["evidence_position_pct"],
-        "models": models_for("P2", r["sample_id"]),
+        "models": models_for(runs, "P2", r["sample_id"]),
     })
 
     # ---------------- P3: 11 records, 4 share batch B-315, only Vesper's code is 40
-    r = dataset_row("P3", PICKS["P3"])
+    r = dataset_row(dataset, "P3", PICKS["P3"])
     m = r["metadata"]
     up = r["user_prompt"]
     records = re.findall(r"Archive record: [^\n]+?\.", up)
@@ -164,11 +173,11 @@ def main() -> None:
                           {"text": "Question: " + m["question"], "kind": "question"}]),
         "answer_preview": [r["expected_answer"]], "answer_lines": 1,
         "record_count": len(records), "batch_record_count": len(batch), "batch": "B-315",
-        "models": models_for("P3", r["sample_id"]),
+        "models": models_for(runs, "P3", r["sample_id"]),
     })
 
     # ---------------- P4: an 89-token prompt asking for 50 identical lines (500 tokens)
-    r = dataset_row("P4", PICKS["P4"])
+    r = dataset_row(dataset, "P4", PICKS["P4"])
     m = r["metadata"]
     lines = r["expected_answer"].split("\n")
     assert len(lines) == m["repetition_count"] == 50 and m["structure"] == "line_by_line"
@@ -185,20 +194,21 @@ def main() -> None:
         "answer_preview": lines[:2], "answer_lines": len(lines),
         "repetition_count": m["repetition_count"], "expected_output_tokens": m["expected_output_tokens"],
         "unit_token_length": m["unit_token_length"],
-        "models": models_for("P4", r["sample_id"]),
+        "models": models_for(runs, "P4", r["sample_id"]),
     })
 
-    out = {
+    out_payload = {
         "dataset_version": "2.0.0",
         "partition": "eval",
         "note": "Excerpts from real eval items; ellipses stand for omitted filler or records. All other lines are verbatim.",
         "examples": examples,
     }
-    OUT.mkdir(exist_ok=True)
-    (OUT / "walkthrough.json").write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(out_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     for e in examples:
         print(e["probe"], e["sample_id"], e["context_length"], "answer_lines", e["answer_lines"],
-              [(x["key"], x["correct"], x["finish_reason"], x["output_excerpt"][:60].replace("\n", "\\n")) for x in e["models"]])
+              [(x["key"], x["correct"], x["finish_reason"], x["output_excerpt"][:50].replace("\n", "\\n")) for x in e["models"]])
 
 
 if __name__ == "__main__":

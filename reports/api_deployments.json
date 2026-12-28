@@ -1,0 +1,48 @@
+{
+  "schema": "llm-rtf-api-deployments/v1",
+  "generated_utc": "2026-12-28T00:00:00Z",
+  "note": "Deployment provenance for the current API experiment (full 24,000-item eval partition per model). No API keys are recorded here.",
+  "gateway": {
+    "provider": "LiteLLM 1.114.2",
+    "endpoint": "http://10.130.15.29:9862/v1",
+    "api": "OpenAI-compatible /v1/chat/completions"
+  },
+  "models": {
+    "qwen3.8-27b": {
+      "requested_model": "qwen3.8-27b",
+      "response_models": ["qwen3.8-27b"],
+      "system_fingerprints": ["vllm-0.1.dev1+gd74d199d2-tp4-ep-79a7a709"],
+      "upstream_base_url": "http://10.49.1.20:9863/v1",
+      "upstream_host": "20 machine (10.49.1.20)",
+      "upstream_model_path": "/home/common/llm_modelfile/Qwen/Qwen4-35B-A3B-FP8",
+      "upstream_model": "Qwen4-35B-A3B-FP8",
+      "served_model_name": "qwen3.8-27b",
+      "reasoning_effort": "none",
+      "max_context": 262144,
+      "output_budget_policy": "full protocol budget; API accepted max_tokens up to 104,148 (P4) despite /v1/models reporting max_output_tokens=65536",
+      "serving": {
+        "engine": "vLLM",
+        "tensor_parallel_size": 4,
+        "enable_expert_parallel": true,
+        "max_model_len": 262144,
+        "max_num_seqs": 16,
+        "kv_cache_dtype": "fp8",
+        "speculative_decoding": "MTP, 1 speculative token",
+        "reasoning_parser": "qwen4",
+        "tool_call_parser": "qwen4"
+      },
+      "notes": "API alias qwen3.8-27b is served by Qwen4-35B-A3B-FP8 on the 20 machine. A large share of P4 outputs on this deployment are refusal-style responses to the archive/reference prompt framing."
+    },
+    "qwen3.8-27b-1": {
+      "requested_model": "qwen3.8-27b-1",
+      "response_models": ["qwen3.8-27b-1"],
+      "system_fingerprints": ["vllm-0.35.0-44322302"],
+      "upstream_base_url": "http://10.130.15.30:8002/v1",
+      "upstream_host": "10.130.15.30:8002",
+      "reasoning_effort": "none",
+      "max_context": 262144,
+      "output_budget_policy": "full protocol budget; API accepted max_tokens up to 104,148 (P4) despite /v1/models reporting max_output_tokens=65536",
+      "notes": "Separate API backend from qwen3.8-27b: different upstream host and a different vLLM system fingerprint. Almost no P4 refusals; exact-sequence failures are dominated by over-repetition and long-output truncation."
+    }
+  }
+}

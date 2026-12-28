@@ -2,7 +2,7 @@
 
 **A 24,000-sample, evaluation-only prompt-probe suite for studying the behaviour of LLM inference systems.**
 
-[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/)
+[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/ce28c080e9cde129e1250c41d87d5361fca3076283fe43c080857b280a4c472f/)
 [![Dataset](https://img.shields.io/badge/dataset-v2.0.0-18201c)](SPECIFICATION.md)
 [![License](https://img.shields.io/badge/license-MIT-d97745)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-345c8a)](pyproject.toml)
@@ -50,8 +50,8 @@ code, small reports, the website and a few examples.
 
 ## Website and links
 
-- **Live website (Swarm, content-addressed):** https://bzz.limo/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/
-  (reference `a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8`).
+- **Live website (Swarm, content-addressed):** https://bzz.limo/bzz/ce28c080e9cde129e1250c41d87d5361fca3076283fe43c080857b280a4c472f/
+  (reference `ce28c080e9cde129e1250c41d87d5361fca3076283fe43c080857b280a4c472f`).
   The same files are in [site/index.html](site/index.html); publication details and
   mirror gateways are in [reports/publication.json](reports/publication.json).
 - **Bilingual:** use the header toggle (中文 / EN) or append `?lang=zh` / `?lang=en`
@@ -112,7 +112,7 @@ Other ways to use it:
   self-contained message, four items, **no answers** — into a fresh conversation with the
   model under test. It replies with four blocks opened by `<<<RTF-P1-00024>>>` … and
   closed by `<<<END>>>`. Paste that reply into the **Skill** section of the
-  [website](https://bzz.limo/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/#skill)
+  [website](https://bzz.limo/bzz/ce28c080e9cde129e1250c41d87d5361fca3076283fe43c080857b280a4c472f/#skill)
   to score it in the browser (nothing is uploaded), or run
   `python quick_eval.py --score-chat reply.txt --out quick-check-chat-results.json`.
 - **Run against an OpenAI-compatible endpoint (protocol-faithful).**
@@ -161,7 +161,7 @@ meaningful.
 │   ├── run_inference.py     evaluation runner (local vLLM or remote OpenAI-compatible API)
 │   ├── summarize_runs.py    aggregate raw outputs into the published summary
 │   ├── summarize_api_runs.py aggregate API/vLLM runs using manifests (deployment provenance)
-│   ├── build_walkthrough.py one real eval item per probe (prompt, answer, both models' outputs)
+│   ├── build_walkthrough.py one real eval item per probe (prompt, answer, two API deployments' outputs)
 │   ├── build_quick_check.py render the skill's copy-paste prompt and answer key
 │   ├── build_agent_quick_start.py  write the short agent prompt (agent-quick-start.md)
 │   └── build_public_site_data.py  build website data payloads from reports
@@ -198,8 +198,8 @@ python -m llm_rtf.validate --dataset dataset_v2.0.0 \
 
 # 4a. Evaluate a local vLLM model (max_model_len 131072)
 python -m llm_rtf.evaluate --dataset dataset_v2.0.0 --probe P2 --split eval \
-  --model Qwen2.5-7B-Instruct --endpoint http://127.0.0.1:18001 \
-  --run-id qwen25_v2_p2 --max-context 131072 --concurrency 16 --out runs
+  --model my-model --endpoint http://127.0.0.1:18001 \
+  --run-id local_p2 --max-context 131072 --concurrency 16 --out runs
 
 # 4b. Evaluate ANY OpenAI-compatible API directly (deployment-aware)
 export LLM_RTF_API_KEY=...   # or pass --api-key; the key is never written to disk
@@ -259,45 +259,53 @@ Bearer` header and is never written to results, manifests or summaries.
 - **`scripts/run_inference.py`** accepts the same flags and remains backwards
   compatible with the published local-vLLM commands.
 
-## Published evaluation
+## Current API evaluation
 
-Results are **measured, not illustrative**: both models were served locally with
-vLLM 0.29.0, prompted with the single eval partition, temperature 0.0, top-p 1.0,
-seed 20261222. Raw responses, finish reasons, usage and latency were recorded on the
-server; the website and [reports/evaluation_summary.json](reports/evaluation_summary.json)
-show aggregate metrics.
+Results are **measured, not illustrative**: two API deployments were evaluated
+directly through an OpenAI-compatible API (LiteLLM gateway → upstream vLLM) with
+`reasoning_effort=none`, the single eval partition (24,000 items per model),
+temperature 0.0, top-p 1.0 and seed 20261222. Raw responses, finish reasons, usage,
+latency, response model, `system_fingerprint` and deployment metadata were recorded;
+the website and [reports/evaluation_summary.json](reports/evaluation_summary.json)
+show aggregate metrics and [reports/api_deployments.json](reports/api_deployments.json)
+records the deployment provenance.
 
-- **Qwen2.5-7B-Instruct** (BF16, served with a 131,072-token window using YaRN ×4
-  RoPE scaling, TP=1): all 24,000 eval items.
-- **Qwen3-30B-A3B-Instruct-2507** (BF16, served with a 131,072-token window,
-  native context, TP=2): all 24,000 eval items.
+- **qwen3.8-27b**: API alias served upstream by **Qwen4-35B-A3B-FP8** on the 20
+  machine (vLLM, TP=4, expert parallel, max_model_len 262,144,
+  `system_fingerprint=vllm-0.1.dev1+gd74d199d2-tp4-ep-79a7a709`): all 24,000 eval items.
+- **qwen3.8-27b-1**: separate backend at `10.130.15.30:8002` (vLLM
+  `vllm-0.35.0-44322302`): all 24,000 eval items.
 
-Both models: 0 skipped, and no prompt was ever truncated. Completion budgets: P1 128,
-P2 64, P3 128, P4 `expected_output_tokens + 256` per item (up to 104,148 for
-1,000 × 100 tokens). Exact numbers, per-length breakdowns, P4 results by repetition
-count and unit length, and the eligibility rule are in the evaluation summary and
-on the website.
+Both deployments: 0 errors, 0 skipped, and no prompt was ever truncated. Completion
+budgets: P1 128, P2 64, P3 128, P4 `expected_output_tokens + 256` per item (up to
+104,148 for 1,000 × 100 tokens). The API accepted P4 budgets up to 104,148 even
+though `/v1/models` reported a 65,536 output cap, so all 6,000 P4 items per model
+were sent. Exact numbers, per-length breakdowns, P4 results by repetition count and
+unit length, and the eligibility rule are in the evaluation summary and on the website.
 
 ### Headline results (eval partition, exact match %)
 
 <!-- RESULTS_TABLE_START -->
-| Probe | Qwen2.5-7B-Instruct | n | Qwen3-30B-A3B-Instruct-2507 | n |
+| Probe | qwen3.8-27b | n | qwen3.8-27b-1 | n |
 |---|---:|---:|---:|---:|
-| P1 Rare Token | 15.90 | 6,000 | 74.00 | 6,000 |
-| P2 Binary Decision | 81.95 | 6,000 | 93.75 | 6,000 |
-| P3 Retrieval | 95.10 | 6,000 | 99.77 | 6,000 |
-| P4 Repetition (exact sequence) | 17.00 | 6,000 | 40.60 | 6,000 |
+| P1 Rare Token | 78.42 | 6,000 | 92.87 | 6,000 |
+| P2 Binary Decision | 90.93 | 6,000 | 98.98 | 6,000 |
+| P3 Retrieval | 98.23 | 6,000 | 99.95 | 6,000 |
+| P4 Repetition (exact sequence) | 30.50 | 6,000 | 40.75 | 6,000 |
 
-Both models: 48,000 scored responses, all results present. `n` is the number of
+Both deployments: 48,000 scored responses, all results present. `n` is the number of
 scored responses per probe; P4 shows exact-sequence match.
 
-**P4 completion and truncation.** P4 outputs often run past the requested count
-(extra spacing, punctuation or numbering) and are then cut off at the per-item
-budget, so `finish_reason="length"` is common: completion is 69.08 % for Qwen2.5
-and 74.80 % for Qwen3. Truncated responses are still scored as they stand and are
-included in every P4 number; the website's P4 table reports the truncated count per
-repetition count, unit length and cell. These are model behaviours, not skipped
-items (0 items were skipped).
+**P4 refusals and truncation.** P4 scores are sensitive to instruction-following
+behaviour. On `qwen3.8-27b`, roughly 42% of P4 outputs (about 2,543 / 6,000 by
+refusal-opening classification) are refusal-style replies triggered by the
+archive/reference prompt framing, so its P4 numbers mix instruction compliance with
+repetition fidelity. On `qwen3.8-27b-1` only 6 / 6,000 refuse, but the model often
+over-repeats past the requested count and then hits the output budget; completion is
+95.97% for `qwen3.8-27b` and 86.55% for `qwen3.8-27b-1`. Truncated responses are
+still scored as they stand and are included in every P4 number; the website's P4
+table reports the truncated count per repetition count, unit length and cell. These
+are model behaviours, not skipped items (0 items were skipped).
 
 ## Dataset layout
 
@@ -318,7 +326,7 @@ of eval-set targets is in [reports/examples.json](reports/examples.json) and is
 available to the website. The site's **Walkthrough** section uses
 [reports/walkthrough.json](reports/walkthrough.json): one real eval item per probe
 (P1 `RTF-P1-00024`, P2 `RTF-P2-00009`, P3 `RTF-P3-00030`, P4 `RTF-P4-00011`) with the
-prompt excerpt the model saw, the expected answer, both models' actual outputs, their
+prompt excerpt the model saw, the expected answer, the two API deployments' actual outputs, their
 verdicts and the probe-wide exact-match rates. Every excerpt is copied from the eval
 records and run results by `scripts/build_walkthrough.py`; see the rendered section at
 [docs/preview-walkthrough.png](docs/preview-walkthrough.png). Ask the data-server
@@ -354,7 +362,7 @@ non-completion.
 
 ## P4 results by repetition count
 
-The website's P4 panel lets you filter both models' results by repetition count
+The website's P4 panel lets you filter both deployments' results by repetition count
 (50, 100, 200, 400, 600, 800, 1,000) and by unit token length (10–100), and shows
 a chart of exact-sequence accuracy by repetition count. The same data is in
 `reports/evaluation_summary.json` under
@@ -362,15 +370,15 @@ a chart of exact-sequence accuracy by repetition count. The same data is in
 `by_count_unit_length`.
 
 
-| Repetition count | n | Qwen2.5 exact sequence % | Qwen2.5 completion % | Qwen3 exact sequence % | Qwen3 completion % |
+| Repetition count | n | qwen3.8-27b exact sequence % | qwen3.8-27b completion % | qwen3.8-27b-1 exact sequence % | qwen3.8-27b-1 completion % |
 |---:|---:|---:|---:|---:|---:|
-| 50 | 4,800 | 17.4 | 77.2 | 42.1 | 84.9 |
-| 100 | 200 | 18.5 | 40.0 | 39.0 | 39.0 |
-| 200 | 200 | 19.0 | 35.5 | 32.5 | 32.5 |
-| 400 | 200 | 13.0 | 36.0 | 33.0 | 33.0 |
-| 600 | 200 | 8.0 | 33.5 | 30.5 | 30.5 |
-| 800 | 200 | 13.0 | 35.5 | 34.5 | 34.5 |
-| 1,000 | 200 | 21.0 | 38.5 | 37.0 | 37.5 |
+| 50 | 4,800 | 37.27 | 98.71 | 44.56 | 98.96 |
+| 100 | 200 | 13.5 | 92.0 | 40.0 | 75.0 |
+| 200 | 200 | 2.5 | 70.5 | 32.5 | 33.5 |
+| 400 | 200 | 2.5 | 79.5 | 17.5 | 20.0 |
+| 600 | 200 | 2.0 | 88.0 | 18.5 | 25.0 |
+| 800 | 200 | 0.0 | 90.5 | 25.0 | 30.5 |
+| 1,000 | 200 | 0.0 | 89.5 | 19.5 | 37.5 |
 
 The full 70-cell grid (repetition count × unit token length, with n, exact-sequence match, repetition-count accuracy, format validity, completion, mean output tokens, mean expected tokens, mean latency and truncated count) is in [reports/evaluation_summary.json](reports/evaluation_summary.json) under `evaluation.models[model].probes.P4`.
 

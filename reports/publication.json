@@ -3,13 +3,13 @@
     "title": "LLM-RTF Benchmark — Inference under the probe (English / 简体中文)",
     "network": "Ethereum Swarm",
     "version": "2.0.0",
-    "published_utc": "2026-12-24T07:02:34Z",
-    "verified_utc": "2026-12-24T07:02:34Z",
-    "swarm_reference": "a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8",
-    "primary_url": "https://bzz.limo/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/",
+    "published_utc": "2026-12-28T02:16:36Z",
+    "verified_utc": "2026-12-28T02:17:00Z",
+    "swarm_reference": "ce28c080e9cde129e1250c41d87d5361fca3076283fe43c080857b280a4c472f",
+    "primary_url": "https://bzz.limo/bzz/ce28c080e9cde129e1250c41d87d5361fca3076283fe43c080857b280a4c472f/",
     "languages": {
-      "en": "https://bzz.limo/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/?lang=en",
-      "zh": "https://bzz.limo/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/?lang=zh"
+      "en": "https://bzz.limo/bzz/ce28c080e9cde129e1250c41d87d5361fca3076283fe43c080857b280a4c472f/?lang=en",
+      "zh": "https://bzz.limo/bzz/ce28c080e9cde129e1250c41d87d5361fca3076283fe43c080857b280a4c472f/?lang=zh"
     },
     "language_switch": {
       "toggle": "Header button: 中文 (when English) / EN (when Chinese); switches all static copy, metric labels, charts, filters and example captions without reloading the page.",
@@ -17,9 +17,9 @@
       "not_translated": "Dataset prompts, target strings, evidence, questions, expected answers and model outputs stay in their original English exactly as the models saw them (as stated in the Examples section)."
     },
     "gateway_urls": {
-      "bzz.limo": "https://bzz.limo/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/",
-      "api.gateway.ethswarm.org": "https://api.gateway.ethswarm.org/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/",
-      "gateway.ethswarm.org": "https://gateway.ethswarm.org/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/"
+      "bzz.limo": "https://bzz.limo/bzz/ce28c080e9cde129e1250c41d87d5361fca3076283fe43c080857b280a4c472f/",
+      "api.gateway.ethswarm.org": "https://api.gateway.ethswarm.org/bzz/ce28c080e9cde129e1250c41d87d5361fca3076283fe43c080857b280a4c472f/",
+      "gateway.ethswarm.org": "https://gateway.ethswarm.org/bzz/ce28c080e9cde129e1250c41d87d5361fca3076283fe43c080857b280a4c472f/"
     },
     "upload_method": "POST https://api.gateway.ethswarm.org/bzz with Content-Type application/x-tar, Swarm-Collection: true, Swarm-Index-Document: index.html",
     "upload_status": 201,
@@ -49,7 +49,8 @@
       "Site revision: new Skill section — copy the four-item self-test prompt, download the Agent Skill files, and score a pasted chat reply locally in the browser (site/skill-scorer.js). The skill lives at .github/skills/llm-rtf-quick-check/ and is copied into site/skills/ by scripts/build_public_site_data.py.",
       "The Quick Check is four real eval items, one per probe (the walkthrough items), not the 24,000-item benchmark; the section and the skill say so.",
       "Site revision: the Skill section now opens with a Benchmark Quick Start card — one-click copy/download of agent-quick-start.md and a preview of what the agent receives. quick_eval.py also reads LLM_RTF_ENDPOINT / LLM_RTF_MODEL / LLM_RTF_API_KEY / LLM_RTF_MAX_CONTEXT when flags are omitted, so an agent can test the API it already has configured.",
-      "Site revision: quick_eval.py adds opt-in --reasoning-effort (LLM_RTF_REASONING_EFFORT) so reasoning models can turn hidden thinking off; docs, agent prompt, Skill section and READMEs describe the reasoning budget mismatch."
+      "Site revision: quick_eval.py adds opt-in --reasoning-effort (LLM_RTF_REASONING_EFFORT) so reasoning models can turn hidden thinking off; docs, agent prompt, Skill section and READMEs describe the reasoning budget mismatch.",
+      "Site revision (2026-12-28): replaced the previous locally served Qwen2.5-7B-Instruct / Qwen3-30B-A3B-Instruct-2507 results with the current API experiment: full 24,000-item eval runs for API deployments qwen3.8-27b and qwen3.8-27b-1 with reasoning_effort=none. Evaluated through LiteLLM gateway to upstream vLLM; qwen3.8-27b upstream is Qwen4-35B-A3B-FP8 on the 20 machine. Walkthrough and P4 observation rebuilt from the new raw runs; P4 refusal/truncation caveats added."
     ],
     "skill": {
       "repository_path": ".github/skills/llm-rtf-quick-check",
@@ -101,16 +102,27 @@
   },
   "evaluation": {
     "models": [
-      "Qwen2.5-7B-Instruct",
-      "Qwen3-30B-A3B-Instruct-2507"
+      "qwen3.8-27b",
+      "qwen3.8-27b-1"
     ],
+    "mode": "OpenAI-compatible API (LiteLLM gateway -> upstream vLLM), reasoning_effort=none",
+    "deployments": "reports/api_deployments.json",
     "responses": 48000,
     "errors": 0,
     "missing": 0,
+    "skipped": 0,
     "summary": "reports/evaluation_summary.json",
-    "generated_utc": "2026-12-24T00:52:50Z"
+    "generated_utc": "2026-12-28T02:14:51Z",
+    "note": "Current API experiment replaces the earlier locally served Qwen2.5-7B-Instruct / Qwen3-30B-A3B-Instruct-2507 results on the website and in reports/evaluation_summary.json."
   },
   "history": {
+    "v2.0.0-local-published": {
+      "version": "2.0.0",
+      "swarm_reference": "a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8",
+      "primary_url": "https://bzz.limo/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/",
+      "published_utc": "2026-12-24T07:02:34Z",
+      "note": "Previous site snapshot with local vLLM Qwen2.5-7B-Instruct / Qwen3-30B-A3B-Instruct-2507 results. Superseded by the current API experiment (qwen3.8-27b / qwen3.8-27b-1). Kept as history."
+    },
     "v1.0.0": {
       "version": "1.0.0",
       "swarm_reference": "d27ace62ce3b8fb26c4142e6708979b33d3caa42aee5edf9fa8acdb7d8e81cc4",

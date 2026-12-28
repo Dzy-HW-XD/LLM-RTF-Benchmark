@@ -2,7 +2,7 @@
 
 **面向大语言模型推理系统行为研究的 24,000 条纯评测 Prompt 探针基准。**
 
-[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/)
+[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/ce28c080e9cde129e1250c41d87d5361fca3076283fe43c080857b280a4c472f/)
 [![Dataset](https://img.shields.io/badge/dataset-v2.0.0-18201c)](SPECIFICATION.md)
 [![License](https://img.shields.io/badge/license-MIT-d97745)](LICENSE)
 
@@ -17,7 +17,7 @@ Qwen Chat 模板精确控制，评分全部自动完成。项目受
 `eval` 评测分区（每类探针 6,000 条）。原先按 train / validation / test 隔离模板与词表的
 机制已经移除；同一探针的所有样本共享同一组模板族与语义词表，不用于微调或训练。
 
-**在线网站（Swarm）：** https://bzz.limo/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/
+**在线网站（Swarm）：** https://bzz.limo/bzz/ce28c080e9cde129e1250c41d87d5361fca3076283fe43c080857b280a4c472f/
 
 **中英文切换：** 点击网页右上角的 `中文 / EN` 按钮，或在网址后追加 `?lang=zh` / `?lang=en`。选择会保存在浏览器中，下次访问自动沿用；首次访问跟随浏览器语言。数据集中的 Prompt、问题、证据与标准答案保留原始英文（与模型实际输入一致），仅站点界面、指标标签、图表与说明文字提供中文翻译。
 
@@ -47,7 +47,7 @@ Qwen Chat 模板精确控制，评分全部自动完成。项目受
 
 其他用法：
 
-- **直接复制给聊天模型（无需工具）。** 把 [`chat-self-test.md`](.github/skills/llm-rtf-quick-check/chat-self-test.md) 整份复制到被测模型的新对话中——它是一条自包含消息，包含四道题，**不含答案**。模型会返回四个块，以 `<<<RTF-P1-00024>>>` … 开始、`<<<END>>>` 结束。把回答粘贴到网站 **Skill** 区块（[中文](https://bzz.limo/bzz/a72fe3f8712e2d503fa26cdafbab521e948c1f8ed94c6b3ddd32a1d939ac97d8/?lang=zh#skill)）即可在浏览器本地评分（不上传任何内容），或运行 `python quick_eval.py --score-chat reply.txt --out quick-check-chat-results.json`。
+- **直接复制给聊天模型（无需工具）。** 把 [`chat-self-test.md`](.github/skills/llm-rtf-quick-check/chat-self-test.md) 整份复制到被测模型的新对话中——它是一条自包含消息，包含四道题，**不含答案**。模型会返回四个块，以 `<<<RTF-P1-00024>>>` … 开始、`<<<END>>>` 结束。把回答粘贴到网站 **Skill** 区块（[中文](https://bzz.limo/bzz/ce28c080e9cde129e1250c41d87d5361fca3076283fe43c080857b280a4c472f/?lang=zh#skill)）即可在浏览器本地评分（不上传任何内容），或运行 `python quick_eval.py --score-chat reply.txt --out quick-check-chat-results.json`。
 - **评测 OpenAI 兼容端点（与正式协议一致）。** `python quick_eval.py --endpoint http://127.0.0.1:8000 --model my-model --max-context 131072` 会把每条样本原始的 `system_prompt` 与 `user_prompt` 作为两条 chat 消息发送，`temperature=0.0`、`top_p=1.0`、`seed=20261222`，输出预算沿用已发布的 128 / 64 / 128 / 756，再用官方确定性评分器计分。仅需 Python 3.10+ 与标准库；`context_length + max_tokens` 超出 `--max-context` 的样本记为跳过，从不截断 Prompt。
 - **交给 Agent 自动完成。** 目录遵循 [Agent Skills](https://agentskills.io/specification) 结构：`SKILL.md` 带 YAML frontmatter（`name`、`description`），数据与脚本放在旁边。GitHub Copilot、Claude Code 等宿主会从 `.github/skills/`、`.claude/skills/` 或 `.agents/skills/` 发现项目级 Skill；本仓库放在 `.github/skills/llm-rtf-quick-check/`。复制整个目录即可在别的项目复用，或使用 `gh skill install Dzy-HW-XD/LLM-RTF-Benchmark llm-rtf-quick-check`（较新的 GitHub CLI）。
 
@@ -87,66 +87,71 @@ user 与 assistant 起始标记），验证脚本会重新分词核对每一条�
 重数据（约 4.6 GB 的 JSONL）只保存在数据服务器上；Git 仓库只包含代码、
 轻量报告、网站与少量示例。
 
-## 真实评测结果
+## 当前 API 评测结果
 
-两个模型均通过本机 vLLM 0.29.0 以 BF16 实际运行，使用唯一的 `eval` 分区全部 24,000 条样本，
-`temperature=0.0`、`top_p=1.0`、`seed=20261222`，原始输出、结束原因、Token 用量
-与延迟均保存在服务器，网页与 [reports/evaluation_summary.json](reports/evaluation_summary.json)
-中的数字全部来自真实运行。
+结果全部来自真实运行：两个 API 部署通过 OpenAI 兼容接口（LiteLLM 网关 → 上游 vLLM）
+直接评测，`reasoning_effort=none`，使用唯一的 `eval` 分区全部 24,000 条样本，
+`temperature=0.0`、`top_p=1.0`、`seed=20261222`。原始输出、结束原因、Token 用量、
+延迟、响应模型、`system_fingerprint` 与部署元数据均保存在服务器；网页与
+[reports/evaluation_summary.json](reports/evaluation_summary.json) 中的数字来自真实运行，
+部署溯源见 [reports/api_deployments.json](reports/api_deployments.json)。
 
-- **Qwen2.5-7B-Instruct**：BF16，以 131,072 Token 窗口提供服务（原生 32,768 Token，
-  使用 YaRN ×4 RoPE 扩展），TP=1，评测全部 24,000 条。
-- **Qwen3-30B-A3B-Instruct-2507**：BF16，以 131,072 Token 窗口（原生支持）提供服务，
-  TP=2，评测全部 24,000 条。
+- **qwen3.8-27b**：API 别名，上游实际由 20 机器上的 **Qwen4-35B-A3B-FP8** 提供服务
+  （vLLM，TP=4，专家并行，max_model_len 262,144，
+  `system_fingerprint=vllm-0.1.dev1+gd74d199d2-tp4-ep-79a7a709`），评测全部 24,000 条。
+- **qwen3.8-27b-1**：另一后端 `10.130.15.30:8002`（vLLM `vllm-0.35.0-44322302`），
+  评测全部 24,000 条。
 
-两个模型均为 0 跳过、从不截断 Prompt。输出预算：P1 128、P2 64、P3 128；P4 每条为
-`期望输出 Token + 256`（1,000 × 100 Token 时最高 104,148）。具体分数、分层结果与准入规则
-见网站与评测摘要。
+两个部署均为 0 错误、0 跳过、从不截断 Prompt。输出预算：P1 128、P2 64、P3 128；P4 每条为
+`期望输出 Token + 256`（1,000 × 100 Token 时最高 104,148）。虽然 `/v1/models` 报告输出上限
+65,536，但 API 实测接受 P4 的完整预算，因此两个模型各自的 6,000 条 P4 样本全部发送。
+具体分数、分层结果与准入规则见网站与评测摘要。
 
 ### 主要结果（eval 分区，精确匹配 %）
 
 <!-- RESULTS_TABLE_START -->
-| 探针 | Qwen2.5-7B-Instruct | n | Qwen3-30B-A3B-Instruct-2507 | n |
+| 探针 | qwen3.8-27b | n | qwen3.8-27b-1 | n |
 |---|---:|---:|---:|---:|
-| P1 Rare Token | 15.90 | 6,000 | 74.00 | 6,000 |
-| P2 Binary Decision | 81.95 | 6,000 | 93.75 | 6,000 |
-| P3 Retrieval | 95.10 | 6,000 | 99.77 | 6,000 |
-| P4 Repetition (exact sequence) | 17.00 | 6,000 | 40.60 | 6,000 |
+| P1 Rare Token | 78.42 | 6,000 | 92.87 | 6,000 |
+| P2 Binary Decision | 90.93 | 6,000 | 98.98 | 6,000 |
+| P3 Retrieval | 98.23 | 6,000 | 99.95 | 6,000 |
+| P4 Repetition (exact sequence) | 30.50 | 6,000 | 40.75 | 6,000 |
 
-两个模型共 48,000 条有效评测响应；结果完整。`n` 为各探针的计分响应数；P4 为精确序列匹配率。
+两个部署共 48,000 条有效评测响应；结果完整。`n` 为各探针的计分响应数；P4 为精确序列匹配率。
 
-**P4 的完成与截断。** P4 的回答常超出要求的重复次数（多出空格、标点或编号），
-直到用尽每条样本的输出预算而被截断，因此 `finish_reason="length"` 较常见：完成率为
-Qwen2.5 69.08 %、Qwen3 74.80 %。被截断的响应仍按其现有内容计分，并包含在所有 P4
-数字中；网站 P4 表格给出按重复次数、单元长度及单元格的截断条数。这是模型行为，不是
-跳过或排除样本（跳过数为 0）。
+**P4 的拒答与截断。** P4 分数对指令遵从行为很敏感。`qwen3.8-27b` 有约 42% 的 P4 输出
+（按拒绝式开头分类约 2,543 / 6,000 条）是因为 prompt 的档案/引用编号包装而生成的拒答式回复，
+因此其 P4 分数同时反映指令遵从与重复保真能力。`qwen3.8-27b-1` 只有 6 / 6,000 条拒答，
+但经常重复超过要求次数并撞上输出预算；完成率为 `qwen3.8-27b` 95.97%、`qwen3.8-27b-1` 86.55%。
+被截断的响应仍按其现有内容计分，并包含在所有 P4 数字中；网站 P4 表格给出按重复次数、
+单元长度及单元格的截断条数。这是模型行为，不是跳过或排除样本（跳过数为 0）。
 <!-- RESULTS_TABLE_END -->
 
 ## P4：按重复次数查看每个模型的结果
 
 网站的 P4 面板支持按**重复次数**（50、100、200、400、600、800、1,000）与
-**单元 Token 长度**（10–100）筛选，同时给出两个模型的 n、精确序列匹配率、重复计数准确率、
+**单元 Token 长度**（10–100）筛选，同时给出两个部署的 n、精确序列匹配率、重复计数准确率、
 格式有效率、完成率、平均输出 Token、平均期望 Token、平均延迟与截断条数，并有一张
 按重复次数展示精确序列匹配率的折线图。同样的数据在
 `reports/evaluation_summary.json` 的
 `evaluation.models[模型].probes.P4.by_rep_count`、`by_unit_length`、`by_count_unit_length`。
 
 
-| 重复次数 | n | Qwen2.5 精确序列 % | Qwen2.5 完成率 % | Qwen3 精确序列 % | Qwen3 完成率 % |
+| 重复次数 | n | qwen3.8-27b 精确序列 % | qwen3.8-27b 完成率 % | qwen3.8-27b-1 精确序列 % | qwen3.8-27b-1 完成率 % |
 |---:|---:|---:|---:|---:|---:|
-| 50 | 4,800 | 17.4 | 77.2 | 42.1 | 84.9 |
-| 100 | 200 | 18.5 | 40.0 | 39.0 | 39.0 |
-| 200 | 200 | 19.0 | 35.5 | 32.5 | 32.5 |
-| 400 | 200 | 13.0 | 36.0 | 33.0 | 33.0 |
-| 600 | 200 | 8.0 | 33.5 | 30.5 | 30.5 |
-| 800 | 200 | 13.0 | 35.5 | 34.5 | 34.5 |
-| 1,000 | 200 | 21.0 | 38.5 | 37.0 | 37.5 |
+| 50 | 4,800 | 37.27 | 98.71 | 44.56 | 98.96 |
+| 100 | 200 | 13.5 | 92.0 | 40.0 | 75.0 |
+| 200 | 200 | 2.5 | 70.5 | 32.5 | 33.5 |
+| 400 | 200 | 2.5 | 79.5 | 17.5 | 20.0 |
+| 600 | 200 | 2.0 | 88.0 | 18.5 | 25.0 |
+| 800 | 200 | 0.0 | 90.5 | 25.0 | 30.5 |
+| 1,000 | 200 | 0.0 | 89.5 | 19.5 | 37.5 |
 
 完整 70 格（重复次数 × 单元 Token 长度，含 n、精确序列匹配、重复计数准确率、格式有效率、完成率、平均输出 Token、平均期望 Token、平均延迟与截断条数）见 [reports/evaluation_summary.json](reports/evaluation_summary.json) 的 `evaluation.models[model].probes.P4`。
 
 ## 每类探针的真实讲解样例
 
-网站的 **样例** 区块为 P1–P4 各给出一条真实 eval 样本：`RTF-P1-00024`、`RTF-P2-00009`、`RTF-P3-00030`、`RTF-P4-00011`。每张卡片展示模型实际看到的 Prompt 节选、标准答案、两个模型的实际输出摘录与判定，以及该探针全部 6,000 条样本的精确匹配率，用来说明这一类探针在测什么、模型之间对比什么。数据在 [reports/walkthrough.json](reports/walkthrough.json)，由 `scripts/build_walkthrough.py` 从 eval 记录与评测结果直接生成；渲染效果见 [docs/preview-walkthrough.png](docs/preview-walkthrough.png)。网站同时移除了所有小型装饰标签，正文 17–18 px，最小字号 14 px。
+网站的 **样例** 区块为 P1–P4 各给出一条真实 eval 样本：`RTF-P1-00024`、`RTF-P2-00009`、`RTF-P3-00030`、`RTF-P4-00011`。每张卡片展示模型实际看到的 Prompt 节选、标准答案、两个 API 部署的实际输出摘录与判定，以及该探针全部 6,000 条样本的精确匹配率，用来说明这一类探针在测什么、部署之间对比什么。数据在 [reports/walkthrough.json](reports/walkthrough.json)，由 `scripts/build_walkthrough.py` 从 eval 记录与评测结果直接生成；渲染效果见 [docs/preview-walkthrough.png](docs/preview-walkthrough.png)。网站同时移除了所有小型装饰标签，正文 17–18 px，最小字号 14 px。
 
 ## 目录
 
@@ -183,8 +188,8 @@ python -m llm_rtf.validate --dataset dataset_v2.0.0 \
 
 # 评测本地 vLLM 模型（max_model_len 131072）
 python -m llm_rtf.evaluate --dataset dataset_v2.0.0 --probe P2 --split eval \
-  --model Qwen2.5-7B-Instruct --endpoint http://127.0.0.1:18001 \
-  --run-id qwen25_v2_p2 --max-context 131072 --concurrency 16 --out runs
+  --model my-model --endpoint http://127.0.0.1:18001 \
+  --run-id local_p2 --max-context 131072 --concurrency 16 --out runs
 
 # 直接评测任意 OpenAI 兼容 API（记录部署选型信息）
 export LLM_RTF_API_KEY=...   # 或 --api-key；密钥不会写入磁盘
