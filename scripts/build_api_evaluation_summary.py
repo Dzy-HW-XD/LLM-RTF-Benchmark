@@ -270,6 +270,28 @@ def main() -> None:
     conc = defaultdict(set)
     for m in manifests:
         conc[m.get("probe")].add(int(m.get("concurrency") or 0))
+    p4_manifests = [m for m in manifests if m.get("probe") == "P4"]
+    p4_policy = p4_manifests[0].get("p4_budget_policy") if p4_manifests else None
+    p4_model_max = p4_manifests[0].get("max_output_tokens") if p4_manifests else None
+    p4_margin = p4_manifests[0].get("p4_margin_tokens") if p4_manifests else None
+    p4_skip = sum(int((m.get("selection") or {}).get("skipped_by_output_cap") or 0) for m in p4_manifests)
+    p4_selected = sum(int((m.get("selection") or {}).get("selected") or 0) for m in p4_manifests)
+    p4_total = sum(int((m.get("selection") or {}).get("rows_total") or 0) for m in p4_manifests)
+    if p4_policy == "model_max" and p4_manifests:
+        p4_note = (f"P4 uses the adaptive model_max policy: max_tokens = model max output ({p4_model_max} tokens, "
+                   f"bounded by context); only golden-fit samples were tested (across listed deployments: "
+                   f"{p4_selected} of {p4_total} responses; {p4_skip} skipped_by_output_cap). "
+                   f"All P4 metrics use only the samples actually tested.")
+    else:
+        p4_note = (f"P4 uses expected_output_tokens + {p4_margin} output budget per item (across listed deployments: "
+                   f"{p4_selected} of {p4_total} responses tested; {p4_skip} skipped_by_output_cap).")
+    run_notes = [
+        "Full v2.0.0 eval partition: 6,000 items per probe for each API deployment target (48,000 possible responses total before adaptive P4 skipping).",
+        "qwen3.8-27b is routed to Qwen4-35B-A3B-FP8 on the 20 machine (vLLM, TP4-EP); qwen3.8-27b-1 is a separate backend with a different vLLM fingerprint.",
+        "All requests used reasoning_effort=none.",
+        p4_note,
+        "qwen3.8-27b's P4 outputs include a large share of refusal-style responses triggered by the archive/reference prompt framing; P4 scores therefore mix instruction compliance with repetition fidelity.",
+    ]
     summary = {
         "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "dataset_version": "2.0.0",
@@ -284,12 +306,7 @@ def main() -> None:
             "models": models_out,
             "all_results_present": all_present,
             "total_responses": total,
-            "notes": [
-                "Full v2.0.0 eval partition: 6,000 items per probe for each API deployment (48,000 responses total).",
-                "qwen3.8-27b is routed to Qwen4-35B-A3B-FP8 on the 20 machine (vLLM, TP4-EP); qwen3.8-27b-1 is a separate backend with a different vLLM fingerprint.",
-                "All requests used reasoning_effort=none. The API accepted P4 completion budgets up to 104,148 tokens even though /v1/models reported a 65,536 output cap; 0 items were skipped.",
-                "qwen3.8-27b's P4 outputs include a large share of refusal-style responses triggered by the archive/reference prompt framing; P4 scores therefore mix instruction compliance with repetition fidelity.",
-            ],
+            "notes": run_notes,
         },
         "run_checks": checks,
     }

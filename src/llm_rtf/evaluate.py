@@ -111,28 +111,25 @@ def p4_required_tokens(row: dict, args: argparse.Namespace) -> int:
     import math
     expected = int(row.get("metadata", {}).get("expected_output_tokens", 0) or 0)
     scale = float(getattr(args, "p4_expected_token_scale", 1.0) or 1.0)
-    margin = max(0, int(getattr(args, "p4_margin_tokens", 256) or 0))
+    margin = max(0, int(getattr(args, "p4_margin_tokens", 1024) or 0))
     return int(math.ceil(expected * scale)) + margin
 
 
 def budget_for(row: dict, args: argparse.Namespace) -> int:
     """Completion budget/ceiling for one request (never trimmed to fit context).
 
-    P4 defaults to ``model_max``: ``max_tokens`` is the model's maximum output
-    (``--max-output-tokens``), bounded by what the served context window can
-    actually fit for this prompt (``max_context - context_length - reserve``).
-    Samples whose golden output is estimated to need more than that budget are
-    skipped by :func:`classify_rows` rather than truncated.  If no explicit
-    model maximum is configured, the context remainder is used.
-    The legacy ``expected_plus_margin`` policy keeps the original
-    ``expected_output_tokens + 256`` rule for reproducing earlier runs.
+    P4 defaults to ``expected_plus_margin``: ``expected_output_tokens + 1024``
+    (1024 tokens replaces the earlier 256-token margin).  ``model_max`` remains
+    available as an opt-in adaptive policy: ``max_tokens`` is the model's maximum
+    output (``--max-output-tokens``), bounded by what the served context window
+    can fit, and samples that do not fit are skipped by :func:`classify_rows`.
     """
     max_tokens = int(getattr(args, "max_tokens", 0) or 0)
     if max_tokens > 0:
         return max_tokens
     if row["probe_type"] == "P4":
-        policy = getattr(args, "p4_budget_policy", "model_max")
-        margin = max(0, int(getattr(args, "p4_margin_tokens", 256) or 0))
+        policy = getattr(args, "p4_budget_policy", "expected_plus_margin")
+        margin = max(0, int(getattr(args, "p4_margin_tokens", 1024) or 0))
         if policy == "expected_plus_margin":
             return max(512, int(row["metadata"].get("expected_output_tokens", 0)) + margin)
         max_context = int(getattr(args, "max_context", 131072))
@@ -148,7 +145,7 @@ def classify_rows(rows: list[dict], args: argparse.Namespace) -> tuple[list[dict
     """Apply context and output-budget eligibility rules without truncation."""
     max_context = int(getattr(args, "max_context", 131072))
     max_output = int(getattr(args, "max_output_tokens", 0) or 0)
-    p4_policy = getattr(args, "p4_budget_policy", "model_max")
+    p4_policy = getattr(args, "p4_budget_policy", "expected_plus_margin")
     eligible: list[dict] = []
     skipped_context = 0
     skipped_output = 0
@@ -350,8 +347,8 @@ def _max_tokens_description(args: argparse.Namespace) -> Any:
     explicit = int(getattr(args, "max_tokens", 0) or 0)
     if explicit:
         return explicit
-    policy = getattr(args, "p4_budget_policy", "model_max")
-    margin = max(0, int(getattr(args, "p4_margin_tokens", 256) or 0))
+    policy = getattr(args, "p4_budget_policy", "expected_plus_margin")
+    margin = max(0, int(getattr(args, "p4_margin_tokens", 1024) or 0))
     if policy == "expected_plus_margin":
         return f"automatic (P1 128, P2 64, P3 128, P4 expected_output_tokens + {margin})"
     reserve = max(0, int(getattr(args, "p4_prompt_reserve_tokens", 512) or 0))
@@ -362,9 +359,9 @@ def _max_tokens_description(args: argparse.Namespace) -> Any:
 
 
 def _eligibility_rule(args: argparse.Namespace) -> str:
-    policy = getattr(args, "p4_budget_policy", "model_max")
+    policy = getattr(args, "p4_budget_policy", "expected_plus_margin")
     if policy == "model_max":
-        margin = max(0, int(getattr(args, "p4_margin_tokens", 256) or 0))
+        margin = max(0, int(getattr(args, "p4_margin_tokens", 1024) or 0))
         scale = float(getattr(args, "p4_expected_token_scale", 1.0) or 1.0)
         return ("P1-P3: context_length + fixed budget <= max_context; "
                 "P4: tested only if ceil(expected_output_tokens * scale) + margin "
@@ -433,9 +430,9 @@ def _manifest_payload(args: argparse.Namespace, rows: list[dict], latest: dict[s
             "seed": getattr(args, "seed", 20261222),
         },
         "max_tokens": _max_tokens_description(args),
-        "p4_budget_policy": getattr(args, "p4_budget_policy", "model_max"),
+        "p4_budget_policy": getattr(args, "p4_budget_policy", "expected_plus_margin"),
         "p4_prompt_reserve_tokens": int(getattr(args, "p4_prompt_reserve_tokens", 512) or 0),
-        "p4_margin_tokens": int(getattr(args, "p4_margin_tokens", 256) or 0),
+        "p4_margin_tokens": int(getattr(args, "p4_margin_tokens", 1024) or 0),
         "p4_expected_token_scale": float(getattr(args, "p4_expected_token_scale", 1.0) or 1.0),
         "eligibility_rule": _eligibility_rule(args),
         "max_context": int(getattr(args, "max_context", 131072)),
@@ -556,15 +553,15 @@ def build_parser(*, default_dataset: str | None = None, default_out: str = "runs
                         "is set to min(this value, context remainder) and P4 samples needing more are skipped. "
                         "With legacy expected_plus_margin it is the old output-cap eligibility limit. 0 = derive "
                         "the context-limited ceiling for P4.")
-    p.add_argument("--p4-budget-policy", choices=["model_max", "expected_plus_margin"], default="model_max",
-                   help="P4 budget: model_max = model maximum output with adaptive sample selection (default); "
-                        "expected_plus_margin = legacy expected_output_tokens + margin")
+    p.add_argument("--p4-budget-policy", choices=["expected_plus_margin", "model_max"], default="expected_plus_margin",
+                   help="P4 budget: expected_plus_margin = expected_output_tokens + margin (default; margin 1024); "
+                        "model_max = model maximum output with adaptive sample selection")
     p.add_argument("--p4-prompt-reserve-tokens", type=int, default=512,
                    help="Safety reserve subtracted from max_context when deriving a P4 ceiling (default 512)")
-    p.add_argument("--p4-margin-tokens", type=int, default=256,
-                   help="Output margin used in the P4 golden-fit check and legacy P4 budget (default 256)")
+    p.add_argument("--p4-margin-tokens", type=int, default=1024,
+                   help="Output margin added to expected_output_tokens for P4 (default 1024)")
     p.add_argument("--p4-expected-token-scale", type=float, default=1.0,
-                   help="Scale applied to dataset expected_output_tokens for the adaptive P4 fit check (default 1.0)")
+                   help="Scale applied to dataset expected_output_tokens in the model_max P4 fit check (default 1.0)")
     p.add_argument("--sample-n", type=int, default=0, help="0 = all eligible items")
     p.add_argument("--stratify", action="store_true", help="Deterministic stratified subset when --sample-n is set")
     p.add_argument("--sample-seed", type=int, default=20261222)
@@ -617,9 +614,9 @@ def run_cli(args: argparse.Namespace) -> dict:
         "max_context": args.max_context,
         "max_output_tokens": args.max_output_tokens or None,
         "max_tokens": _max_tokens_description(args),
-        "p4_budget_policy": getattr(args, "p4_budget_policy", "model_max"),
+        "p4_budget_policy": getattr(args, "p4_budget_policy", "expected_plus_margin"),
         "p4_prompt_reserve_tokens": getattr(args, "p4_prompt_reserve_tokens", 512),
-        "p4_margin_tokens": getattr(args, "p4_margin_tokens", 256),
+        "p4_margin_tokens": getattr(args, "p4_margin_tokens", 1024),
         "p4_expected_token_scale": getattr(args, "p4_expected_token_scale", 1.0),
         "eligibility_rule": _eligibility_rule(args),
         "coverage": coverage,
