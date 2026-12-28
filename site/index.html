@@ -103,7 +103,7 @@
         <div>
           <h2 id="walkthrough-title" data-i18n="walkthrough.title">One real item from each probe.</h2>
         </div>
-        <p class="section-intro" data-i18n="walkthrough.intro">Each card is one real evaluation item: the prompt excerpt the model saw, the expected answer and both models' actual replies. An ellipsis (…) marks omitted filler or records; P3 shows the records one per line for reading. Prompt text stays in its original English — only this interface is translated.</p>
+        <p class="section-intro" data-i18n="walkthrough.intro">Four real eval items: prompt excerpt, expected answer and both API deployments' actual replies. Prompt text stays in English; only this interface is translated.</p>
       </div>
       <div class="walk-list" id="walk-list" aria-label="Real probe examples" data-i18n-aria="walkthrough.aria"></div>
     </section>
@@ -202,7 +202,7 @@ python quick_eval.py --reasoning-effort none --out quick-check-results.json</cod
         <div class="panel length-panel">
           <div class="panel-head"><h3 data-i18n="dataset.length.title">Context-length coverage</h3></div>
           <div id="length-chart" class="length-chart" aria-label="Context length distribution" data-i18n-aria="dataset.length.aria"></div>
-          <p class="chart-note" data-i18n="dataset.length.note">P1 uses 16K and 32K contexts; P2 and P3 use 8K, 16K and 32K. P4 prompts are short by design — the pressure is in the output.</p>
+          <p class="chart-note" data-i18n="dataset.length.note">P1: 16K / 32K · P2 & P3: 8K / 16K / 32K · P4: short prompt, long output.</p>
           <div class="split-bar" aria-label="Partition sizes">
             <div style="--w:100%" class="split test"><span data-i18n="dataset.eval.label">eval partition</span><b id="split-eval">24,000</b></div>
           </div>
@@ -226,7 +226,7 @@ python quick_eval.py --reasoning-effort none --out quick-check-results.json</cod
         <div>
           <h2 data-i18n="results.title">What the systems actually did.</h2>
         </div>
-        <p class="section-intro" data-i18n="results.intro">All 24,000 evaluation items were sent to each model with greedy decoding, temperature 0 and a fixed seed. Outputs cut off by the completion budget are still scored as they stand.</p>
+        <p class="section-intro" data-i18n="results.intro">All 24,000 eval items per deployment; greedy decoding; truncated outputs are scored as they stand.</p>
       </div>
       <div class="result-meta" id="result-meta"><span class="pill" data-i18n="result.loading">Loading results…</span></div>
       <div class="scorecards" id="scorecards"></div>
@@ -264,10 +264,9 @@ python quick_eval.py --reasoning-effort none --out quick-check-results.json</cod
         <div class="p4-table-wrap">
           <table class="p4-table" id="p4-table" aria-live="polite"></table>
         </div>
-        <p class="chart-note" data-i18n="results.p4.note">Exact sequence requires the whole response to match character-for-character. Count accuracy is the fraction of requested complete repetitions present, capped at 1.0, so over-repetition is not penalized there. Completion means the response was not cut off by the output limit (finish_reason ≠ length); it does not mean correct. P4 items vary from 50 to 1,000 repetitions and 10 to 100-token units; each item allows expected_output_tokens + 256 output tokens.</p>
+        <p class="chart-note" data-i18n="results.p4.note">Exact sequence: whole response matches exactly. Count accuracy: requested repetitions present, capped at 1.0. Completion: not cut off (finish_reason ≠ length).</p>
       </div>
-      <p class="scope-note" data-i18n="results.protocol.short">OpenAI-compatible API via LiteLLM gateway (upstream vLLM) · reasoning_effort=none · greedy decoding · temperature 0.0 · top-p 1.0 · seed 20261222 · max context 262,144 · prompts never truncated · max output tokens: P1 128, P2 64, P3 128, P4 expected + 256 (API accepted up to 104,148).</p>
-      <p class="scope-note" data-i18n="results.scope.short">These results describe two API deployments on this probe suite: qwen3.8-27b (upstream Qwen4-35B-A3B-FP8, vLLM TP4-EP) and qwen3.8-27b-1 (separate backend, different vLLM fingerprint). qwen3.8-27b's P4 answers include a large share of refusal-style responses, so its P4 scores mix instruction compliance with repetition fidelity. Not a ranking of model families.</p>
+      <p class="scope-note" data-i18n="results.scope.short">API deployments qwen3.8-27b (upstream Qwen4-35B-A3B-FP8) and qwen3.8-27b-1, reasoning_effort=none. qwen3.8-27b's P4 includes many refusal replies. Not a ranking of model families.</p>
     </section>
 
     <section class="section" id="reproduce">
@@ -298,7 +297,7 @@ python quick_eval.py --reasoning-effort none --out quick-check-results.json</cod
   --reasoning-effort none --max-context 262144</code></pre>
         </div>
       </div>
-      <p class="repro-note" data-i18n="reproduce.foot">Tokenizer fingerprints are pinned in the metadata. Data records carry per-file SHA-256 hashes. Evaluation records keep the raw response, finish reason, usage and latency.</p>
+      <p class="repro-note" data-i18n="reproduce.foot">Tokenizer fingerprints and per-file SHA-256 hashes are recorded with raw responses, finish reasons, usage and latency.</p>
     </section>
 
     <section class="closing">

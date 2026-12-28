@@ -351,7 +351,6 @@
         return `<div class="walk-model ${cls}">
           <div class="walk-model-head"><span class="walk-model-name">${esc(m.name)}</span><span class="walk-verdict">${esc(t(m.correct ? 'walk.correct' : 'walk.wrong'))}</span></div>
           <pre class="walk-output">${esc(m.output_excerpt)}</pre>
-          <div class="walk-model-detail">${esc(walkModelDetail(e, m))}</div>
         </div>`;
       }).join('');
       const chips = runs.map((m) => {
