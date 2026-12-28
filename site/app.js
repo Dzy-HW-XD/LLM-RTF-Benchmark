@@ -222,9 +222,9 @@
   }
   function shortName(s) { return s.replace('-Instruct', '').replace('-2507', '').replace('Qwen', 'Qwen '); }
 
-  /* ---------- P4 by repetition count: chart, filters, table ---------- */
-  function p4Chart(models) {
-    const host = $('#p4-chart');
+  /* ---------- P4 by repetition count: charts, filters, table ---------- */
+  function p4LineChart(hostId, models, metric, ariaKey, tooltipKey) {
+    const host = $(hostId);
     if (!host) return;
     const series = models.map((m, i) => ({ name: m.model, color: SERIES_COLORS[i % 3], data: ((m.probes || {}).P4 || {}).by_rep_count || [] }))
       .filter((s) => s.data.length);
@@ -240,12 +240,17 @@
     }
     for (const c of allC) svg += `<text class="axis-label" x="${x(c)}" y="${H - 12}" text-anchor="middle">${fmt(c)}</text>`;
     for (const s of series) {
-      const pts = s.data.map((d) => ({ ...d, cx: x(d.count), cy: y(d.exact_sequence_match) }));
+      const pts = s.data.map((d) => ({ ...d, cx: x(d.count), cy: y(d[metric]) }));
       svg += `<path class="series-line" stroke="${s.color}" d="${pts.map((p, i) => (i ? 'L' : 'M') + p.cx.toFixed(1) + ' ' + p.cy.toFixed(1) + ' ').join(' ')}"/>`;
-      for (const p of pts) svg += `<circle class="series-point" cx="${p.cx.toFixed(1)}" cy="${p.cy.toFixed(1)}" r="4" fill="${s.color}"><title>${esc(t('chart.p4Tooltip', { model: s.name, count: fmt(p.count), value: p.exact_sequence_match, n: fmt(p.n) }))}</title></circle>`;
+      for (const p of pts) svg += `<circle class="series-point" cx="${p.cx.toFixed(1)}" cy="${p.cy.toFixed(1)}" r="4" fill="${s.color}"><title>${esc(t(tooltipKey, { model: s.name, count: fmt(p.count), value: p[metric], n: fmt(p.n) }))}</title></circle>`;
     }
-    host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('chart.p4Aria'))}">${svg}</svg>
+    host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t(ariaKey))}">${svg}</svg>
       <div class="chart-legend">${series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`;
+  }
+
+  function p4Charts(models) {
+    p4LineChart('#p4-chart', models, 'exact_sequence_match', 'chart.p4Aria', 'chart.p4Tooltip');
+    p4LineChart('#p4-count-chart', models, 'repetition_count_accuracy', 'chart.p4CountAria', 'chart.p4CountTooltip');
   }
 
   function p4Options(select, values, current) {
@@ -313,7 +318,7 @@
           return f.n ? `<span class="pill">${esc(shortName(m.model))} · ${f.exact_sequence_match?.toFixed(1)}% · n=${fmt(f.n)}</span>` : '';
         }).join('');
     }
-    p4Chart(models);
+    p4Charts(models);
   }
 
   /* ---------- Walkthrough: one real eval item per probe, prompt + answer + both models ---------- */

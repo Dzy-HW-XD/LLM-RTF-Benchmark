@@ -257,10 +257,14 @@ python quick_eval.py --reasoning-effort none --out quick-check-results.json</cod
           <div class="panel-head"><h3 data-i18n="results.p4.chartTitle">P4 · Exact sequence by repetition count</h3></div>
           <div id="p4-chart" class="line-chart"></div>
         </div>
+        <div class="p4-chart-wrap">
+          <div class="panel-head"><h3 data-i18n="results.p4.countChartTitle">P4 · Count accuracy by repetition count</h3></div>
+          <div id="p4-count-chart" class="line-chart"></div>
+        </div>
         <div class="p4-table-wrap">
           <table class="p4-table" id="p4-table" aria-live="polite"></table>
         </div>
-        <p class="chart-note" data-i18n="results.p4.note">Completion means the response was not cut off by the output limit (finish_reason ≠ length); it does not mean correct. P4 items vary from 50 to 1,000 repetitions and 10 to 100-token units, so the n column changes with the filter. Each P4 item allows expected_output_tokens + 256 output tokens.</p>
+        <p class="chart-note" data-i18n="results.p4.note">Exact sequence requires the whole response to match character-for-character. Count accuracy is the fraction of requested complete repetitions present, capped at 1.0, so over-repetition is not penalized there. Completion means the response was not cut off by the output limit (finish_reason ≠ length); it does not mean correct. P4 items vary from 50 to 1,000 repetitions and 10 to 100-token units; each item allows expected_output_tokens + 256 output tokens.</p>
       </div>
       <p class="scope-note" data-i18n="results.protocol.short">OpenAI-compatible API via LiteLLM gateway (upstream vLLM) · reasoning_effort=none · greedy decoding · temperature 0.0 · top-p 1.0 · seed 20261222 · max context 262,144 · prompts never truncated · max output tokens: P1 128, P2 64, P3 128, P4 expected + 256 (API accepted up to 104,148).</p>
       <p class="scope-note" data-i18n="results.scope.short">These results describe two API deployments on this probe suite: qwen3.8-27b (upstream Qwen4-35B-A3B-FP8, vLLM TP4-EP) and qwen3.8-27b-1 (separate backend, different vLLM fingerprint). qwen3.8-27b's P4 answers include a large share of refusal-style responses, so its P4 scores mix instruction compliance with repetition fidelity. Not a ranking of model families.</p>

@@ -2,7 +2,7 @@
 
 **A 24,000-sample, evaluation-only prompt-probe suite for studying the behaviour of LLM inference systems.**
 
-[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/ce28c080e9cde129e1250c41d87d5361fca3076283fe43c080857b280a4c472f/)
+[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/32506abd42c9c3711ee0303ac68bef622e5fb4905342a308a9b1d6cb1f8a9271/)
 [![Dataset](https://img.shields.io/badge/dataset-v2.0.0-18201c)](SPECIFICATION.md)
 [![License](https://img.shields.io/badge/license-MIT-d97745)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-345c8a)](pyproject.toml)
@@ -50,8 +50,8 @@ code, small reports, the website and a few examples.
 
 ## Website and links
 
-- **Live website (Swarm, content-addressed):** https://bzz.limo/bzz/ce28c080e9cde129e1250c41d87d5361fca3076283fe43c080857b280a4c472f/
-  (reference `ce28c080e9cde129e1250c41d87d5361fca3076283fe43c080857b280a4c472f`).
+- **Live website (Swarm, content-addressed):** https://bzz.limo/bzz/32506abd42c9c3711ee0303ac68bef622e5fb4905342a308a9b1d6cb1f8a9271/
+  (reference `32506abd42c9c3711ee0303ac68bef622e5fb4905342a308a9b1d6cb1f8a9271`).
   The same files are in [site/index.html](site/index.html); publication details and
   mirror gateways are in [reports/publication.json](reports/publication.json).
 - **Bilingual:** use the header toggle (中文 / EN) or append `?lang=zh` / `?lang=en`
@@ -112,7 +112,7 @@ Other ways to use it:
   self-contained message, four items, **no answers** — into a fresh conversation with the
   model under test. It replies with four blocks opened by `<<<RTF-P1-00024>>>` … and
   closed by `<<<END>>>`. Paste that reply into the **Skill** section of the
-  [website](https://bzz.limo/bzz/ce28c080e9cde129e1250c41d87d5361fca3076283fe43c080857b280a4c472f/#skill)
+  [website](https://bzz.limo/bzz/32506abd42c9c3711ee0303ac68bef622e5fb4905342a308a9b1d6cb1f8a9271/#skill)
   to score it in the browser (nothing is uploaded), or run
   `python quick_eval.py --score-chat reply.txt --out quick-check-chat-results.json`.
 - **Run against an OpenAI-compatible endpoint (protocol-faithful).**

@@ -127,8 +127,8 @@ def test_site_is_v2_eval_only_and_has_p4_by_count_ui():
     assert "v2.0.0" in html
     assert "24,000" in html
     assert 'id="p4-count"' in html and 'id="p4-unit"' in html
-    assert 'id="p4-table"' in html and 'id="p4-chart"' in html
-    assert "by_rep_count" in app and "by_count_unit_length" in app
+    assert 'id="p4-table"' in html and 'id="p4-chart"' in html and 'id="p4-count-chart"' in html
+    assert "by_rep_count" in app and "by_count_unit_length" in app and "repetition_count_accuracy" in app
     assert "split.train" not in html and "split.validation" not in html
     assert "train.jsonl" not in html and "validation.jsonl" not in html
     d = _load_dictionaries()
