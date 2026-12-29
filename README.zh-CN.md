@@ -112,8 +112,8 @@ user 与 assistant 起始标记），验证脚本会重新分词核对每一条�
 - 该试点集已在 `qwen3.8-27b` 与 `qwen3.8-27b-1` 上完成 200 条全量评测（共 1,600 条响应，0 错误）。
   结果与分析见 [docs/hard_pilot_results.md](docs/hard_pilot_results.md) 与
   [reports/hard_pilot_analysis.json](reports/hard_pilot_analysis.json)。主要 exact / 反事实 Pair Accuracy：
-  `P2-Hard-v1` 56.0% / 25.0% vs 88.0% / 77.0%；
-  `P2-Challenge-v1` 90.0% / 80.0% vs 90.5% / 81.0%（Prompt 已明确规则优先级与判定条件）；
+  `P2-Hard-v1` 67.5% / 35.0% vs 85.5% / 72.0%；
+  `P2-Challenge-v1` 98.5% / 97.0% vs 90.0% / 80.0%（Prompt 已明确规则优先级、判定条件与单词输出格式）；
   `P3-Hard-v1` 94.0% / 92.0% vs 99.0% / 99.0%；
   `P3-Challenge-v1` 92.0% / 84.0% vs 99.5% / 99.0%（Prompt 已显式要求无符号输出）。
 

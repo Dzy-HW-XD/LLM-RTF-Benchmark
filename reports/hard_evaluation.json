@@ -8,50 +8,50 @@
       "probe": "P2",
       "n": 200,
       "errors": 0,
-      "overall_accuracy": 90.0,
-      "exact_match": 90.0,
-      "difficulty_accuracy": 90.0,
+      "overall_accuracy": 98.5,
+      "exact_match": 98.5,
+      "difficulty_accuracy": 98.5,
       "type_wise_accuracy": {
         "rule_precedence": {
           "n": 200,
-          "accuracy": 90.0
+          "accuracy": 98.5
         }
       },
       "counterfactual_pair_accuracy": {
         "n_pairs": 100,
         "complete_pairs": 100,
-        "correct_pairs": 80,
-        "partial_pairs": 20,
-        "pair_accuracy": 80.0,
-        "pair_partial_rate": 20.0
+        "correct_pairs": 97,
+        "partial_pairs": 3,
+        "pair_accuracy": 97.0,
+        "pair_partial_rate": 3.0
       },
       "evidence_position_sensitivity": {
         "by_evidence_position_pct": {
           "10": {
             "n": 40,
-            "accuracy": 87.5
+            "accuracy": 97.5
           },
           "30": {
             "n": 40,
-            "accuracy": 90.0
+            "accuracy": 97.5
           },
           "50": {
             "n": 40,
-            "accuracy": 87.5
+            "accuracy": 100.0
           },
           "70": {
             "n": 40,
-            "accuracy": 90.0
+            "accuracy": 97.5
           },
           "90": {
             "n": 40,
-            "accuracy": 95.0
+            "accuracy": 100.0
           }
         },
-        "range_pp": 7.5
+        "range_pp": 2.5
       },
-      "valid_answer_rate": 99.5,
-      "invalid_output_rate": 0.5,
+      "valid_answer_rate": 100.0,
+      "invalid_output_rate": 0.0,
       "completion_rate": 100.0,
       "metadata_stats": {
         "mean_context_tokens": 19005.4,
@@ -82,7 +82,7 @@
       "difficulty_by_type": {
         "rule_precedence": {
           "n": 200,
-          "accuracy": 90.0
+          "accuracy": 98.5
         }
       },
       "yes_no_balance": {
@@ -91,8 +91,8 @@
           "No": 100
         },
         "predicted": {
-          "Yes": 81,
-          "No": 118
+          "Yes": 97,
+          "No": 103
         }
       }
     },
@@ -102,59 +102,59 @@
       "probe": "P2",
       "n": 200,
       "errors": 0,
-      "overall_accuracy": 56.0,
-      "exact_match": 56.0,
-      "difficulty_accuracy": 56.0,
+      "overall_accuracy": 67.5,
+      "exact_match": 67.5,
+      "difficulty_accuracy": 67.5,
       "type_wise_accuracy": {
         "conflicting_evidence": {
           "n": 68,
-          "accuracy": 63.24
+          "accuracy": 69.12
         },
         "multi_hop_condition": {
           "n": 66,
-          "accuracy": 43.94
+          "accuracy": 63.64
         },
         "temporal_state": {
           "n": 66,
-          "accuracy": 60.61
+          "accuracy": 69.7
         }
       },
       "counterfactual_pair_accuracy": {
         "n_pairs": 100,
         "complete_pairs": 100,
-        "correct_pairs": 25,
-        "partial_pairs": 62,
-        "pair_accuracy": 25.0,
-        "pair_partial_rate": 62.0
+        "correct_pairs": 35,
+        "partial_pairs": 65,
+        "pair_accuracy": 35.0,
+        "pair_partial_rate": 65.0
       },
       "evidence_position_sensitivity": {
         "by_evidence_position_pct": {
           "10": {
             "n": 40,
-            "accuracy": 47.5
+            "accuracy": 65.0
           },
           "30": {
             "n": 40,
-            "accuracy": 57.5
+            "accuracy": 65.0
           },
           "50": {
             "n": 40,
-            "accuracy": 60.0
+            "accuracy": 75.0
           },
           "70": {
             "n": 40,
-            "accuracy": 60.0
+            "accuracy": 62.5
           },
           "90": {
             "n": 40,
-            "accuracy": 55.0
+            "accuracy": 70.0
           }
         },
         "range_pp": 12.5
       },
-      "valid_answer_rate": 72.0,
-      "invalid_output_rate": 28.0,
-      "completion_rate": 98.0,
+      "valid_answer_rate": 100.0,
+      "invalid_output_rate": 0.0,
+      "completion_rate": 100.0,
       "metadata_stats": {
         "mean_context_tokens": 19087.4,
         "mean_prompt_tokens": 19087.4,
@@ -184,15 +184,15 @@
       "difficulty_by_type": {
         "conflicting_evidence": {
           "n": 68,
-          "accuracy": 63.24
+          "accuracy": 69.12
         },
         "multi_hop_condition": {
           "n": 66,
-          "accuracy": 43.94
+          "accuracy": 63.64
         },
         "temporal_state": {
           "n": 66,
-          "accuracy": 60.61
+          "accuracy": 69.7
         }
       },
       "yes_no_balance": {
@@ -201,8 +201,8 @@
           "No": 100
         },
         "predicted": {
-          "Yes": 26,
-          "No": 118
+          "Yes": 35,
+          "No": 165
         }
       }
     },

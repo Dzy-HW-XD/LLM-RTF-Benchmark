@@ -542,7 +542,11 @@ class HardGenerator:
                     "A node is deployable exactly when no rule rejects it.\n\n"
                     "Archive records:"
                 )
-            tail = "Question: " + question + "\nReply with only Yes or No."
+            tail = (
+                "Question: " + question
+                + "\nOutput exactly one word: Yes or No. Do not use Markdown, bold, quotes, "
+                  "punctuation, code blocks, or any explanation."
+            )
             avoid_stations: set[str] = set()
             avoid_batches: set[str] = set()
             forbidden_values: set[str] = set()

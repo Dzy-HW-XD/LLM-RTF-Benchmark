@@ -1,6 +1,6 @@
 {
   "schema": "llm-rtf-hard-quality-report/v1",
-  "generated_utc": "2026-12-29T07:38:29Z",
+  "generated_utc": "2026-12-29T09:27:38Z",
   "dataset": "/home/dzy/LLM-RTF-Benchmark/dataset_hard_v1",
   "pilot": true,
   "original_v2_unchanged": true,

@@ -157,7 +157,7 @@ def validate_rows(rows: list[dict], variant: str, *, tokenizer=None) -> dict[str
             if answer not in ("Yes", "No"):
                 errors.append(f"{sid}: P2 answer is not Yes/No")
             yes_no[answer] += 1
-            if "Reply with only Yes or No." not in prompt:
+            if "Reply with only Yes or No." not in prompt and "Output exactly one word: Yes or No." not in prompt:
                 errors.append(f"{sid}: missing Yes/No instruction")
             for block in md.get("evidence_blocks", []):
                 if prompt.count(block) != 1:

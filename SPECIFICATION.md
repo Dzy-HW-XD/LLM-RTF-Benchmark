@@ -450,8 +450,8 @@ under `dataset_hard_v1/` with its own version labels:
   ground-truth recomputation and pair checks; `reports/hard_validation_report.json`
   and `reports/hard_quality_report.json` record the pilot quality results.
 * **Pilot model results (full 200 samples/variant/model, 0 errors):** strict exact /
-  counterfactual Pair Accuracy: `P2-Hard-v1` qwen3.8-27b 56.0% / 25.0%,
-  qwen3.8-27b-1 88.0% / 77.0%; `P2-Challenge-v1` 90.0% / 80.0% vs 90.5% / 81.0% (unambiguous rule priority and eligibility in prompt);
+  counterfactual Pair Accuracy: `P2-Hard-v1` qwen3.8-27b 67.5% / 35.0%,
+  qwen3.8-27b-1 85.5% / 72.0%; `P2-Challenge-v1` 98.5% / 97.0% vs 90.0% / 80.0% (unambiguous rules, eligibility, and one-word output format in prompt);
   `P3-Hard-v1` 94.0% / 92.0% vs 99.0% / 99.0%; `P3-Challenge-v1` 92.0% / 84.0%
   vs 99.5% / 99.0% (explicit no-symbol output requirement). Full analysis in
   `docs/hard_pilot_results.md` and `reports/hard_pilot_analysis.json`.

@@ -35,7 +35,9 @@ Three task types, balanced across the 100 pairs:
 | `temporal_state` | 66 | 4–6 dated state changes (approved/suspended), an explicit eligibility rule (most recent status on the question date; a change takes effect on its date) + question on a specific date; counterfactual moves the question date across one state transition. |
 
 Yes/No is exactly 100 / 100. Distractor notes: 0 / 4 / 8 / 12 (50 each).
-Rules and questions were rewritten to state eligibility criteria explicitly.
+Rules and questions were rewritten to state eligibility criteria explicitly, and
+the output instruction is "Output exactly one word: Yes or No. Do not use Markdown,
+bold, quotes, punctuation, code blocks, or any explanation."
 Context lengths 8,192 / 16,384 / 32,768 are balanced across pairs (mean ≈ 19,087 tokens).
 `changed_fact` is recorded per pair; the pair's question, distractor count and
 position are identical on both sides.
@@ -49,7 +51,9 @@ cannot override). The prompt explicitly states the priority order and the
 application order: **start with General Rule, let Exception override it when
 Exception applies, then let Restriction override both when Restriction applies; a
 node is deployable exactly when no rule rejects it.** The question asks "Is
-<node> eligible for deployment? Answer Yes exactly when no rule rejects it."
+<node> eligible for deployment? Answer Yes exactly when no rule rejects it." The
+output instruction is "Output exactly one word: Yes or No. Do not use Markdown,
+bold, quotes, punctuation, code blocks, or any explanation."
 Rule order is shuffled per pair. The counterfactual flips only `security_failure`
 (No ↔ Yes), while failed-inspection and waiver facts stay fixed. Yes/No 100 / 100.
 Earlier prompt versions were discarded; results in `docs/hard_pilot_results.md`

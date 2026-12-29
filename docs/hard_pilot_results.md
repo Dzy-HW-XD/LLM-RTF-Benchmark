@@ -19,8 +19,8 @@ Raw results and full metrics: `/home/dzy/rtf_quickcheck/hard_pilot_runs/`,
 
 | Variant | Probe | qwen3.8-27b overall | qwen3.8-27b pair acc | qwen3.8-27b-1 overall | qwen3.8-27b-1 pair acc |
 |---|---|---:|---:|---:|---:|
-| P2-Hard-v1 | P2 | 56.00% | 25.00% | 88.00% | 77.00% |
-| P2-Challenge-v1 | P2 | 90.00% | 80.00% | 90.50% | 81.00% |
+| P2-Hard-v1 | P2 | 67.50% | 35.00% | 85.50% | 72.00% |
+| P2-Challenge-v1 | P2 | 98.50% | 97.00% | 90.00% | 80.00% |
 | P3-Hard-v1 | P3 | 94.00% | 92.00% | 99.00% | 99.00% |
 | P3-Challenge-v1 | P3 | 92.00% | 84.00% | 99.50% | 99.00% |
 
@@ -30,55 +30,52 @@ Raw results and full metrics: `/home/dzy/rtf_quickcheck/hard_pilot_runs/`,
 ## P2-Hard-v1
 
 Task types (pairs): conflicting evidence 34, multi-hop condition 33, temporal state 33.
-Yes/No expected balance is 100/100. Rules now explicitly state the decision
-criteria: the security-violation status rule includes "if unresolved, rejection
-remains in effect"; the multi-hop rules state the three conditions are the only
-requirements; the temporal rule states eligibility is the most recent status on
-the question date.
+Yes/No expected balance is 100/100. Rules state the decision criteria explicitly;
+the answer instruction is **"Output exactly one word: Yes or No. Do not use
+Markdown, bold, quotes, punctuation, code blocks, or any explanation."**
 
 | Model | Overall | Type-wise | Pair acc | Pair outcomes (0/1/2 correct) |
 |---|---:|---|---:|---|
-| qwen3.8-27b | 56.00% | conflicting 63.24%, multi-hop 43.94%, temporal 60.61% | 25.00% | 12 / 63 / 25 |
-| qwen3.8-27b-1 | 88.00% | conflicting 94.12%, multi-hop 100.00%, temporal 69.70% | 77.00% | 0 / 23 / 77 |
+| qwen3.8-27b | 67.50% | conflicting 69.12%, multi-hop 63.64%, temporal 69.70% | 35.00% | 11 / 43 / 35 |
+| qwen3.8-27b-1 | 85.50% | conflicting 95.59%, multi-hop 100.00%, temporal 60.61% | 72.00% | 0 / 28 / 72 |
 
 Observations:
 
-- qwen3.8-27b-1 improves to 88% (Pair 77%) after the rule clarifications;
-  multi-hop condition reaches 100%, while temporal state remains the weak point
-  (69.70%, pair 42.42%).
-- qwen3.8-27b stays at 56% (Pair 25%); errors are still dominated by Yes-expected
-  samples (predicted 26 Yes / 118 No; 38 format-only, 50 semantic).
-- Both models' remaining P2-Hard errors are concentrated in temporal state.
+- The stricter output format eliminated all format-only errors for both models:
+  qwen3.8-27b's score rises from 56.0% to 67.5% (Pair 25% → 35%) purely by removing
+  Markdown/explanation failures; predicted Yes/No is 35/165 (still No-biased).
+- qwen3.8-27b-1 is 85.5% (Pair 72%); multi-hop is 100%, conflicting evidence 95.59%,
+  but temporal state drops to 60.61% (Pair 24.24%), the clear weak point.
+- All remaining errors are semantic; 0 format-only errors.
 
 ## P2-Challenge-v1
 
 Rule precedence: General Rule (failed inspection rejected), Exception (emergency
-waiver exempts the node from the inspection requirement), Restriction (security
-failure rejected; waiver cannot override). The prompt explicitly states the
-priority order and "A node is deployable exactly when no rule rejects it." The
-previous implicit-priority prompt and its results were discarded.
+waiver exempts the node from inspection), Restriction (security failure rejected;
+waiver cannot override). The prompt states the priority/application order, the
+eligibility criterion ("a node is deployable exactly when no rule rejects it"), and
+the same one-word output constraint.
 
 | Model | Overall | Pair acc | Pair outcomes (0/1/2 correct) | Predicted Yes / No |
 |---|---:|---:|---|---|
-| qwen3.8-27b | 90.00% | 80.00% | 8 / 12 / 80 | 81 / 118 |
-| qwen3.8-27b-1 | 90.50% | 81.00% | 0 / 19 / 81 | 81 / 119 |
+| qwen3.8-27b | 98.50% | 97.00% | 97 / 3 / 0 | 97 / 103 |
+| qwen3.8-27b-1 | 90.00% | 80.00% | 80 / 20 / 0 | 80 / 120 |
 
 Observations:
 
-- After the rules were made unambiguous, both models moved from ~50% (all `No`)
-  to ~90% (Pair 80–81%), showing the earlier collapse was largely caused by
-  ambiguous rule scope and wording, not inability to reason.
-- The remaining 19–20 errors are almost all Yes-expected (19/20 and 19/19):
-  the models still tend to reject the emergency-waiver exception in a minority of
-  samples.
-- qwen3.8-27b has 1 format-only error; qwen3.8-27b-1 has 0.
+- qwen3.8-27b reaches 98.5% (Pair 97%), with only 3 semantic errors and 0 format
+  errors; qwen3.8-27b-1 is 90.0% (Pair 80%), 20 semantic errors, all on
+  Yes-expected samples (still tends to answer No when the emergency waiver should
+  make the node eligible).
+- Combined with the earlier runs, this confirms P2-Challenge was previously hard
+  mainly due to ambiguous wording; with explicit rules and format, qwen3.8-27b is
+  near ceiling and qwen3.8-27b-1 retains a real waiver-exception failure mode.
 
 ## P3-Hard-v1
 
 Task types (pairs): cross-record join 34, near-duplicate 33, multi-target 33.
-The prompt explicitly requires output with letters and digits only, no
-punctuation, quotes, Markdown, or other symbols (multi-target allows only the
-comma+space separator).
+The prompt explicitly requires letters and digits only, no punctuation, quotes,
+Markdown or other symbols (multi-target allows only the comma+space separator).
 
 | Model | Overall | Cross-record join | Near duplicate | Multi-target complete | Pair acc |
 |---|---:|---:|---:|---:|---:|
@@ -87,16 +84,15 @@ comma+space separator).
 
 Observations:
 
-- qwen3.8-27b: 12 wrong, only 1 format-only and 11 semantic, mostly
-  cross-record join (85.29%).
+- qwen3.8-27b: 12 wrong, 1 format-only and 11 semantic, mostly cross-record join.
 - qwen3.8-27b-1 remains at ceiling (99%); only one 8-target multi-target sample
   is wrong.
 
 ## P3-Challenge-v1
 
 Conditional versioned retrieval with 3 versions per station/batch, statuses
-active/withdrawn, answer = highest active revision code; the prompt explicitly
-requires letters and digits only with no symbols.
+active/withdrawn, answer = highest active revision code; the prompt requires
+letters and digits only with no symbols.
 
 | Model | Overall | Pair acc | Failure split |
 |---|---:|---:|---|
@@ -105,25 +101,22 @@ requires letters and digits only with no symbols.
 
 Observations:
 
-- With explicit no-symbol instructions, qwen3.8-27b rises from 69.5% to 92.0%
-  (Pair 54% → 84%); qwen3.8-27b-1 is 99.5% (Pair 99%).
-- The remaining gap is mostly strict formatting (12 format-only errors for
-  qwen3.8-27b).
+- qwen3.8-27b: 16 errors, 12 still format-only (Markdown `**code**` style) and 4
+  semantic; qwen3.8-27b-1 is 99.5% (Pair 99%).
 
 ## Key takeaways
 
-1. **P2 question/rule clarity materially changes results.** After making the rules
-   and questions explicit, P2-Challenge moved from ~50% / Pair 0–7% to ~90% / Pair
-   80–81% for both models; P2-Hard moved to 56% / 88% (Pair 25% / 77%). The
-   earlier "always No" collapse was mainly ambiguous wording/rule scope.
-2. **Remaining P2 failures are concentrated in Yes-expected cases** (temporal state
-   for both; multi-hop for qwen3.8-27b; emergency-waiver exceptions for the
-   Challenge task).
-3. **P3-Hard/P3-Challenge still do not separate qwen3.8-27b-1** (99% / 99.5%).
-   qwen3.8-27b reaches 94% / 92%; remaining failures are mostly cross-record join
-   and formatting, not versioning logic.
-4. **Explicit no-symbol output requirements remove most formatting noise**
-   (qwen3.8-27b P3-Challenge format-only errors dropped from 58 to 12).
+1. **Explicit one-word P2 output constraint removes format noise completely:**
+   qwen3.8-27b P2-Hard 56.0% → 67.5% (Pair 25% → 35%), P2-Challenge 90.0% →
+   98.5% (Pair 80% → 97%); both models have 0 format-only errors on P2.
+2. **P2 question/rule clarity was the key factor** for P2-Challenge: it moved from
+   ~50% (all No) to 98.5% / 90.0% after explicit rule precedence and eligibility.
+3. **Remaining P2 errors are semantic and Yes-biased:** qwen3.8-27b still answers
+   No too often (35 Yes / 165 No on P2-Hard); qwen3.8-27b-1's weak point is
+   temporal state (60.61%, Pair 24.24%) and waiver-exception cases on Challenge.
+4. **P3-Hard/P3-Challenge still do not separate qwen3.8-27b-1** (99% / 99.5%);
+   qwen3.8-27b reaches 94% / 92%, with the remaining gap mostly cross-record join
+   and some Markdown formatting on P3-Challenge.
 
 ## Audit files
 

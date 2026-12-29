@@ -119,8 +119,8 @@ an additive pilot lives at `/home/dzy/LLM-RTF-Benchmark/dataset_hard_v1/`
   [docs/hard_pilot_results.md](docs/hard_pilot_results.md),
   [reports/hard_pilot_analysis.json](reports/hard_pilot_analysis.json).
   Headline exact / counterfactual Pair Accuracy:
-  - `P2-Hard-v1`: 56.0% / 25.0% (qwen3.8-27b) vs 88.0% / 77.0% (qwen3.8-27b-1)
-  - `P2-Challenge-v1`: 90.0% / 80.0% vs 90.5% / 81.0%
+  - `P2-Hard-v1`: 67.5% / 35.0% (qwen3.8-27b) vs 85.5% / 72.0% (qwen3.8-27b-1)
+  - `P2-Challenge-v1`: 98.5% / 97.0% vs 90.0% / 80.0%
   - `P3-Hard-v1`: 94.0% / 92.0% vs 99.0% / 99.0%
   - `P3-Challenge-v1`: 92.0% / 84.0% vs 99.5% / 99.0%
 
