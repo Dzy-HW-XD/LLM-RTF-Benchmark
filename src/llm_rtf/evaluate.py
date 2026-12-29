@@ -41,9 +41,29 @@ from typing import Any
 
 from .config import DATASET_VERSION, EVAL_PARTITION
 from .generate import probe_dir
+from .hard_config import HARD_VARIANTS
 from .scoring import score_sample
 
 PROBE_MAX_TOKENS = {"P1": 128, "P2": 64, "P3": 128}
+
+
+def probe_dir_for_variant(variant: str | None) -> str | None:
+    """Directory for an additive hard variant (e.g. P2-Hard-v1), else None."""
+    if not variant:
+        return None
+    meta = HARD_VARIANTS.get(variant)
+    if not meta:
+        raise SystemExit(f"unknown --variant {variant!r}; choose one of {sorted(HARD_VARIANTS)}")
+    return meta["directory"]
+
+
+def dataset_version_for_variant(variant: str | None) -> str:
+    if variant:
+        meta = HARD_VARIANTS.get(variant)
+        if not meta:
+            raise SystemExit(f"unknown --variant {variant!r}")
+        return meta["version"]
+    return DATASET_VERSION
 RETRYABLE_HTTP_STATUS = {408, 425, 429, 500, 502, 503, 504}
 CORE_PAYLOAD_KEYS = {"model", "messages", "temperature", "top_p", "max_tokens", "seed", "stream"}
 ERROR_BODY_LIMIT = 1000
@@ -99,12 +119,23 @@ def _post(url: str, payload: dict, timeout: int, headers: dict[str, str] | None 
         return json.loads(r.read().decode("utf-8"))
 
 
-def load_rows(dataset: Path, probe: str, split: str = EVAL_PARTITION) -> list[dict]:
+def load_rows(dataset: Path, probe: str, split: str = EVAL_PARTITION,
+              variant: str | None = None) -> list[dict]:
     if split != EVAL_PARTITION:
         raise SystemExit(f"v2.0.0 only contains the {EVAL_PARTITION!r} partition")
-    path = dataset / probe_dir(probe) / f"{split}.jsonl"
+    directory = probe_dir_for_variant(variant) or probe_dir(probe)
+    if variant:
+        expected_probe = HARD_VARIANTS[variant]["probe"]
+        if expected_probe != probe:
+            raise SystemExit(f"variant {variant} expects --probe {expected_probe}, got {probe}")
+    path = dataset / directory / f"{split}.jsonl"
+    if not path.exists():
+        raise SystemExit(f"dataset split file not found: {path}")
     with path.open(encoding="utf-8") as f:
-        return [json.loads(line) for line in f]
+        rows = [json.loads(line) for line in f]
+    if variant and rows and rows[0].get("probe_type") != HARD_VARIANTS[variant]["probe"]:
+        raise SystemExit(f"variant {variant} dataset has unexpected probe_type {rows[0].get('probe_type')}")
+    return rows
 
 
 def expected_tokens_for(row: dict, args: argparse.Namespace) -> int:
@@ -199,6 +230,21 @@ def select_rows(rows: list[dict], *, sample_n: int | None, stratify: bool,
     """
     if not sample_n or sample_n >= len(rows):
         return list(rows)
+    # Pair-safe selection for counterfactual datasets: keep both members of a
+    # selected pair together so pair accuracy is computable. This applies even
+    # without --stratify; non-paired datasets fall through to the legacy logic.
+    by_pair: dict[str, list[dict]] = {}
+    for r in rows:
+        pid = (r.get("metadata") or {}).get("pair_id")
+        if pid:
+            by_pair.setdefault(pid, []).append(r)
+    if by_pair and all(len(v) == 2 for v in by_pair.values()) and len(rows) == 2 * len(by_pair):
+        pairs = [list(v) for v in by_pair.values()]
+        rng = random.Random(seed)
+        rng.shuffle(pairs)
+        n_pairs = min(len(pairs), max(1, sample_n // 2))
+        chosen = pairs[:n_pairs]
+        return [r for pair in chosen for r in pair][:sample_n]
     rng = random.Random(seed)
     if not stratify:
         return rng.sample(rows, sample_n)
@@ -500,9 +546,13 @@ def _manifest_payload(args: argparse.Namespace, rows: list[dict], latest: dict[s
         "sample_seed": int(getattr(args, "sample_seed", 20261222)),
         "selected_sha256": selected_sha,
     })
+    variant = getattr(args, "variant", None)
+    variant_meta = HARD_VARIANTS.get(variant, {}) if variant else {}
     return {
         "schema": "llm-rtf-run-manifest/v1",
-        "dataset_version": DATASET_VERSION,
+        "dataset_version": dataset_version_for_variant(variant),
+        "variant": variant,
+        "variant_meta": variant_meta or None,
         "generated_utc": _utc_now(),
         "run_id": getattr(args, "run_id", None),
         "run_label": getattr(args, "run_label", None) or getattr(args, "model", None),
@@ -621,9 +671,11 @@ def summarize(rows: list[dict]) -> dict[str, Any]:
 def build_parser(*, default_dataset: str | None = None, default_out: str = "runs") -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     if default_dataset is None:
-        p.add_argument("--dataset", required=True, help="Path to dataset_v2.0.0 directory")
+        p.add_argument("--dataset", required=True, help="Path to dataset_v2.0.0 or dataset_hard_v1 directory")
     else:
-        p.add_argument("--dataset", default=default_dataset, help="Path to dataset_v2.0.0 directory")
+        p.add_argument("--dataset", default=default_dataset, help="Path to dataset_v2.0.0 or dataset_hard_v1 directory")
+    p.add_argument("--variant", default=None, choices=sorted(HARD_VARIANTS),
+                   help="Optional additive hard/challenge variant (e.g. P2-Hard-v1); selects its directory/version.")
     p.add_argument("--probe", choices=["P1", "P2", "P3", "P4"], required=True)
     p.add_argument("--split", default=EVAL_PARTITION, choices=[EVAL_PARTITION])
     p.add_argument("--model", required=True, help="Served/API model name sent in the request")
@@ -708,7 +760,7 @@ def run_cli(args: argparse.Namespace) -> dict:
     args._p4_expected_tokens_source = None
     if getattr(args, "p4_expected_tokens_file", None):
         args._p4_expected_tokens, args._p4_expected_tokens_source = _load_p4_expected_tokens(args.p4_expected_tokens_file)
-    rows = load_rows(Path(args.dataset), args.probe, args.split)
+    rows = load_rows(Path(args.dataset), args.probe, args.split, variant=getattr(args, "variant", None))
     eligible, counts = classify_rows(rows, args)
     selected = select_rows(eligible, sample_n=args.sample_n or None, stratify=args.stratify,
                            seed=getattr(args, "sample_seed", 20261222))
@@ -728,7 +780,8 @@ def run_cli(args: argparse.Namespace) -> dict:
     summary.update({
         "run_id": args.run_id,
         "run_label": args.run_label,
-        "dataset_version": DATASET_VERSION,
+        "dataset_version": dataset_version_for_variant(getattr(args, "variant", None)),
+        "variant": getattr(args, "variant", None),
         "endpoint": args.endpoint,
         "requested_model": args.model,
         "reasoning_effort": getattr(args, "reasoning_effort", None),

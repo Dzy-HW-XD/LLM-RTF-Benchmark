@@ -174,3 +174,23 @@ errors are retried with exponential backoff; permanent 4xx errors are recorded
 once as error rows. `scripts/build_api_evaluation_summary.py` builds the website
 summary; `scripts/summarize_api_runs.py` groups arbitrary runs by manifest
 `run_label` without touching the published summary.
+
+## Additive P2/P3 hard/challenge pilot
+
+The additive pilot is independent of the current API results above. Generate it
+with `scripts/generate_hard_datasets.py`, validate it with
+`python -m llm_rtf.hard_validate --dataset dataset_hard_v1 --tokenizer-path ...`,
+and evaluate a variant with the same API runner:
+
+```bash
+python scripts/run_inference.py --dataset dataset_hard_v1 \
+  --variant P2-Hard-v1 --probe P2 --split eval \
+  --model qwen3.8-27b --endpoint http://10.130.15.29:9862/v1 \
+  --reasoning-effort none --max-context 262144 \
+  --run-id hard_p2 --run-label qwen38-hard-p2 --out runs_hard --concurrency 16
+python scripts/evaluate_hard.py --runs-dir runs_hard --out reports/hard_evaluation.json
+```
+
+See [docs/hard_p2_p3.md](hard_p2_p3.md) and
+[SPECIFICATION.md](../SPECIFICATION.md) §7.2 for task definitions, pair metadata
+and quality results.

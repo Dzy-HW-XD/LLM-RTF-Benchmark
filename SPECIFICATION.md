@@ -397,6 +397,54 @@ keeps the protocol above unchanged and adds deployment-aware bookkeeping:
   coverage and deployment provenance without modifying the published
   `summary/summary.json`.
 
+## 7.2 Additive P2/P3 Hard & Challenge pilot (v2.0.0-compatible)
+
+The original v2.0.0 P2/P3 items, `p2_yes_no` / `p3_retrieval` scorers and the
+v2.0.0 evaluation results remain unchanged. A separate additive pilot lives
+under `dataset_hard_v1/` with its own version labels:
+
+| Variant | Probe | Samples | Counterfactual pairs | Task types |
+|---|---|---:|---:|---|
+| `P2-Hard-v1` | P2 | 200 | 100 | conflicting evidence, multi-hop condition, temporal state |
+| `P2-Challenge-v1` | P2 | 200 | 100 | rule precedence (general rule / exception / restriction) |
+| `P3-Hard-v1` | P3 | 200 | 100 | cross-record join (2–5 hops + decoy chain), near duplicates, multi-target (2–8) |
+| `P3-Challenge-v1` | P3 | 200 | 100 | conditional versioned retrieval (highest active revision) |
+
+* **Schema:** same top-level fields as v2.0.0; `probe_type` is P2/P3, scorer is
+  `p2_yes_no` / `p3_retrieval`, answers keep the strict Yes/No and exact-string
+  format. `dataset_version` is the variant label; `split="eval"` is retained for
+  pipeline compatibility; `metadata.pilot=true` identifies the pilot.
+* **Structured ground truth:** each row stores `metadata.ground_truth =
+  {answer, spec, key_facts}` from the structured data used to render the prompt;
+  `metadata.records`, `metadata.question`, `metadata.evidence_blocks` preserve
+  the rendered evidence for independent verification.
+* **Counterfactual pairs:** every variant has 100 pairs. Both members share
+  `pair_id` and split; exactly one key fact in `key_facts` and one record (or
+  the question) differ, and `original_answer` / `counterfactual_answer` differ.
+  Pair Accuracy = number of pairs where both members are strictly correct /
+  total complete pairs.
+* **P2-Hard-v1:** Yes/No 100/100; distractor notes 0/4/8/12 (50 each); contexts
+  8,192/16,384/32,768; 5-record conflicting evidence, 3-rule multi-hop chain
+  with shuffled order, or 4–6 dated state transitions.
+* **P2-Challenge-v1:** three-level rule precedence with shuffled rule order;
+  counterfactual flips only the security-failure fact.
+* **P3-Hard-v1:** cross-record join chains of depth 2–5 with a similar-but-wrong
+  decoy chain (near-duplicate station name and different refs); near-duplicate
+  records differing only in station/batch/revision/code; multi-target retrieval
+  for 2–8 stations in fixed output order.
+* **P3-Challenge-v1:** 3 versions per station/batch with `active` / `withdrawn`
+  statuses; answer is the highest-revision active code; counterfactual changes
+  only that code.
+* **Evaluation:** `llm_rtf.evaluate` / `scripts/run_inference.py` accept
+  `--variant <label>` to select the variant directory/version. `--sample-n`
+  selection is pair-safe for paired datasets. `scripts/evaluate_hard.py` reports
+  strict exact match plus difficulty/type-wise accuracy, Yes/No balance,
+  counterfactual Pair Accuracy, evidence-position sensitivity, P3 per-target /
+  join / near-duplicate / multi-target / versioned accuracy and metadata
+  summaries. `llm_rtf.hard_validate` performs independent programmatic
+  ground-truth recomputation and pair checks; `reports/hard_validation_report.json`
+  and `reports/hard_quality_report.json` record the pilot quality results.
+
 ## 8. Limitations and responsible interpretation
 
 * Results are for these two model/checkpoint/serving configurations only, on

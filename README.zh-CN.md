@@ -87,6 +87,30 @@ user 与 assistant 起始标记），验证脚本会重新分词核对每一条�
 重数据（约 4.6 GB 的 JSONL）只保存在数据服务器上；Git 仓库只包含代码、
 轻量报告、网站与少量示例。
 
+## P2/P3 Hard & Challenge 增量试点集
+
+为解决 P2/P3 的准确率饱和问题，在不修改原始 v2.0.0 数据集的前提下，新增增量试点集
+`/home/dzy/LLM-RTF-Benchmark/dataset_hard_v1/`：
+
+| 变体 | 样本数 | 反事实对 | 任务类型 |
+|---|---:|---:|---|
+| `P2-Hard-v1` | 200 | 100 | 冲突证据、多跳条件、时间状态 |
+| `P2-Challenge-v1` | 200 | 100 | 规则优先级（General / Exception / Restriction） |
+| `P3-Hard-v1` | 200 | 100 | 跨记录关联（2–5 跳 + 干扰链）、近似实体、多目标（2–8 个） |
+| `P3-Challenge-v1` | 200 | 100 | 条件版本检索（最高 active 版本） |
+
+- 原始 P2/P3 数据与评分定义完全保留；新数据位于独立目录，使用独立版本标识
+  `P2-Hard-v1` / `P2-Challenge-v1` / `P3-Hard-v1` / `P3-Challenge-v1`。
+- 每个变体包含 100 个反事实对（200 条）：两个样本只改变一个关键事实，答案一定变化，
+  且同一对始终在同一划分（`split="eval"`，`metadata.pilot=true`）。
+- 现有评测脚本支持 `--variant <label>`；`scripts/evaluate_hard.py` 在严格 exact match 之外
+  报告难度/类型准确率、Yes/No 平衡、反事实 Pair Accuracy 与证据位置敏感性。
+- 质量报告见 [reports/hard_quality_report.json](reports/hard_quality_report.json)，
+  验证报告见 [reports/hard_validation_report.json](reports/hard_validation_report.json)：
+  800 条全部通过独立 Ground Truth 重算（100%），0 重复 Prompt，0 长度错误，
+  400/400 对通过单事实变化检查。设计与冒烟诊断见 [docs/hard_p2_p3.md](docs/hard_p2_p3.md)。
+- 该试点集尚未完成 200 条全量模型评测，README 不报告其模型分数。
+
 ## 当前 API 评测结果
 
 结果全部来自真实运行：两个 API 部署通过 OpenAI 兼容接口（LiteLLM 网关 → 上游 vLLM）

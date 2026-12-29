@@ -1,0 +1,22 @@
+{
+  "dataset": "dataset_hard_v1",
+  "dataset_version": "hard-p2-p3-v1",
+  "pilot": true,
+  "original_v2_unchanged": true,
+  "variants": [
+    {"label": "P2-Hard-v1", "probe": "P2", "samples": 200, "pairs": 100, "task_types": ["conflicting_evidence", "multi_hop_condition", "temporal_state"]},
+    {"label": "P2-Challenge-v1", "probe": "P2", "samples": 200, "pairs": 100, "task_types": ["rule_precedence"]},
+    {"label": "P3-Hard-v1", "probe": "P3", "samples": 200, "pairs": 100, "task_types": ["cross_record_join", "near_duplicate", "multi_target"]},
+    {"label": "P3-Challenge-v1", "probe": "P3", "samples": 200, "pairs": 100, "task_types": ["conditional_versioned_retrieval"]}
+  ],
+  "total_samples": 800,
+  "total_pairs": 400,
+  "validation_report": "reports/hard_validation_report.json",
+  "quality_report": "reports/hard_quality_report.json",
+  "dataset_manifest": "reports/hard_dataset_manifest.json",
+  "dataset_metadata": "reports/hard_dataset_metadata.json",
+  "ground_truth_pass_rate": 1.0,
+  "errors": 0,
+  "duplicate_prompts": 0,
+  "notes": "Additive pilot; original v2.0.0 P2/P3 are not modified. Full 200-sample pilot not yet evaluated; smoke API check only."
+}

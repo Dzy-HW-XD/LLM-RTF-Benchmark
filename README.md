@@ -155,6 +155,10 @@ meaningful.
 │   ├── generate.py          deterministic generation of P1–P4 + CLI
 │   ├── validate.py          structural, P4-grid and token-length validator
 │   ├── scoring.py           four deterministic scorers
+│   ├── hard_config.py       additive P2/P3 hard/challenge constants
+│   ├── hard_generate.py     P2/P3 hard/challenge generator + counterfactual pairs
+│   ├── hard_validate.py     independent hard-dataset ground-truth validator
+│   ├── hard_metrics.py      hard-run metrics (pair / type / position slices)
 │   └── evaluate.py          OpenAI-compatible evaluation client
 ├── scripts/
 │   ├── generate_dataset.py  parallel full-dataset generation + SHA-256 manifest
@@ -167,6 +171,9 @@ meaningful.
 │   ├── build_walkthrough.py one real eval item per probe (prompt, answer, two API deployments' outputs)
 │   ├── build_quick_check.py render the skill's copy-paste prompt and answer key
 │   ├── build_agent_quick_start.py  write the short agent prompt (agent-quick-start.md)
+│   ├── generate_hard_datasets.py   additive P2/P3 hard/challenge pilot generator
+│   ├── evaluate_hard.py            hard-run metrics (type / pair / position slices)
+│   ├── build_hard_quality_report.py  hard-dataset quality report
 │   └── build_public_site_data.py  build website data payloads from reports
 ├── .github/skills/llm-rtf-quick-check/  portable Quick Check Agent Skill (four real eval items)
 ├── templates/template_library.json
@@ -291,6 +298,36 @@ Bearer` header and is never written to results, manifests or summaries.
   fingerprints without overwriting the published `summary/summary.json`.
 - **`scripts/run_inference.py`** accepts the same flags and remains backwards
   compatible with the published local-vLLM commands.
+
+## P2/P3 Hard & Challenge pilot (additive)
+
+To address ceiling effects on P2/P3 without changing the original v2.0.0 dataset,
+an additive pilot dataset lives at `/home/dzy/LLM-RTF-Benchmark/dataset_hard_v1/`:
+
+| Variant | Samples | Pairs | Task types |
+|---|---:|---:|---|
+| `P2-Hard-v1` | 200 | 100 | conflicting evidence, multi-hop conditions, temporal state |
+| `P2-Challenge-v1` | 200 | 100 | rule precedence (general rule / exception / restriction) |
+| `P3-Hard-v1` | 200 | 100 | cross-record join (2–5 hops + decoy chain), near duplicates, multi-target (2–8) |
+| `P3-Challenge-v1` | 200 | 100 | conditional versioned retrieval (highest active revision) |
+
+- The original P2/P3 data and scoring definitions are **untouched**; these
+  variants use their own directories and version labels.
+- Every variant has 100 counterfactual pairs (200 rows): one key fact changes
+  between the pair members, the expected answer always changes, and both members
+  stay in the same split (`eval`; `metadata.pilot=true`).
+- `llm_rtf.evaluate` / `scripts/run_inference.py` accept `--variant
+  <label>` (e.g. `--dataset dataset_hard_v1 --variant P2-Hard-v1 --probe P2`).
+  `scripts/evaluate_hard.py` reports strict exact match plus difficulty/type-wise
+  accuracy, Yes/No balance, counterfactual Pair Accuracy and evidence-position
+  sensitivity.
+- Quality report: [reports/hard_quality_report.json](reports/hard_quality_report.json)
+  and validation: [reports/hard_validation_report.json](reports/hard_validation_report.json).
+  All 800 pilot rows pass independent ground-truth recomputation (100%), 0
+  duplicate prompts, 0 context-length errors, 400/400 pairs pass single-fact
+  checks. Design and smoke diagnostics: [docs/hard_p2_p3.md](docs/hard_p2_p3.md).
+- The full 200-sample pilot has not yet been evaluated against models; the
+  README does not report hard-dataset model scores.
 
 ## Current API evaluation
 
