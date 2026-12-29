@@ -96,9 +96,8 @@ prompts, answers or budgets to compensate.
    see "Reasoning models: turn thinking off" above.
 3. The runner sends each item's original `system_prompt` and `user_prompt` as two
    chat messages, with `temperature=0.0`, `top_p=1.0`, `seed=20261222`, `stream=false`
-   and the published per-item `max_tokens`: P1 128, P2 64, P3 128, P4 756
-   (`expected_output_tokens` 500 + 256). It never puts an expected answer into a
-   request and never truncates a prompt.
+   and the fixed Quick Check per-item `max_tokens`: P1 128, P2 64, P3 128, P4 756.
+   It never puts an expected answer into a request and never truncates a prompt.
 4. If `--max-context N` is set, an item is skipped (and reported as skipped, not
    wrong) when `context_length + max_tokens > N`. The P1 item needs at least
    16,512 tokens of context; all four need about 33K tokens in total.

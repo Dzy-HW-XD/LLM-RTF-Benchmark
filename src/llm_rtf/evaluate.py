@@ -29,6 +29,7 @@ import argparse
 import concurrent.futures
 import hashlib
 import json
+import math
 import os
 import random
 import re
@@ -106,10 +107,22 @@ def load_rows(dataset: Path, probe: str, split: str = EVAL_PARTITION) -> list[di
         return [json.loads(line) for line in f]
 
 
+def expected_tokens_for(row: dict, args: argparse.Namespace) -> int:
+    """Expected P4 output token count for this sample.
+
+    Uses ``--p4-expected-tokens-file`` when supplied (for example Gemma 4
+    tokenizer counts), otherwise the dataset's Qwen2.5 ``expected_output_tokens``.
+    """
+    override = getattr(args, "_p4_expected_tokens", None)
+    if override and row.get("sample_id") in override:
+        return int(override[row["sample_id"]])
+    return int(row.get("metadata", {}).get("expected_output_tokens", 0) or 0)
+
+
 def p4_required_tokens(row: dict, args: argparse.Namespace) -> int:
     """Estimated tokens needed for the golden P4 output under the adaptive policy."""
     import math
-    expected = int(row.get("metadata", {}).get("expected_output_tokens", 0) or 0)
+    expected = expected_tokens_for(row, args)
     scale = float(getattr(args, "p4_expected_token_scale", 1.0) or 1.0)
     margin = max(0, int(getattr(args, "p4_margin_tokens", 1024) or 0))
     return int(math.ceil(expected * scale)) + margin
@@ -131,7 +144,7 @@ def budget_for(row: dict, args: argparse.Namespace) -> int:
         policy = getattr(args, "p4_budget_policy", "expected_plus_margin")
         margin = max(0, int(getattr(args, "p4_margin_tokens", 1024) or 0))
         if policy == "expected_plus_margin":
-            return max(512, int(row["metadata"].get("expected_output_tokens", 0)) + margin)
+            return max(512, expected_tokens_for(row, args) + margin)
         max_context = int(getattr(args, "max_context", 131072))
         reserve = max(0, int(getattr(args, "p4_prompt_reserve_tokens", 512) or 0))
         context_budget = max(1, max_context - int(row["context_length"]) - reserve)
@@ -254,59 +267,123 @@ def _reasoning_from_usage(usage: dict) -> int | None:
     return None
 
 
+def _is_exact_golden_prefix(output: str, expected: str) -> bool:
+    got = (output or "").strip("\r\n")
+    return bool(got) and len(got) < len(expected) and expected.startswith(got)
+
+
 def run_one(row: dict, endpoint: str, model: str, args: argparse.Namespace) -> dict:
-    max_tokens = budget_for(row, args)
-    payload = build_payload(row, model, max_tokens, args)
+    requested_budget = budget_for(row, args)
+    current_budget = requested_budget
     url = chat_completions_url(endpoint)
     api_key = getattr(args, "api_key", None)
     headers = build_headers(api_key)
     timeout = int(getattr(args, "timeout", 3600))
     max_attempts = 1 + max(0, int(getattr(args, "max_retries", 2)))
     backoff = float(getattr(args, "retry_backoff", 1.0))
+    t_start = time.time()
 
-    t0 = time.time()
-    error: str | None = None
-    http_status: int | None = None
-    err_body: str | None = None
-    response_model: str | None = None
-    system_fingerprint: str | None = None
-    response_id: str | None = None
-    output, reasoning, finish, usage = "", "", None, {}
-    attempts = 0
-    for attempt in range(1, max_attempts + 1):
-        attempts = attempt
-        error = None
-        http_status = None
-        err_body = None
-        try:
-            resp = _post(url, payload, timeout, headers)
-            choice = resp["choices"][0]
-            msg = choice.get("message") or {}
-            output = msg.get("content") or ""
-            reasoning = msg.get("reasoning_content") or msg.get("reasoning") or ""
-            finish = choice.get("finish_reason")
-            usage = resp.get("usage") or {}
-            response_model = resp.get("model")
-            system_fingerprint = resp.get("system_fingerprint")
-            response_id = resp.get("id")
+    def request_once(budget: int) -> dict:
+        payload = build_payload(row, model, budget, args)
+        t0 = time.time()
+        error: str | None = None
+        http_status: int | None = None
+        err_body: str | None = None
+        response_model: str | None = None
+        system_fingerprint: str | None = None
+        response_id: str | None = None
+        output, reasoning, finish, usage = "", "", None, {}
+        attempts = 0
+        for attempt in range(1, max_attempts + 1):
+            attempts = attempt
+            error = None
+            http_status = None
+            err_body = None
+            try:
+                resp_json = _post(url, payload, timeout, headers)
+                choice = resp_json["choices"][0]
+                msg = choice.get("message") or {}
+                output = msg.get("content") or ""
+                reasoning = msg.get("reasoning_content") or msg.get("reasoning") or ""
+                finish = choice.get("finish_reason")
+                usage = resp_json.get("usage") or {}
+                response_model = resp_json.get("model")
+                system_fingerprint = resp_json.get("system_fingerprint")
+                response_id = resp_json.get("id")
+                break
+            except urllib.error.HTTPError as exc:
+                http_status = exc.code
+                err_body = _error_body(exc)
+                error = f"HTTPError {exc.code}: {exc.reason}"
+                if err_body:
+                    error = f"{error}: {err_body[:300]}"
+                output, reasoning, finish, usage = "", "", None, {}
+                if exc.code not in RETRYABLE_HTTP_STATUS or attempt == max_attempts:
+                    break
+            except Exception as exc:  # network/timeout/JSON error; preserve audit trail
+                output, reasoning, finish, usage = "", "", None, {}
+                error = f"{type(exc).__name__}: {exc}"
+                if attempt == max_attempts:
+                    break
+            if attempt < max_attempts:
+                time.sleep(min(30.0, backoff * (2 ** (attempt - 1))))
+        return {
+            "budget": budget, "output": output, "reasoning": reasoning, "finish": finish,
+            "usage": usage, "error": error, "http_status": http_status, "error_body": err_body,
+            "response_model": response_model, "system_fingerprint": system_fingerprint,
+            "response_id": response_id, "attempts": attempts,
+            "latency_seconds": round(time.time() - t0, 3),
+        }
+
+    resp = request_once(current_budget)
+    rescue_history: list[dict] = []
+    rescue_attempts = 0
+    http_attempts_total = resp["attempts"]
+    max_rescues = int(getattr(args, "p4_rescue_max_retries", 0) or 0) if row["probe_type"] == "P4" else 0
+
+    # Prefix-aware budget escalation: a P4 response that is an exact prefix of
+    # golden but hit finish_reason=length is likely tokenizer-budget limited.
+    # Retry with a larger budget, computed from the actual tokens/char progress.
+    while (max_rescues > 0 and resp["error"] is None and row["probe_type"] == "P4"
+           and resp["finish"] == "length" and rescue_attempts < max_rescues
+           and _is_exact_golden_prefix(resp["output"], row["expected_answer"])):
+        got = resp["output"].strip("\r\n")
+        expected = row["expected_answer"]
+        ratio = len(got) / max(1, len(expected))
+        comp = int((resp.get("usage") or {}).get("completion_tokens") or 0)
+        est_needed = math.ceil(comp / ratio) if ratio > 0 and comp > 0 else current_budget * 2
+        context_cap = max(1, int(getattr(args, "max_context", 131072))
+                          - int(row["context_length"])
+                          - max(0, int(getattr(args, "p4_prompt_reserve_tokens", 512) or 0)))
+        model_cap = int(getattr(args, "max_output_tokens", 0) or 0)
+        cap = context_cap if model_cap <= 0 else min(context_cap, model_cap)
+        new_budget = min(cap, max(current_budget + 1024, est_needed + 1024,
+                                  math.ceil(current_budget * 1.25)))
+        rescue_history.append({
+            "max_tokens": current_budget,
+            "finish_reason": resp["finish"],
+            "usage": resp["usage"],
+            "scores": score_sample(row, resp["output"], resp["finish"]),
+            "output": resp["output"],
+            "prefix_ratio": round(ratio, 4),
+            "estimated_tokens_needed": est_needed,
+        })
+        if new_budget <= current_budget:
             break
-        except urllib.error.HTTPError as exc:
-            http_status = exc.code
-            err_body = _error_body(exc)
-            error = f"HTTPError {exc.code}: {exc.reason}"
-            if err_body:
-                error = f"{error}: {err_body[:300]}"
-            output, reasoning, finish, usage = "", "", None, {}
-            if exc.code not in RETRYABLE_HTTP_STATUS or attempt == max_attempts:
-                break
-        except Exception as exc:  # network/timeout/JSON error; preserve audit trail
-            output, reasoning, finish, usage = "", "", None, {}
-            error = f"{type(exc).__name__}: {exc}"
-            if attempt == max_attempts:
-                break
-        if attempt < max_attempts:
-            time.sleep(min(30.0, backoff * (2 ** (attempt - 1))))
+        next_resp = request_once(new_budget)
+        rescue_attempts += 1
+        http_attempts_total += next_resp["attempts"]
+        if next_resp["error"] is not None:
+            rescue_history[-1]["retry_error"] = next_resp["error"]
+            break
+        current_budget = new_budget
+        resp = next_resp
 
+    output = resp["output"]
+    finish = resp["finish"]
+    usage = resp["usage"]
+    reasoning = resp["reasoning"]
+    error = resp["error"]
     scores = score_sample(row, output, finish) if error is None else {}
     result = {
         "sample_id": row["sample_id"],
@@ -317,23 +394,36 @@ def run_one(row: dict, endpoint: str, model: str, args: argparse.Namespace) -> d
         "output": output,
         "finish_reason": finish,
         "usage": usage,
-        "latency_seconds": round(time.time() - t0, 3),
+        "latency_seconds": round(time.time() - t_start, 3),
+        "final_request_latency_seconds": resp["latency_seconds"],
         "error": error,
-        "http_status": http_status,
-        "error_body": err_body,
-        "attempts": attempts,
+        "http_status": resp["http_status"],
+        "error_body": resp["error_body"],
+        "attempts": resp["attempts"],
+        "http_attempts_total": http_attempts_total,
         "scores": scores,
         "model": model,
-        "response_model": response_model,
-        "system_fingerprint": system_fingerprint,
-        "response_id": response_id,
+        "response_model": resp["response_model"],
+        "system_fingerprint": resp["system_fingerprint"],
+        "response_id": resp["response_id"],
         "run_id": getattr(args, "run_id", None),
         "run_label": getattr(args, "run_label", None),
-        "max_tokens": max_tokens,
+        "max_tokens": current_budget,
         "metadata": row.get("metadata", {}),
         "reasoning_chars": len(reasoning),
         "reasoning_tokens": _reasoning_from_usage(usage),
+        "rescue": None,
     }
+    if rescue_history:
+        result["rescue"] = {
+            "attempted": True,
+            "num_retries": rescue_attempts,
+            "initial_max_tokens": requested_budget,
+            "final_max_tokens": current_budget,
+            "resolved_budget": error is None and finish != "length",
+            "exact_after_rescue": bool(scores.get("exact_sequence_match")) if error is None else False,
+            "history": rescue_history,
+        }
     if getattr(args, "save_reasoning", False):
         result["reasoning_content"] = reasoning
     return result
@@ -350,7 +440,10 @@ def _max_tokens_description(args: argparse.Namespace) -> Any:
     policy = getattr(args, "p4_budget_policy", "expected_plus_margin")
     margin = max(0, int(getattr(args, "p4_margin_tokens", 1024) or 0))
     if policy == "expected_plus_margin":
-        return f"automatic (P1 128, P2 64, P3 128, P4 expected_output_tokens + {margin})"
+        src = getattr(args, "_p4_expected_tokens_source", None) or {}
+        tok = src.get("tokenizer")
+        suffix = f"[{tok}]" if tok else ""
+        return f"automatic (P1 128, P2 64, P3 128, P4 expected_output_tokens{suffix} + {margin})"
     reserve = max(0, int(getattr(args, "p4_prompt_reserve_tokens", 512) or 0))
     cap = int(getattr(args, "max_output_tokens", 0) or 0)
     base = f"model_max_output_tokens={cap}" if cap else "max_context - context_length"
@@ -434,6 +527,8 @@ def _manifest_payload(args: argparse.Namespace, rows: list[dict], latest: dict[s
         "p4_prompt_reserve_tokens": int(getattr(args, "p4_prompt_reserve_tokens", 512) or 0),
         "p4_margin_tokens": int(getattr(args, "p4_margin_tokens", 1024) or 0),
         "p4_expected_token_scale": float(getattr(args, "p4_expected_token_scale", 1.0) or 1.0),
+        "p4_expected_tokens_source": getattr(args, "_p4_expected_tokens_source", None),
+        "p4_rescue_max_retries": int(getattr(args, "p4_rescue_max_retries", 2) or 0),
         "eligibility_rule": _eligibility_rule(args),
         "max_context": int(getattr(args, "max_context", 131072)),
         "max_output_tokens": int(getattr(args, "max_output_tokens", 0) or 0) or None,
@@ -561,7 +656,13 @@ def build_parser(*, default_dataset: str | None = None, default_out: str = "runs
     p.add_argument("--p4-margin-tokens", type=int, default=1024,
                    help="Output margin added to expected_output_tokens for P4 (default 1024)")
     p.add_argument("--p4-expected-token-scale", type=float, default=1.0,
-                   help="Scale applied to dataset expected_output_tokens in the model_max P4 fit check (default 1.0)")
+                   help="Scale applied to expected_output_tokens in the model_max P4 fit check (default 1.0)")
+    p.add_argument("--p4-expected-tokens-file", default=None,
+                   help="Optional JSON file with per-sample P4 expected token counts (flat {sample_id: tokens} "
+                        "or object with 'counts' and tokenizer metadata). Overrides dataset expected_output_tokens.")
+    p.add_argument("--p4-rescue-max-retries", type=int, default=2,
+                   help="If a P4 response hits finish_reason=length and is an exact prefix of golden, retry with "
+                        "an escalated budget up to this many times (0 disables). Default 2.")
     p.add_argument("--sample-n", type=int, default=0, help="0 = all eligible items")
     p.add_argument("--stratify", action="store_true", help="Deterministic stratified subset when --sample-n is set")
     p.add_argument("--sample-seed", type=int, default=20261222)
@@ -580,11 +681,33 @@ def build_parser(*, default_dataset: str | None = None, default_out: str = "runs
     return p
 
 
+def _load_p4_expected_tokens(path_str: str) -> tuple[dict[str, int], dict]:
+    path = Path(path_str)
+    raw = path.read_bytes()
+    obj = json.loads(raw.decode("utf-8"))
+    meta = {"file": path.name, "path": str(path), "sha256": hashlib.sha256(raw).hexdigest()}
+    if isinstance(obj, dict) and "counts" in obj:
+        counts = obj["counts"]
+        for k in ("tokenizer", "vocab_size", "tokenizer_json_sha256", "add_special_tokens", "source_dataset"):
+            if obj.get(k) is not None:
+                meta[k] = obj[k]
+    else:
+        counts = obj
+    if not isinstance(counts, dict):
+        raise SystemExit("--p4-expected-tokens-file must contain a {sample_id: tokens} map or {'counts': ...}")
+    parsed = {str(k): int(v) for k, v in counts.items()}
+    return parsed, meta
+
+
 def run_cli(args: argparse.Namespace) -> dict:
     args.extra_body_dict = parse_json_object(getattr(args, "extra_body", None), "--extra-body")
     args.serving_metadata_dict = parse_json_object(getattr(args, "serving_metadata", None), "--serving-metadata")
     args.api_key = resolve_api_key(getattr(args, "api_key", None))
     args.run_label = getattr(args, "run_label", None) or args.model
+    args._p4_expected_tokens = None
+    args._p4_expected_tokens_source = None
+    if getattr(args, "p4_expected_tokens_file", None):
+        args._p4_expected_tokens, args._p4_expected_tokens_source = _load_p4_expected_tokens(args.p4_expected_tokens_file)
     rows = load_rows(Path(args.dataset), args.probe, args.split)
     eligible, counts = classify_rows(rows, args)
     selected = select_rows(eligible, sample_n=args.sample_n or None, stratify=args.stratify,
@@ -618,6 +741,8 @@ def run_cli(args: argparse.Namespace) -> dict:
         "p4_prompt_reserve_tokens": getattr(args, "p4_prompt_reserve_tokens", 512),
         "p4_margin_tokens": getattr(args, "p4_margin_tokens", 1024),
         "p4_expected_token_scale": getattr(args, "p4_expected_token_scale", 1.0),
+        "p4_expected_tokens_source": getattr(args, "_p4_expected_tokens_source", None),
+        "p4_rescue_max_retries": getattr(args, "p4_rescue_max_retries", 2),
         "eligibility_rule": _eligibility_rule(args),
         "coverage": coverage,
     })

@@ -271,48 +271,78 @@ numbered; for the two non-delimited structures it therefore coincides with exact
 sequence match. Report `completion` (0 on length cutoff) and
 `repetition_error_rate = 1 − exact_sequence_match`.
 
-In v2.0.0 both models produced `finish_reason="length"` on many P4 items — a
-large share of responses over-run the requested repetition count (for example,
-extra periods or spaces on every line) and are cut off only when the
-`expected_output_tokens + 256` budget is exhausted. These are scored as they
-stand: `completion_rate` is 69.08 % (Qwen2.5) and 74.80 % (Qwen3) overall, and
-the truncation counts are shown per repetition count, unit length and cell. This
-is a model-behaviour finding, not a skipped or excluded item: all 6,000 P4
-responses per model are scored.
+In the current API evaluation both deployments produced `finish_reason="length"`
+on P4 items — most often because the model keeps repeating past the requested
+count (for example, extra periods or spaces on every line) and hits the output
+budget. After the prefix-truncation retest policy described in §7, 207 of 6,000
+responses for qwen3.8-27b and 698 of 6,000 for qwen3.8-27b-1 end with
+`finish_reason="length"`; completion rates are 96.55 % and 88.37 %. All 6,000 P4
+responses per model are scored as they stand, and truncation counts are shown per
+repetition count, unit length and cell. This is a model-behaviour finding, not a
+skipped or excluded item: 0 items were skipped.
 
 An `error` row (HTTP failure, timeout) is excluded from score aggregates but
 kept in the raw results. A model error is never counted as an incorrect answer.
 
 ## 7. Evaluation protocol used for the published results
 
+The numbers on the website, in `reports/evaluation_summary.json` and in the
+READMEs are the current API evaluation. An earlier local vLLM 0.29.0 baseline
+(Qwen2.5-7B-Instruct and Qwen3-30B-A3B-Instruct-2507, dataset Qwen2.5 counts +
+256) was replaced on the website and is archived separately.
+
 * Partition: **eval** only (the single partition of v2.0.0). All 24,000 items per
-  model were sent; 0 skipped.
-* Endpoint: local vLLM 0.29.0 OpenAI-compatible `/v1/chat/completions`, one
-  independent container per model (127.0.0.1 only, Docker).
-* Models: `Qwen/Qwen2.5-7B-Instruct` (BF16) and
-  `Qwen/Qwen3-30B-A3B-Instruct-2507` (BF16).
+  deployment were sent; 0 skipped, 0 errors, 0 missing.
+* Endpoint: LiteLLM 1.114.2 gateway `http://10.130.15.29:9862/v1`
+  (OpenAI-compatible `/v1/chat/completions`) forwarding to upstream vLLM. The API
+  key is sent only in the `Authorization: Bearer` header and never stored.
+* Deployments:
+  * `qwen3.8-27b`: upstream `Qwen4-35B-A3B-FP8` at `http://10.49.1.20:9863/v1`
+    (vLLM, TP=4 with expert parallel, `max_model_len` 262,144,
+    `max_num_seqs` 16, FP8 KV cache, MTP speculative decoding with 1 token,
+    reasoning parser `qwen4`);
+    `system_fingerprint=vllm-0.1.dev1+gd74d199d2-tp4-ep-79a7a709`.
+  * `qwen3.8-27b-1`: separate backend `http://10.130.15.30:8002/v1`, vLLM
+    0.35.0, `max_model_len` 262,144;
+    `system_fingerprint=vllm-0.35.0-44322302`; underlying Qwen3.8-27B.
 * Chat messages: the dataset's `system_prompt` and `user_prompt`.
-* Decoding: `temperature = 0.0`, `top_p = 1.0`, `seed = 20261222`.
-* Completion budget: P1 128, P2 64, P3 128, and for P4 per item
-  `expected_output_tokens + 256` (402 + 256 up to 103,892 + 256 = 104,148).
-* Serving: both models were served with `max_model_len = 131,072`. Qwen2.5-7B-Instruct
-  (TP=1, GPU 3) uses YaRN ×4 RoPE scaling
-  (`original_max_position_embeddings=32768`, `rope_type=yarn`, `factor=4.0`,
-  gpu_memory_utilization 0.60). Qwen3-30B-A3B-Instruct-2507 (TP=2, GPU 1,2) uses
-  its native context window (gpu_memory_utilization 0.55). Both: max_num_seqs 64,
-  max_num_batched_tokens 32768, bfloat16. The server also hosted an unrelated
-  co-tenant process on the GPUs; it was not disturbed.
-* Concurrency: 16 requests per model for P1, P2 and P3 (`--concurrency 16`), 32
-  for the output-heavy P4 phase (`--concurrency 32`, `--timeout 14400`); both
-  models were evaluated in parallel on separate GPUs.
-* Eligibility: sent only if `context_length + completion budget ≤ max_model_len`.
-  All 24,000 items per model fit (0 skipped, no prompt truncation).
-* P4 prompt wording: the unit is shown as a bare standalone line (a v1 pilot that
-  wrapped it in `<<< ... >>>` was discarded; v1's final wording was already fixed).
-  The v2 P4 budget is per-item and always at least 256 tokens above the measured
-  expected output; no P4 item is deliberately cut off by the budget.
-* Raw outputs, finish reasons, token usage and latency are stored on the data
-  server; score summaries and representative examples are public.
+* Decoding: `temperature = 0.0`, `top_p = 1.0`, `seed = 20261222`,
+  `reasoning_effort = "none"`, `stream = false`.
+* Completion budget: P1 128, P2 64, P3 128. P4 uses per item
+  `expected_output_tokens + 1024`, where the expected counts are computed with
+  the Gemma 4 tokenizer `google/gemma-4-26B-A4B` (vocab 262,144) and supplied via
+  `--p4-expected-tokens-file` (min/median/max 250/640/117,892; maximum budget
+  118,916). Dataset `metadata.expected_output_tokens` remains the Qwen2.5 count
+  (max 103,892). The earlier `+256` P4 snapshot is archived separately.
+* Serving limits: `--max-context 262144` and `--max-output-tokens 262144`; the
+  model maximum is the eligibility/safety ceiling. Every P4 item fits
+  (max budget 118,916 ≤ 262,144); all 6,000 P4 items per deployment were tested.
+* Prefix-truncation policy: P4 rows whose output ends at `finish_reason="length"`
+  while being a non-empty exact prefix of the golden answer were retested 5 times
+  at the same prompt with `max_tokens = original max_tokens + 2048`
+  (`scripts/retest_p4_prefix_truncations.py`). Each attempt is classified
+  (`exact`, `prefix_truncated`, `overrun_truncated`, `length_other`,
+  `refusal_or_zero`, `stop_other`, `error`); the most frequent behaviour category
+  is selected (ties: mean count accuracy, exact rate, earliest attempt), and the
+  representative attempt is included in the metrics. All 5 attempts and the
+  original rows are archived. Candidates and selected categories:
+  `qwen3.8-27b` 21 candidates → 15 `refusal_or_zero`, 6 `overrun_truncated`;
+  `qwen3.8-27b-1` 126 candidates → 39 `exact`, 69 `overrun_truncated`,
+  6 `stop_other`, 12 `prefix_truncated`.
+* Runner-side prefix rescue: online evaluation also supports automatic
+  prefix-aware budget escalation (`--p4-rescue-max-retries`, default 2) and a
+  standalone `scripts/rescue_p4_prefix_truncations.py`; non-prefix length
+  failures are not retried.
+* Concurrency: 16 per probe/deployment; per-request timeout 14,400 s; transient
+  HTTP 408/425/429/5xx and network errors retried up to 3 times with exponential
+  backoff; permanent 4xx errors recorded once. All 48,000 scored responses are
+  present.
+* P4 prompt wording: the unit is shown as a bare standalone line (v1 delimiter
+  wording was corrected before release); no P4 item is deliberately cut off by a
+  global output cap.
+* Raw outputs, finish reasons, token usage, latency, response model/fingerprint,
+  manifests and retest audit files are stored on the data server; score summaries
+  and representative examples are public.
 
 ### 7.1 Direct API evaluation mode
 
@@ -335,15 +365,26 @@ keeps the protocol above unchanged and adds deployment-aware bookkeeping:
   generation window; `--max-output-tokens` is the model's maximum output tokens.
   Under the default `--p4-budget-policy expected_plus_margin`, P4 uses
   `max_tokens = expected_output_tokens + 1024` per item (`--p4-margin-tokens`,
-  default 1024; the earlier publish used 256). P1-P3 keep their fixed budgets
-  (128/64/128). Items whose budget exceeds context or output limits are skipped and
-  counted (`skipped_by_context`, `skipped_by_output_cap`), never silently truncated;
-  reported metrics use only the samples actually tested (`n`). An optional adaptive
-  policy, `--p4-budget-policy model_max`, sets P4 `max_tokens` to the model maximum
-  (bounded by `max_context - context_length - reserve`) and tests only samples with
+  default 1024; the earlier local baseline used 256). `--p4-expected-tokens-file`
+  supplies per-sample expected counts and tokenizer metadata (for current runs,
+  Gemma 4 counts replacing dataset Qwen2.5 metadata). P1-P3 keep their fixed
+  budgets (128/64/128). Items whose budget exceeds context or output limits are
+  skipped and counted (`skipped_by_context`, `skipped_by_output_cap`), never
+  silently truncated; reported metrics use only the samples actually tested
+  (`n`). An optional adaptive policy, `--p4-budget-policy model_max`, sets P4
+  `max_tokens` to the model maximum (bounded by
+  `max_context - context_length - reserve`) and tests only samples with
   `ceil(expected_output_tokens * p4_expected_token_scale) + p4_margin_tokens <= max_tokens`
-  (reserve default 512). Skipping is reported per probe and makes `full_probe_selected`
-  false in the API summary.
+  (reserve default 512). Skipping is reported per probe and makes
+  `full_probe_selected` false in the API summary.
+* **Prefix-aware rescue:** if a P4 response stops at `finish_reason="length"` and
+  its output is a non-empty exact prefix of the golden answer, the runner retries
+  with an escalated budget derived from tokens-per-character progress
+  (`--p4-rescue-max-retries`, default 2; 0 disables). Original attempt output,
+  usage and scores are kept under `rescue.history`; non-prefix length failures are
+  never auto-retried. Post-hoc scripts `rescue_p4_prefix_truncations.py` and
+  `retest_p4_prefix_truncations.py` provide single-shot rescue and 5× majority
+  retesting with all attempts archived.
 * **Retries/errors:** transient HTTP 408/425/429/5xx and network/timeout errors
   are retried with exponential backoff; permanent 4xx responses are recorded once
   as `error` rows with status and body and excluded from score aggregates.

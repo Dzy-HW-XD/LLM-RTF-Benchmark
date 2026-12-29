@@ -154,6 +154,65 @@ def test_budget_never_clamped_and_eligibility_skips():
     assert ev.budget_for(rows[0], args_cap) == 71024
 
 
+def test_p4_prefix_truncation_rescue(api_server):
+    server, base = api_server
+    calls = []
+
+    def responder(payload, n, path):
+        calls.append(payload)
+        if len(calls) == 1:
+            return 200, {
+                "id": "r-1", "model": "served-qwen", "system_fingerprint": "fp",
+                "choices": [{"message": {"content": "word"}, "finish_reason": "length"}],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 1000},
+            }
+        return 200, {
+            "id": "r-2", "model": "served-qwen", "system_fingerprint": "fp",
+            "choices": [{"message": {"content": "word word"}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 2},
+        }
+
+    server.responder = responder
+    args = argparse.Namespace(
+        temperature=0.0, top_p=1.0, seed=20261222, max_tokens=0, max_context=131072,
+        max_output_tokens=0, timeout=10, max_retries=0, retry_backoff=0.0,
+        api_key=None, reasoning_effort=None, extra_body_dict={},
+        p4_budget_policy="expected_plus_margin", p4_margin_tokens=1024,
+        p4_rescue_max_retries=2, run_id="r1", run_label="qwen-api", save_reasoning=False,
+    )
+    res = ev.run_one(_p4_row(0, 100), base, "api-model", args)
+    assert len(server.requests) == 2
+    assert server.requests[0]["payload"]["max_tokens"] == 1124
+    assert server.requests[1]["payload"]["max_tokens"] > 1124
+    assert res["finish_reason"] == "stop"
+    assert res["scores"]["exact_sequence_match"] == 1.0
+    assert res["rescue"]["attempted"] is True
+    assert res["rescue"]["num_retries"] == 1
+    assert res["rescue"]["resolved_budget"] is True
+    assert res["rescue"]["exact_after_rescue"] is True
+    assert res["rescue"]["history"][0]["output"] == "word"
+
+
+def test_p4_non_prefix_length_not_rescued(api_server):
+    server, base = api_server
+    server.responder = lambda payload, n, path: (200, {
+        "id": "r-1", "model": "served-qwen", "system_fingerprint": "fp",
+        "choices": [{"message": {"content": "wrong text"}, "finish_reason": "length"}],
+        "usage": {"prompt_tokens": 10, "completion_tokens": 1000},
+    })
+    args = argparse.Namespace(
+        temperature=0.0, top_p=1.0, seed=20261222, max_tokens=0, max_context=131072,
+        max_output_tokens=0, timeout=10, max_retries=0, retry_backoff=0.0,
+        api_key=None, reasoning_effort=None, extra_body_dict={},
+        p4_budget_policy="expected_plus_margin", p4_margin_tokens=1024,
+        p4_rescue_max_retries=2, run_id="r1", run_label="qwen-api", save_reasoning=False,
+    )
+    res = ev.run_one(_p4_row(0, 100), base, "api-model", args)
+    assert len(server.requests) == 1
+    assert res["rescue"] is None
+    assert res["finish_reason"] == "length"
+
+
 def test_p4_model_max_budget_default():
     args = argparse.Namespace(max_tokens=0, max_context=131072, max_output_tokens=0,
                               p4_budget_policy="model_max", p4_prompt_reserve_tokens=512,
@@ -379,6 +438,44 @@ def test_cli_p4_model_max_budget(api_server, tmp_path):
     assert "tested only if" in summary["eligibility_rule"]
     assert len(server.requests) == 1
     assert server.requests[0]["payload"]["max_tokens"] == 65536
+
+
+def test_cli_p4_expected_tokens_override(api_server, tmp_path):
+    server, base = api_server
+
+    def responder(payload, n, path):
+        return 200, {
+            "id": f"r-{n}", "model": "served-qwen", "system_fingerprint": "fp",
+            "choices": [{"message": {"content": "word word"}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 2},
+        }
+
+    server.responder = responder
+    rows = [_p4_row(0, 70000), _p4_row(1, 1000)]
+    dataset = _write_dataset(tmp_path, "P4", rows)
+    counts_file = tmp_path / "gemma4_counts.json"
+    counts_file.write_text(json.dumps({
+        "tokenizer": "google/gemma-4-26B-A4B",
+        "vocab_size": 262144,
+        "counts": {"RTF-P4-00000": 5000, "RTF-P4-00001": 2500},
+    }), encoding="utf-8")
+    runs = tmp_path / "runs"
+    ev.main([
+        "--dataset", str(dataset), "--probe", "P4", "--model", "api-model",
+        "--endpoint", base, "--run-id", "p4_override", "--out", str(runs),
+        "--p4-budget-policy", "expected_plus_margin", "--p4-margin-tokens", "1024",
+        "--p4-expected-tokens-file", str(counts_file),
+        "--concurrency", "1", "--max-retries", "0",
+    ])
+    lines = (runs / "p4_override.results.jsonl").read_text(encoding="utf-8").splitlines()
+    got = {json.loads(l)["sample_id"]: json.loads(l)["max_tokens"] for l in lines}
+    assert got == {"RTF-P4-00000": 6024, "RTF-P4-00001": 3524}
+    manifest = json.loads((runs / "p4_override.manifest.json").read_text(encoding="utf-8"))
+    src = manifest["p4_expected_tokens_source"]
+    assert src["tokenizer"] == "google/gemma-4-26B-A4B"
+    assert src["vocab_size"] == 262144
+    assert len(src["sha256"]) == 64
+    assert "[google/gemma-4-26B-A4B]" in manifest["max_tokens"]
 
 
 def test_cli_resume_and_no_resume(api_server, tmp_path):

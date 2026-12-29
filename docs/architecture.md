@@ -116,11 +116,18 @@ writes result rows plus a `{run_id}.manifest.json` sidecar (endpoint, deployment
 metadata, selection counts/hash, coverage). Eligibility is
 `context_length + completion budget <= max_context` and, when set, `budget <=
 max_output_tokens`; prompts and budgets are never truncated. P4 uses a per-item
-budget of `expected_output_tokens + 256`. `scripts/run_inference.py` is now a thin
-wrapper around the same client and remains the runner used for the published
-server results. `scripts/summarize_api_runs.py` aggregates arbitrary runs by
-manifest `run_label`; `scripts/summarize_runs.py` still builds the published
-summary for its two hard-coded reference models.
+budget of `expected_output_tokens + 1024` by default (custom tokenizer counts via
+`--p4-expected-tokens-file`, e.g. Gemma 4 in the current API run). A P4 response
+that is an exact golden prefix at `finish_reason=length` is retried with an
+escalated budget up to `--p4-rescue-max-retries` times (default 2); non-prefix
+length failures are not retried. `scripts/rescue_p4_prefix_truncations.py` and
+`scripts/retest_p4_prefix_truncations.py` support post-hoc rescue / repeated
+majority retesting with full audit files. `scripts/run_inference.py` is now a
+thin wrapper around the same client and remains the runner used for the published
+server results. `scripts/build_api_evaluation_summary.py` builds the published
+summary from manifests; `scripts/summarize_api_runs.py` aggregates arbitrary runs
+by manifest `run_label`; `scripts/summarize_runs.py` still handles the earlier
+hard-coded local Qwen2.5/Qwen3 baseline.
 
 ## Reproducibility contract
 

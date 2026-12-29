@@ -2,7 +2,7 @@
 
 **面向大语言模型推理系统行为研究的 24,000 条纯评测 Prompt 探针基准。**
 
-[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/7be1cfebe4a7561a0555596b77f50b3fe04eeabefef5be105227f25934b52027/)
+[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/1fb2ec2e447256775446c7b234dfc4ab3910a88b37eca53a821278f08c3ef67c/)
 [![Dataset](https://img.shields.io/badge/dataset-v2.0.0-18201c)](SPECIFICATION.md)
 [![License](https://img.shields.io/badge/license-MIT-d97745)](LICENSE)
 
@@ -17,7 +17,7 @@ Qwen Chat 模板精确控制，评分全部自动完成。项目受
 `eval` 评测分区（每类探针 6,000 条）。原先按 train / validation / test 隔离模板与词表的
 机制已经移除；同一探针的所有样本共享同一组模板族与语义词表，不用于微调或训练。
 
-**在线网站（Swarm）：** https://bzz.limo/bzz/7be1cfebe4a7561a0555596b77f50b3fe04eeabefef5be105227f25934b52027/
+**在线网站（Swarm）：** https://bzz.limo/bzz/1fb2ec2e447256775446c7b234dfc4ab3910a88b37eca53a821278f08c3ef67c/
 
 **中英文切换：** 点击网页右上角的 `中文 / EN` 按钮，或在网址后追加 `?lang=zh` / `?lang=en`。选择会保存在浏览器中，下次访问自动沿用；首次访问跟随浏览器语言。数据集中的 Prompt、问题、证据与标准答案保留原始英文（与模型实际输入一致），仅站点界面、指标标签、图表与说明文字提供中文翻译。
 
@@ -47,7 +47,7 @@ Qwen Chat 模板精确控制，评分全部自动完成。项目受
 
 其他用法：
 
-- **直接复制给聊天模型（无需工具）。** 把 [`chat-self-test.md`](.github/skills/llm-rtf-quick-check/chat-self-test.md) 整份复制到被测模型的新对话中——它是一条自包含消息，包含四道题，**不含答案**。模型会返回四个块，以 `<<<RTF-P1-00024>>>` … 开始、`<<<END>>>` 结束。把回答粘贴到网站 **Skill** 区块（[中文](https://bzz.limo/bzz/7be1cfebe4a7561a0555596b77f50b3fe04eeabefef5be105227f25934b52027/?lang=zh#skill)）即可在浏览器本地评分（不上传任何内容），或运行 `python quick_eval.py --score-chat reply.txt --out quick-check-chat-results.json`。
+- **直接复制给聊天模型（无需工具）。** 把 [`chat-self-test.md`](.github/skills/llm-rtf-quick-check/chat-self-test.md) 整份复制到被测模型的新对话中——它是一条自包含消息，包含四道题，**不含答案**。模型会返回四个块，以 `<<<RTF-P1-00024>>>` … 开始、`<<<END>>>` 结束。把回答粘贴到网站 **Skill** 区块（[中文](https://bzz.limo/bzz/1fb2ec2e447256775446c7b234dfc4ab3910a88b37eca53a821278f08c3ef67c/?lang=zh#skill)）即可在浏览器本地评分（不上传任何内容），或运行 `python quick_eval.py --score-chat reply.txt --out quick-check-chat-results.json`。
 - **评测 OpenAI 兼容端点（与正式协议一致）。** `python quick_eval.py --endpoint http://127.0.0.1:8000 --model my-model --max-context 131072` 会把每条样本原始的 `system_prompt` 与 `user_prompt` 作为两条 chat 消息发送，`temperature=0.0`、`top_p=1.0`、`seed=20261222`，输出预算沿用已发布的 128 / 64 / 128 / 756，再用官方确定性评分器计分。仅需 Python 3.10+ 与标准库；`context_length + max_tokens` 超出 `--max-context` 的样本记为跳过，从不截断 Prompt。
 - **交给 Agent 自动完成。** 目录遵循 [Agent Skills](https://agentskills.io/specification) 结构：`SKILL.md` 带 YAML frontmatter（`name`、`description`），数据与脚本放在旁边。GitHub Copilot、Claude Code 等宿主会从 `.github/skills/`、`.claude/skills/` 或 `.agents/skills/` 发现项目级 Skill；本仓库放在 `.github/skills/llm-rtf-quick-check/`。复制整个目录即可在别的项目复用，或使用 `gh skill install Dzy-HW-XD/LLM-RTF-Benchmark llm-rtf-quick-check`（较新的 GitHub CLI）。
 
@@ -97,14 +97,24 @@ user 与 assistant 起始标记），验证脚本会重新分词核对每一条�
 部署溯源见 [reports/api_deployments.json](reports/api_deployments.json)。
 
 - **qwen3.8-27b**：API 别名，上游实际由 20 机器上的 **Qwen4-35B-A3B-FP8** 提供服务
-  （vLLM，TP=4，专家并行，max_model_len 262,144，
+  （vLLM，TP=4，专家并行，max_model_len 262,144，FP8 KV cache，MTP 投机解码 1 token，
   `system_fingerprint=vllm-0.1.dev1+gd74d199d2-tp4-ep-79a7a709`），评测全部 24,000 条。
 - **qwen3.8-27b-1**：另一后端 `10.130.15.30:8002`（vLLM `vllm-0.35.0-44322302`），
   评测全部 24,000 条。
 
-两个部署均为 0 错误、0 跳过、从不截断 Prompt。P4 每条使用
-`expected_output_tokens + 1024`（1,000 × 100 Token 时最高 104,916），全部 6,000 条都在
-262,144 Token 模型窗口内。之前 `expected_output_tokens + 256` 的 P4 快照另行归档。
+两个部署均为 0 错误、0 跳过、从不截断 Prompt。P4 每条使用 **Gemma 4 分词器**
+（`google/gemma-4-26B-A4B`，vocab 262,144）计算的期望输出 Token 数 + 1024
+（`--p4-expected-tokens-file`）；期望数范围 250–117,892，最大预算 118,916，全部 6,000 条
+都在 262,144 Token 模型窗口内。`max_output_tokens = 262,144` 仅作为资格/安全上限。
+数据集元数据仍保留 Qwen2.5 期望数；之前 `+256` 的 P4 快照另行归档。
+
+**正确前缀截断重测。** 对 `finish_reason=length` 且输出是 golden 非空精确前缀的 P4 样本，
+在原 `max_tokens + 2048` 下重新测试 5 次，按出现次数最多的行为类别选取代表结果
+（平局依次按平均计数准确率、exact 率、最早一次）。`qwen3.8-27b` 共 21 条候选
+（选出：15 条拒答/零计数、6 条超写）；`qwen3.8-27b-1` 共 126 条候选
+（选出：39 条 exact、69 条超写、6 条其他 stop、12 条仍为正确前缀截断）。
+全部 5 次尝试和原始记录都随 manifest 归档；下面所有指标包含选出的代表结果。逐长度、按重复次数
+和单元长度的完整 P4 结果与资格规则见评测摘要和网站。
 
 ### 主要结果（eval 分区，精确匹配 %）
 
@@ -114,14 +124,15 @@ user 与 assistant 起始标记），验证脚本会重新分词核对每一条�
 | P1 Rare Token | 78.42 | 6,000 | 92.87 | 6,000 |
 | P2 Binary Decision | 90.93 | 6,000 | 98.98 | 6,000 |
 | P3 Retrieval | 98.23 | 6,000 | 99.95 | 6,000 |
-| P4 Repetition (exact sequence) | 30.50 | 6,000 | 40.75 | 6,000 |
+| P4 Repetition (exact sequence) | 31.23 | 6,000 | 42.47 | 6,000 |
 
 两个部署共 48,000 条有效评测响应；结果完整。`n` 为各探针的计分响应数；P4 为精确序列匹配率。
 
-**P4 的拒答与截断。** P4 分数对指令遵从行为很敏感。`qwen3.8-27b` 有约 42% 的 P4 输出
-（按拒绝式开头分类约 2,543 / 6,000 条）是因为 prompt 的档案/引用编号包装而生成的拒答式回复，
-因此其 P4 分数同时反映指令遵从与重复保真能力。`qwen3.8-27b-1` 只有 6 / 6,000 条拒答，
-但经常重复超过要求次数并撞上输出预算；完成率为 `qwen3.8-27b` 95.97%、`qwen3.8-27b-1` 86.55%。
+**P4 的拒答与截断。** P4 分数对指令遵从行为很敏感。`qwen3.8-27b` 有约 42.9% 的 P4 输出
+（按拒绝式开头/短零计数分类 2,575 / 6,000 条）是因为 prompt 的档案/引用编号包装而生成的拒答式回复，
+因此其 P4 分数同时反映指令遵从与重复保真能力。`qwen3.8-27b-1` 只有 7 / 6,000 条拒答式输出，
+但经常重复超过要求次数并撞上输出预算；完成率为 `qwen3.8-27b` 96.55%、`qwen3.8-27b-1` 88.37%；
+多数选择后的 `finish_reason=length` 条数分别为 207 / 6,000 和 698 / 6,000。
 被截断的响应仍按其现有内容计分，并包含在所有 P4 数字中；网站 P4 表格给出按重复次数、
 单元长度及单元格的截断条数。这是模型行为，不是跳过或排除样本（跳过数为 0）。
 <!-- RESULTS_TABLE_END -->
@@ -138,13 +149,13 @@ user 与 assistant 起始标记），验证脚本会重新分词核对每一条�
 
 | 重复次数 | n | qwen3.8-27b 精确序列 % | qwen3.8-27b 完成率 % | qwen3.8-27b-1 精确序列 % | qwen3.8-27b-1 完成率 % |
 |---:|---:|---:|---:|---:|---:|
-| 50 | 4,800 | 37.27 | 98.71 | 44.56 | 98.96 |
-| 100 | 200 | 13.5 | 92.0 | 40.0 | 75.0 |
-| 200 | 200 | 2.5 | 70.5 | 32.5 | 33.5 |
-| 400 | 200 | 2.5 | 79.5 | 17.5 | 20.0 |
-| 600 | 200 | 2.0 | 88.0 | 18.5 | 25.0 |
-| 800 | 200 | 0.0 | 90.5 | 25.0 | 30.5 |
-| 1,000 | 200 | 0.0 | 89.5 | 19.5 | 37.5 |
+| 50 | 4,800 | 38.21 | 98.92 | 44.81 | 99.06 |
+| 100 | 200 | 13.0 | 93.5 | 40.0 | 82.0 |
+| 200 | 200 | 4.0 | 68.0 | 32.5 | 34.0 |
+| 400 | 200 | 2.0 | 83.0 | 32.5 | 35.5 |
+| 600 | 200 | 1.0 | 91.0 | 30.0 | 36.0 |
+| 800 | 200 | 0.0 | 96.5 | 32.0 | 37.0 |
+| 1,000 | 200 | 0.0 | 90.5 | 31.5 | 49.0 |
 
 完整 70 格（重复次数 × 单元 Token 长度，含 n、精确序列匹配、重复计数准确率、格式有效率、完成率、平均输出 Token、平均期望 Token、平均延迟与截断条数）见 [reports/evaluation_summary.json](reports/evaluation_summary.json) 的 `evaluation.models[model].probes.P4`。
 
@@ -199,8 +210,18 @@ python -m llm_rtf.evaluate --dataset dataset_v2.0.0 --probe P1 \
   --serving-metadata '{"quantization":"bf16","tp":4,"engine":"vllm"}' \
   --concurrency 16 --out runs
 
-# 聚合已发布结果（针对已发布的两个模型）
-python scripts/summarize_runs.py
+# 当前 API 实验的 P4 方式：Gemma 4 期望计数 + 1024
+python -m llm_rtf.evaluate --dataset dataset_v2.0.0 --probe P4 --split eval \
+  --model qwen3.8-27b --endpoint https://api.example.com/v1 \
+  --reasoning-effort none --max-context 262144 --max-output-tokens 262144 \
+  --p4-budget-policy expected_plus_margin --p4-margin-tokens 1024 \
+  --p4-expected-tokens-file p4_expected_tokens_gemma4.json \
+  --p4-rescue-max-retries 2 --run-id qwen38_full_p4 --out runs
+
+# 从 manifest/结果构建已发布 API 摘要
+python scripts/build_api_evaluation_summary.py \
+  --runs-dir runs --deployments reports/api_deployments.json \
+  --out reports/evaluation_summary.json
 
 # 按 manifest 聚合任意 API/vLLM 运行
 python scripts/summarize_api_runs.py --runs-dir runs --out summary/api_summary.json
@@ -208,8 +229,10 @@ python scripts/summarize_api_runs.py --runs-dir runs --out summary/api_summary.j
 
 `python -m llm_rtf.evaluate` 与 `scripts/run_inference.py`（已发布结果所用的运行器）共用
 同一套支持 API 的客户端，都会在每条结果中保存单次请求的 `max_tokens`、数据集元数据、
-响应 `model` 与 `system_fingerprint`；P4 自动按条使用
-`expected_output_tokens + 256` 的输出预算。两者都要求运行评测的机器本地有数据集。
+响应 `model` 与 `system_fingerprint`。P4 默认按条使用 `expected_output_tokens + 1024`
+的输出预算；`--p4-expected-tokens-file` 可用特定分词器的期望计数文件替换数据集期望数
+（当前实验使用 Gemma 4）。若 P4 在 `finish_reason=length` 时输出是 golden 的非空精确前缀，
+运行器会按 `--p4-rescue-max-retries`（默认 2）升级预算重试。两者都要求运行评测的机器本地有数据集。
 
 ### 直接对 API 评测（记录部署选型）
 
@@ -228,13 +251,22 @@ python scripts/summarize_api_runs.py --runs-dir runs --out summary/api_summary.j
   `--extra-body '{"chat_template_kwargs":{"enable_thinking":false}}'` 可传 vLLM
   专用开关。开启 reasoning 时隐藏思考可能耗尽答案预算，只能与相同设置的结果比较。
 - **P4 预算与服务端上限：** 默认 `--p4-budget-policy expected_plus_margin` 下，P4 每条
-  `max_tokens = expected_output_tokens + 1024`（余量由 256 提高到 1024）；P1–P3 保持固定预算
-  （128/64/128）。`--max-context` 是 prompt + 输出的总窗口，`--max-output-tokens` 是模型最大输出。
-  超过上下文的样本会**明确跳过并计入 `skipped_by_context` / `skipped_by_output_cap`**，不会静默
-  截断；最终报告的 `n` 与所有指标只基于实际测试的样本。
+  `max_tokens = expected_output_tokens + 1024`（早期基线为 +256）；P1–P3 保持固定预算
+  （128/64/128）。`--p4-expected-tokens-file` 可用每样本计数及分词器元数据覆盖数据集的
+  Qwen2.5 期望数（当前 API 实验使用 Gemma 4 `google/gemma-4-26B-A4B`，vocab 262,144，
+  期望数 250–117,892，最大预算 118,916）。`--max-context` 是 prompt + 输出的总窗口，
+  `--max-output-tokens` 是模型最大输出。超过上下文的样本会**明确跳过并计入
+  `skipped_by_context` / `skipped_by_output_cap`**，不会静默截断；最终报告的 `n` 与所有指标
+  只基于实际测试的样本。
   可选自适应策略：`--p4-budget-policy model_max` 会把 P4 的 `max_tokens` 设为模型最大输出
   （受上下文约束），且仅测试 `ceil(expected_output_tokens * scale) + margin <= max_tokens`
   的样本（`--p4-expected-token-scale`、`--p4-margin-tokens`、`--p4-prompt-reserve-tokens`）。
+- **前缀感知救援与多数重测：** 若 P4 响应在 `finish_reason=length` 时输出是 golden 的非空精确
+  前缀，运行器会按实际进度估算并升级预算重试（`--p4-rescue-max-retries`，默认 2；0 关闭）；
+  非前缀的 length 失败不会自动重试。对已完成结果，`scripts/rescue_p4_prefix_truncations.py`
+  做单次救援，`scripts/retest_p4_prefix_truncations.py` 在原预算 + 2048 下重测 5 次并按出现最多
+  的行为类别选择代表结果（平局依次按平均计数准确率、exact 率、最早一次）。全部尝试与原始记录
+  归档；当前 API P4 结果采用这套 5 次多数重测规则。
 - **重试：** 对瞬态 HTTP 408/425/429/5xx 与网络/超时错误按指数退避重试
   （默认 `--max-retries 2`）；永久性 4xx 只记录一次 `error` 行（含状态码与响应体），
   不计入分数。
@@ -256,7 +288,8 @@ python scripts/summarize_api_runs.py --runs-dir runs --out summary/api_summary.j
 | P4 | `p4_repetition` | 精确序列匹配、重复计数准确率、格式有效性、完成率 |
 
 HTTP/超时错误不会被记为答错：它们单独归档，不计入任何分数汇总。被输出预算截断的响应
-（`finish_reason="length"`）按其现有内容评分，并计为未完成。
+（`finish_reason="length"`）按其现有内容评分，并计为未完成。当前 API P4 中对正确前缀被截断的
+样本执行了 5 次重测（原预算 + 2048）并按多数行为选取代表结果；全部尝试归档，代表结果计入指标。
 
 ## 文档
 

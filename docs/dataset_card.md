@@ -119,12 +119,15 @@ code, small reports, the website and a few examples.
 * The P4 grid is intentionally skewed toward cheap cells (50 × 10 is 66.8 % of
   all P4 items); per-cell estimates for the 2-item cells have very wide
   uncertainty. Headline P4 scores are dominated by the 50 × 10 cell.
-* Expected output token counts are measured with the Qwen2.5 tokenizer; for the
-  Qwen3 tokenizer the same expected outputs were checked to tokenize identically
-  for the largest cells (1000 × 100 = 103,892 tokens both). Both models were
-  served with max_model_len 131,072, so every P4 item fits its budget
-  (expected + 256 tokens, max 104,148).
+* Dataset `expected_output_tokens` is measured with the Qwen2.5 tokenizer (max
+  103,892 at 1000 × 100). The current API experiment instead computes per-item
+  P4 counts with the Gemma 4 tokenizer (`google/gemma-4-26B-A4B`, vocab 262,144;
+  max 117,892) and adds a 1024-token margin (max budget 118,916), which fits the
+  262,144-token window of both API deployments with 0 skipped. The earlier local
+  baseline used the dataset counts + 256 under `max_model_len` 131,072.
 * `finish_reason=length` is reported as non-completion; P4 outputs that run out of
-  budget are scored as they stand.
-* Results describe two Qwen systems under one serving configuration; they are not
-  a model-family ranking.
+  budget are scored as they stand. Exact-prefix length rows in the current API P4
+  run were retested 5× at original budget + 2048 and the majority behaviour kept;
+  all attempts are archived.
+* Results describe the two API deployments under their recorded serving
+  configurations; they are not a model-family ranking.

@@ -45,12 +45,16 @@ def dataset_row(dataset: Path, probe: str, sample_id: str) -> dict:
 
 
 def result_row(runs: Path, rid: str, sample_id: str) -> dict:
+    # Return the latest row per sample_id: post-hoc prefix-retest rows are appended.
+    found = None
     with (runs / f"{rid}.results.jsonl").open(encoding="utf-8") as f:
         for line in f:
             r = json.loads(line)
             if r["sample_id"] == sample_id:
-                return r
-    raise SystemExit(f"result row not found: {rid} {sample_id}")
+                found = r
+    if found is None:
+        raise SystemExit(f"result row not found: {rid} {sample_id}")
+    return found
 
 
 def excerpt(text: str, max_lines: int = 2, max_chars: int = 170) -> str:

@@ -164,6 +164,28 @@ def agg_probe(all_rows: list[dict], probe: str, manifests: list[dict], run_dir: 
             dict(count=int(c), unit_token_length=int(u), **group_metrics_p4(v))
             for (c, u), v in sorted(by_cell.items()) if c is not None and u is not None
         ]
+        sources = []
+        retests = []
+        for m in manifests:
+            src = m.get("p4_expected_tokens_source")
+            if src:
+                sources.append({k: src.get(k) for k in
+                                ("file", "sha256", "tokenizer", "vocab_size", "tokenizer_json_sha256")})
+            for p in (m.get("prefix_retest_majority_pass") or []):
+                sel = p.get("selected_summary") or []
+                counts = Counter(x.get("selected") for x in sel)
+                retests.append({
+                    "attempts": p.get("attempts"),
+                    "extra_budget_tokens": p.get("extra_budget_tokens"),
+                    "candidates": p.get("candidates"),
+                    "selected_behaviour_counts": dict(sorted(counts.items())),
+                    "selection_rule": p.get("selection_rule"),
+                    "all_attempts_file": p.get("all_attempts_file"),
+                    "original_backup_file": p.get("original_backup_file"),
+                    "completed_utc": p.get("completed_utc"),
+                })
+        out["p4_expected_tokens_sources"] = sources
+        out["prefix_retest_majority"] = retests or None
 
     # Coverage fields expected by the site/report schema.
     selected_n = sum(int((m.get("selection") or {}).get("selected") or 0) for m in manifests)
@@ -180,7 +202,7 @@ def agg_probe(all_rows: list[dict], probe: str, manifests: list[dict], run_dir: 
         "skipped_by_output_cap": skip_out,
         "eligible_rule": first.get("eligibility_rule") or "context_length + completion budget <= max_context",
         "max_tokens": (first.get("max_tokens") if probe == "P4" and first.get("max_tokens") else
-                       {"P1": 128, "P2": 64, "P3": 128, "P4": "expected_output_tokens + 256"}[probe]),
+                       {"P1": 128, "P2": 64, "P3": 128, "P4": "expected_output_tokens + 1024"}[probe]),
         "p4_budget_policy": first.get("p4_budget_policy"),
         "p4_margin_tokens": first.get("p4_margin_tokens"),
         "p4_expected_token_scale": first.get("p4_expected_token_scale"),
@@ -264,13 +286,16 @@ def main() -> None:
     decoding = first.get("decoding") or {"temperature": 0.0, "top_p": 1.0, "seed": 20261222}
     decoding = dict(decoding)
     decoding["reasoning_effort"] = first.get("reasoning_effort")
+    p4_manifests = [m for m in manifests if m.get("probe") == "P4"]
+    p4_budget_label = "expected_output_tokens + 1024"
+    if p4_manifests and p4_manifests[0].get("max_tokens"):
+        p4_budget_label = p4_manifests[0]["max_tokens"]
     decoding["max_tokens"] = {
-        "P1": 128, "P2": 64, "P3": 128, "P4": "expected_output_tokens + 256",
+        "P1": 128, "P2": 64, "P3": 128, "P4": p4_budget_label,
     }
     conc = defaultdict(set)
     for m in manifests:
         conc[m.get("probe")].add(int(m.get("concurrency") or 0))
-    p4_manifests = [m for m in manifests if m.get("probe") == "P4"]
     p4_policy = p4_manifests[0].get("p4_budget_policy") if p4_manifests else None
     p4_model_max = p4_manifests[0].get("max_output_tokens") if p4_manifests else None
     p4_margin = p4_manifests[0].get("p4_margin_tokens") if p4_manifests else None
@@ -283,15 +308,34 @@ def main() -> None:
                    f"{p4_selected} of {p4_total} responses; {p4_skip} skipped_by_output_cap). "
                    f"All P4 metrics use only the samples actually tested.")
     else:
-        p4_note = (f"P4 uses expected_output_tokens + {p4_margin} output budget per item (across listed deployments: "
-                   f"{p4_selected} of {p4_total} responses tested; {p4_skip} skipped_by_output_cap).")
+        src = (p4_manifests[0].get("p4_expected_tokens_source") or {}) if p4_manifests else {}
+        tok = src.get("tokenizer")
+        tok_text = f" computed with the {tok} tokenizer" if tok else ""
+        p4_note = (f"P4 uses expected_output_tokens{tok_text} + {p4_margin} output budget per item "
+                   f"(across listed deployments: {p4_selected} of {p4_total} responses tested; "
+                   f"{p4_skip} skipped_by_output_cap).")
+    retest_parts = []
+    for model in sorted(by_model):
+        for m in (by_model[model].get("P4") or []):
+            for p in (m.get("prefix_retest_majority_pass") or []):
+                sel = dict(sorted(Counter(x.get("selected") for x in (p.get("selected_summary") or [])).items()))
+                retest_parts.append(
+                    f"{model}: {p.get('candidates')} candidates, {p.get('attempts')} attempts each at "
+                    f"original budget + {p.get('extra_budget_tokens')} tokens, mode selected {sel}"
+                )
     run_notes = [
         "Full v2.0.0 eval partition: 6,000 items per probe for each API deployment target (48,000 possible responses total before adaptive P4 skipping).",
         "qwen3.8-27b is routed to Qwen4-35B-A3B-FP8 on the 20 machine (vLLM, TP4-EP); qwen3.8-27b-1 is a separate backend with a different vLLM fingerprint.",
         "All requests used reasoning_effort=none.",
         p4_note,
-        "qwen3.8-27b's P4 outputs include a large share of refusal-style responses triggered by the archive/reference prompt framing; P4 scores therefore mix instruction compliance with repetition fidelity.",
+        "qwen3.8-27b's P4 outputs include a large share of refusal-style responses triggered by the archive/reference prompt framing; P4 scores therefore mix instruction compliance with repetition fidelity. qwen3.8-27b-1 has almost no P4 refusals.",
     ]
+    if retest_parts:
+        run_notes.append(
+            "P4 prefix-truncation handling: rows with finish_reason=length whose output was an exact golden prefix were retested; "
+            + "; ".join(retest_parts)
+            + ". Selection rule: mode behaviour category; ties by mean count accuracy, exact rate, earliest attempt. All attempts and original rows are archived; selected rows are included in the metrics."
+        )
     summary = {
         "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "dataset_version": "2.0.0",

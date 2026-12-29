@@ -130,7 +130,7 @@ window.LLMRTF_I18N = {
     "results.p4.chartTitle": "P4 · Exact sequence by repetition count",
     "results.p4.countChartTitle": "P4 · Count accuracy by repetition count",
     "results.p4.note": "Exact sequence: whole response matches exactly. Count accuracy: requested repetitions present, capped at 1.0. Completion: not cut off (finish_reason ≠ length).",
-    "results.scope.short": "API deployments qwen3.8-27b (upstream Qwen4-35B-A3B-FP8) and qwen3.8-27b-1, reasoning_effort=none. qwen3.8-27b's P4 includes many refusal replies. Not a ranking of model families.",
+    "results.scope.short": "API deployments qwen3.8-27b (upstream Qwen4-35B-A3B-FP8) and qwen3.8-27b-1, reasoning_effort=none. P4 uses Gemma 4 tokenizer budgets (+1024); prefix-truncated rows were retested 5× with the majority behaviour kept. qwen3.8-27b's P4 includes many refusals. Not a ranking of model families.",
     "result.apiPill": "OpenAI-compatible API",
 
     "p4table.model": "Model",
@@ -364,7 +364,7 @@ window.LLMRTF_I18N = {
     "results.p4.chartTitle": "P4 · 按重复次数的精确序列匹配率",
     "results.p4.countChartTitle": "P4 · 按重复次数的重复计数准确率",
     "results.p4.note": "精确序列：整段响应逐字符一致。重复计数准确率：完整重复次数占要求次数的比例（上限 1.0）。完成率：未被截断（finish_reason ≠ length）。",
-    "results.scope.short": "API 部署 qwen3.8-27b（上游 Qwen4-35B-A3B-FP8）与 qwen3.8-27b-1，reasoning_effort=none。qwen3.8-27b 的 P4 含大量拒绝回复。不是模型家族排名。",
+    "results.scope.short": "API 部署 qwen3.8-27b（上游 Qwen4-35B-A3B-FP8）与 qwen3.8-27b-1，reasoning_effort=none。P4 使用 Gemma 4 分词器预算（+1024）；正确前缀截断样本已重测 5 次并保留多数行为。qwen3.8-27b 的 P4 含大量拒绝回复。不是模型家族排名。",
     "result.apiPill": "OpenAI 兼容 API",
 
     "p4table.model": "模型",

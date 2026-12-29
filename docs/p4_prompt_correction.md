@@ -33,5 +33,8 @@ was kept at 1.0.0 as this repository is the first public release.
 Version 2.0.0 keeps the corrected bare-line wording and regenerates the whole
 dataset from the same deterministic generator with the new design (eval only,
 6,000 per probe, longer contexts, P4 counts 50–1,000 and unit lengths 10–100).
-The v2 evaluation budgets P4 per item at `expected_output_tokens + 256`, so the
-old 6,144-token cap is gone. No v1 raw result is part of any v2 metric.
+The v2 default budgets P4 per item at `expected_output_tokens + 1024`, so the old
+6,144-token cap is gone. The current API experiment uses Gemma 4 tokenizer counts
+plus 1024 (`--p4-expected-tokens-file`); the earlier local baseline used the
+dataset Qwen2.5 counts plus 256 and is archived separately. No v1 raw result is
+part of any v2 metric.

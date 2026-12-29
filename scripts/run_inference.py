@@ -5,7 +5,9 @@ This is the server-side entry point used for the published runs.  It is a thin
 wrapper around :mod:`llm_rtf.evaluate`, so it supports both local vLLM servers
 and remote OpenAI-compatible APIs (Bearer key, reasoning_effort, output caps,
 retries, run manifests).  Output budgets follow the protocol: P1/P2/P3 use fixed
-small budgets, P4 uses ``expected_output_tokens + 256`` per item.
+small budgets, P4 uses ``expected_output_tokens + 1024`` per item by default
+(custom tokenizer counts via ``--p4-expected-tokens-file``; exact-prefix length
+rows can be retried with escalated budgets via ``--p4-rescue-max-retries``).
 
 Examples
 --------

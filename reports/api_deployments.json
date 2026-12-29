@@ -1,6 +1,6 @@
 {
   "schema": "llm-rtf-api-deployments/v1",
-  "generated_utc": "2026-12-28T00:00:00Z",
+  "generated_utc": "2026-12-29T01:05:00Z",
   "note": "Deployment provenance for the current API experiment (full 24,000-item eval partition per model). No API keys are recorded here.",
   "gateway": {
     "provider": "LiteLLM 1.114.2",
@@ -10,8 +10,12 @@
   "models": {
     "qwen3.8-27b": {
       "requested_model": "qwen3.8-27b",
-      "response_models": ["qwen3.8-27b"],
-      "system_fingerprints": ["vllm-0.1.dev1+gd74d199d2-tp4-ep-79a7a709"],
+      "response_models": [
+        "qwen3.8-27b"
+      ],
+      "system_fingerprints": [
+        "vllm-0.1.dev1+gd74d199d2-tp4-ep-79a7a709"
+      ],
       "upstream_base_url": "http://10.49.1.20:9863/v1",
       "upstream_host": "20 machine (10.49.1.20)",
       "upstream_model_path": "/home/common/llm_modelfile/Qwen/Qwen4-35B-A3B-FP8",
@@ -20,7 +24,7 @@
       "reasoning_effort": "none",
       "max_context": 262144,
       "model_max_output_tokens": 262144,
-      "output_budget_policy": "P4 expected_output_tokens + 1024 per item; all 6000 samples fit (0 skipped); model max output 262144 used only as an eligibility/safety ceiling",
+      "output_budget_policy": "P4 expected_output_tokens computed with Gemma 4 tokenizer (google/gemma-4-26B-A4B, vocab 262144) + 1024 per item; expected counts range 250-117892, max budget 118916; all 6000 samples fit (0 skipped); model max output 262144 is the eligibility/safety ceiling",
       "serving": {
         "engine": "vLLM",
         "tensor_parallel_size": 4,
@@ -32,19 +36,79 @@
         "reasoning_parser": "qwen4",
         "tool_call_parser": "qwen4"
       },
-      "notes": "API alias qwen3.8-27b is served by Qwen4-35B-A3B-FP8 on the 20 machine. A large share of P4 outputs on this deployment are refusal-style responses to the archive/reference prompt framing."
+      "notes": "API alias qwen3.8-27b is served by Qwen4-35B-A3B-FP8 on the 20 machine. A large share of P4 outputs are refusal-style responses to the archive/reference prompt framing (2,575/6,000 refusal-style after the 5x prefix-retest majority pass).",
+      "prefix_retest_majority": {
+        "candidates": 21,
+        "attempts": 5,
+        "extra_budget_tokens": 2048,
+        "selected": {
+          "refusal_or_zero": 15,
+          "overrun_truncated": 6
+        }
+      }
     },
     "qwen3.8-27b-1": {
       "requested_model": "qwen3.8-27b-1",
-      "response_models": ["qwen3.8-27b-1"],
-      "system_fingerprints": ["vllm-0.35.0-44322302"],
+      "response_models": [
+        "qwen3.8-27b-1"
+      ],
+      "system_fingerprints": [
+        "vllm-0.35.0-44322302"
+      ],
       "upstream_base_url": "http://10.130.15.30:8002/v1",
       "upstream_host": "10.130.15.30:8002",
       "reasoning_effort": "none",
       "max_context": 262144,
       "model_max_output_tokens": 262144,
-      "output_budget_policy": "P4 expected_output_tokens + 1024 per item; all 6000 samples fit (0 skipped); model max output 262144 used only as an eligibility/safety ceiling",
-      "notes": "Separate API backend from qwen3.8-27b: different upstream host and a different vLLM system fingerprint (vllm-0.35.0-44322302). Underlying model is Qwen3.8-27B (actual max_model_len 262144). Almost no P4 refusals; exact-sequence failures are dominated by over-repetition and long-output truncation."
+      "output_budget_policy": "P4 expected_output_tokens computed with Gemma 4 tokenizer (google/gemma-4-26B-A4B, vocab 262144) + 1024 per item; expected counts range 250-117892, max budget 118916; all 6000 samples fit (0 skipped); model max output 262144 is the eligibility/safety ceiling",
+      "notes": "Separate API backend from qwen3.8-27b: different upstream host and a different vLLM system fingerprint (vllm-0.35.0-44322302). Underlying model is Qwen3.8-27B (actual max_model_len 262144). Almost no P4 refusals (7/6,000 refusal-style after the 5x prefix-retest majority pass); exact-sequence failures are dominated by over-repetition and long-output truncation.",
+      "prefix_retest_majority": {
+        "candidates": 126,
+        "attempts": 5,
+        "extra_budget_tokens": 2048,
+        "selected": {
+          "exact": 39,
+          "overrun_truncated": 69,
+          "stop_other": 6,
+          "prefix_truncated": 12
+        }
+      }
     }
+  },
+  "prefix_truncation_policy": {
+    "trigger": "P4 finish_reason=length and output is a non-empty exact prefix of the golden answer",
+    "retest_attempts": 5,
+    "extra_budget_tokens": 2048,
+    "selection": "most frequent behaviour category (exact, prefix_truncated, overrun_truncated, length_other, refusal_or_zero, stop_other, error); ties by mean count_accuracy, exact rate, earliest attempt",
+    "results": {
+      "qwen3.8-27b": {
+        "candidates": 21,
+        "attempts_total": 105,
+        "selected_behaviour_counts": {
+          "refusal_or_zero": 15,
+          "overrun_truncated": 6
+        }
+      },
+      "qwen3.8-27b-1": {
+        "candidates": 126,
+        "attempts_total": 630,
+        "selected_behaviour_counts": {
+          "exact": 39,
+          "overrun_truncated": 69,
+          "stop_other": 6,
+          "prefix_truncated": 12
+        }
+      }
+    },
+    "audit_files": [
+      "qwen38_full_p4.prefix_retest_5x_attempts.jsonl",
+      "qwen38_full_p4.prefix_retest_5x_originals.jsonl",
+      "qwen38_1_full_p4.prefix_retest_5x_attempts.jsonl",
+      "qwen38_1_full_p4.prefix_retest_5x_originals.jsonl"
+    ],
+    "scripts": [
+      "scripts/rescue_p4_prefix_truncations.py",
+      "scripts/retest_p4_prefix_truncations.py"
+    ]
   }
 }
