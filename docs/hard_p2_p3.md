@@ -30,11 +30,12 @@ Three task types, balanced across the 100 pairs:
 
 | Task type | Count | Design |
 |---|---:|---|
-| `conflicting_evidence` | 68 | 5 records: earlier approval, rejection due to security violation, override rule, restoration-only-if-cleared rule, current violation status; counterfactual flips the current status. |
-| `multi_hop_condition` | 66 | 3 rules (production → hardware inspection → firmware approval → security audit) + node records; counterfactual flips one of the four key conditions. Rule/record order is shuffled per pair. |
-| `temporal_state` | 66 | 4–6 dated state changes (approved/suspended) + question on a specific date; counterfactual moves the question date across one state transition. |
+| `conflicting_evidence` | 68 | 6 records: earlier approval, rejection due to security violation, override rule, restoration-only-if-cleared rule, unresolved-keeps-rejection rule, current violation status; counterfactual flips the current status. |
+| `multi_hop_condition` | 66 | 4 rules (production → hardware inspection → firmware approval → security audit; Rule 4 states these three conditions are the only requirements) + node records; counterfactual flips one of the four key conditions. Rule/record order is shuffled per pair. |
+| `temporal_state` | 66 | 4–6 dated state changes (approved/suspended), an explicit eligibility rule (most recent status on the question date; a change takes effect on its date) + question on a specific date; counterfactual moves the question date across one state transition. |
 
 Yes/No is exactly 100 / 100. Distractor notes: 0 / 4 / 8 / 12 (50 each).
+Rules and questions were rewritten to state eligibility criteria explicitly.
 Context lengths 8,192 / 16,384 / 32,768 are balanced across pairs (mean ≈ 19,087 tokens).
 `changed_fact` is recorded per pair; the pair's question, distractor count and
 position are identical on both sides.
@@ -42,15 +43,17 @@ position are identical on both sides.
 ## P2-Challenge-v1 (200 samples, 100 pairs)
 
 Single task type `rule_precedence`: three priority levels — General Rule
-(failed inspection rejected), Exception (emergency waiver bypasses inspection),
-Restriction (waiver cannot override a security failure). The prompt explicitly
-states the priority order: **Restriction overrides Exception, and Exception
-overrides General Rule; when the Exception applies and no Restriction applies, it
-overrides the General Rule.** Rule order is shuffled per pair. The counterfactual
-flips only `security_failure` (No ↔ Yes), while failed-inspection and waiver facts
-stay fixed. Yes/No 100 / 100. The implicit-priority version was discarded and the
-variant was regenerated; results in `docs/hard_pilot_results.md` use the explicit
-priority prompt.
+(failed inspection rejected), Exception (emergency waiver exempts the node from
+the inspection requirement), Restriction (security failure rejected; waiver
+cannot override). The prompt explicitly states the priority order and the
+application order: **start with General Rule, let Exception override it when
+Exception applies, then let Restriction override both when Restriction applies; a
+node is deployable exactly when no rule rejects it.** The question asks "Is
+<node> eligible for deployment? Answer Yes exactly when no rule rejects it."
+Rule order is shuffled per pair. The counterfactual flips only `security_failure`
+(No ↔ Yes), while failed-inspection and waiver facts stay fixed. Yes/No 100 / 100.
+Earlier prompt versions were discarded; results in `docs/hard_pilot_results.md`
+use this unambiguous prompt.
 
 ## P3-Hard-v1 (200 samples, 100 pairs)
 

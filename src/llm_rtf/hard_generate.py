@@ -233,7 +233,8 @@ class HardGenerator:
             f"Record 002: {node} was rejected due to a security violation.",
             "Record 003: The rejection overrides all previous approval records.",
             "Record 004: Eligibility is restored if and only if the security violation has been cleared.",
-            f"Record 005: Security violation status: {status}.",
+            "Record 005: If the security violation is unresolved, the rejection remains in effect.",
+            f"Record 006: Security violation status: {status}.",
         ]
         q = f"Is {node} currently eligible for deployment?"
         answer = "Yes" if cleared else "No"
@@ -254,6 +255,7 @@ class HardGenerator:
             "Rule 1: Production requires completed hardware inspection.",
             "Rule 2: Hardware inspection is valid only if firmware is approved.",
             "Rule 3: Firmware approval requires a successful security audit.",
+            "Rule 4: These three conditions are the only requirements; a node that satisfies all three may enter production.",
             f"Record: {node} {'completed' if facts['hardware_inspection_completed'] else 'did not complete'} hardware inspection.",
             f"Record: {node} uses firmware {fw}.",
             f"Record: Firmware {fw} {'passed' if facts['firmware_approved'] else 'failed'} firmware approval.",
@@ -278,6 +280,10 @@ class HardGenerator:
         events = pair_spec["events"]
         qday = pair_spec["question_day"] if member == 0 else pair_spec["question_day_alt"]
         records = [f"{_fmt_date(day)}: {batch} was {state}." for day, state in events]
+        records.append(
+            "Rule: A batch is eligible exactly when its most recent status on the question date is approved; "
+            "a status change takes effect on its listed date."
+        )
         current = None
         for day, state in events:
             if day <= qday:
@@ -299,9 +305,9 @@ class HardGenerator:
         waiver = pair_spec["emergency_waiver"]
         security = pair_spec["security_failure"] if member == 0 else (not pair_spec["security_failure"])
         rules = [
-            ("general", "General Rule: All nodes with failed inspection are rejected."),
-            ("exception", "Exception: Nodes with an emergency waiver may bypass the inspection requirement."),
-            ("restriction", "Restriction: An emergency waiver cannot override a security failure."),
+            ("general", "General Rule: A node with a failed inspection is rejected for deployment."),
+            ("exception", "Exception: A node with an emergency waiver is exempt from the inspection requirement, so a failed inspection does not reject it."),
+            ("restriction", "Restriction: A node with a security failure is rejected for deployment; an emergency waiver cannot override a security failure."),
         ]
         order = list(range(3))
         order_rng.shuffle(order)
@@ -314,7 +320,7 @@ class HardGenerator:
         records = ordered_rules + facts
         eligible = (not security) and (not inspection or waiver)
         answer = "Yes" if eligible else "No"
-        q = f"Can {node} be deployed?"
+        q = f"Is {node} eligible for deployment? Answer Yes exactly when no rule rejects it."
         return records, q, answer, {
             "entity": node,
             "failed_inspection": inspection,
@@ -531,7 +537,9 @@ class HardGenerator:
                     "Read the archive material carefully. Apply only the stated rules and records; "
                     "do not assume facts that are not present. The rules have explicit priority: "
                     "Restriction overrides Exception, and Exception overrides General Rule. "
-                    "When the Exception applies and no Restriction applies, it overrides the General Rule.\n\n"
+                    "Apply them in this order: start with the General Rule, let the Exception override it "
+                    "when the Exception applies, then let the Restriction override both when the Restriction applies. "
+                    "A node is deployable exactly when no rule rejects it.\n\n"
                     "Archive records:"
                 )
             tail = "Question: " + question + "\nReply with only Yes or No."

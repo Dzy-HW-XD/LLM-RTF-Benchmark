@@ -1,7 +1,7 @@
 {
   "schema": "llm-rtf-hard-dataset-manifest/v1",
   "dataset_version": "hard-p2-p3-v1",
-  "created_utc": "2026-12-29T06:04:37Z",
+  "created_utc": "2026-12-29T07:38:00Z",
   "total_samples": 800,
   "variants": {
     "P2-Hard-v1": {
@@ -121,12 +121,12 @@
   "pilot": true,
   "files": {
     "P2-Hard/eval.jsonl": {
-      "sha256": "d838edd0842c5113cc19a0a45e26716c4de73f7cf07612304e91ae5a406739a8",
-      "bytes": 45508096
+      "sha256": "783dde9891ebe998b3e09b26f7ecc092bf845b60783cd511e24d9dd35d2e31f3",
+      "bytes": 45547124
     },
     "P2-Challenge/eval.jsonl": {
-      "sha256": "a28daaa0cfdd8d42aed1f11a268aa9d6cf00a1b02d8432941076808e7e43178a",
-      "bytes": 45388206
+      "sha256": "1eeb692662ae2b48ddf22493e4d002edfb043546fa7f240930333340fb112b35",
+      "bytes": 45448328
     },
     "P3-Hard/eval.jsonl": {
       "sha256": "9023062e05bc126afb2e42aabb28f04f7ce80f6a4428a19ae7307bd86f5ee8d4",
