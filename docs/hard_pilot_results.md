@@ -20,7 +20,7 @@ Raw results and full metrics: `/home/dzy/rtf_quickcheck/hard_pilot_runs/`,
 | Variant | Probe | qwen3.8-27b overall | qwen3.8-27b pair acc | qwen3.8-27b-1 overall | qwen3.8-27b-1 pair acc |
 |---|---|---:|---:|---:|---:|
 | P2-Hard-v1 | P2 | 54.00% | 21.00% | 86.00% | 72.00% |
-| P2-Challenge-v1 | P2 | 49.50% | 2.00% | 50.00% | 0.00% |
+| P2-Challenge-v1 | P2 | 52.00% | 7.00% | 50.00% | 0.00% |
 | P3-Hard-v1 | P3 | 91.00% | 87.00% | 99.00% | 99.00% |
 | P3-Challenge-v1 | P3 | 69.50% | 54.00% | 100.00% | 100.00% |
 
@@ -53,25 +53,28 @@ Observations:
 
 Rule precedence: General Rule (failed inspection rejected), Exception (emergency
 waiver bypasses inspection), Restriction (waiver cannot override security failure).
-Rule order is shuffled; the counterfactual changes only `security_failure`.
+**The prompt explicitly states the priority order:** Restriction overrides
+Exception, and Exception overrides General Rule; when the Exception applies and
+no Restriction applies, it overrides the General Rule. Rule order is shuffled;
+the counterfactual changes only `security_failure`. The previous implicit-priority
+prompt and its results were discarded and the variant was regenerated.
 
 | Model | Overall | Pair acc | Pair outcomes (0/1/2 correct) | Predicted Yes / No |
 |---|---:|---:|---|---|
-| qwen3.8-27b | 49.50% | 2.00% | 3 / 95 / 2 | 2 / 185 |
+| qwen3.8-27b | 52.00% | 7.00% | 7 / 86 / 7 | 7 / 181 |
 | qwen3.8-27b-1 | 50.00% | 0.00% | 0 / 100 / 0 | 0 / 200 |
 
 Observations:
 
-- This is the clearest counterfactual failure: both models almost always answer
-  `No` regardless of whether the counterfactual removed the security failure.
-  qwen3.8-27b answers Yes only 2/200 times; qwen3.8-27b-1 answers No 200/200.
-- Pair Accuracy is 2.00% and 0.00%: the models fail to condition on the changed
-  security-failure fact when the General Rule and Restriction are present.
-- Accuracy is therefore ~50% only because the dataset is balanced 100 Yes / 100 No;
-  it does **not** mean the model solved half the task. This is exactly the kind
-  of counterfactual sensitivity the hard pilot was designed to measure.
-- qwen3.8-27b has 3 format-only errors (`**No**`), 98 semantic errors;
-  qwen3.8-27b-1 has 0 format errors and 100 semantic errors.
+- Even with explicit priority wording, both models still overwhelmingly answer
+  `No`; qwen3.8-27b answers Yes only 7/200 times and qwen3.8-27b-1 answers
+  No 200/200. The failure is therefore not only a prompt-scope ambiguity.
+- Pair Accuracy is 7.00% and 0.00%; qwen3.8-27b has 96 wrong (5 format-only,
+  91 semantic), qwen3.8-27b-1 has 100 semantic wrong. Overall accuracy stays
+  near 50% only because the dataset is balanced 100 Yes / 100 No.
+- Compared with the discarded implicit-priority version (49.5% / 2.0% for
+  qwen3.8-27b), explicit priority raises accuracy slightly (52.0% / 7.0%) but
+  does not resolve the strong `No` bias or counterfactual failure.
 
 ## P3-Hard-v1
 
@@ -116,10 +119,11 @@ Observations:
 
 ## Key takeaways
 
-1. **P2-Challenge is a genuine counterfactual stress test.** Both models fail
-   almost all pairs (2% / 0% pair accuracy) because they collapse to `No` even when
-   the counterfactual removes the security failure. This exposes strong prior bias
-   toward the "restriction" rule.
+1. **P2-Challenge is a genuine counterfactual stress test.** Even after the prompt
+   explicitly states Restriction > Exception > General Rule, both models fail almost
+   all pairs (7% / 0% pair accuracy) and collapse to `No` even when the
+   counterfactual removes the security failure. This exposes a strong prior bias
+   toward the "restriction" rule, not merely prompt ambiguity.
 2. **P2-Hard still separates models** (54% vs 86%; pair accuracy 21% vs 72%), but
    P2-Hard is sensitive to qwen3.8-27b's `No` bias and strict Yes/No formatting.
 3. **P3-Hard / P3-Challenge did not challenge qwen3.8-27b-1 enough** (99% / 100%).

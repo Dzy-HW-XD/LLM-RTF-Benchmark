@@ -426,8 +426,9 @@ under `dataset_hard_v1/` with its own version labels:
 * **P2-Hard-v1:** Yes/No 100/100; distractor notes 0/4/8/12 (50 each); contexts
   8,192/16,384/32,768; 5-record conflicting evidence, 3-rule multi-hop chain
   with shuffled order, or 4–6 dated state transitions.
-* **P2-Challenge-v1:** three-level rule precedence with shuffled rule order;
-  counterfactual flips only the security-failure fact.
+* **P2-Challenge-v1:** three-level rule precedence with shuffled rule order; the
+  prompt explicitly states Restriction > Exception > General Rule; counterfactual
+  flips only the security-failure fact.
 * **P3-Hard-v1:** cross-record join chains of depth 2–5 with a similar-but-wrong
   decoy chain (near-duplicate station name and different refs); near-duplicate
   records differing only in station/batch/revision/code; multi-target retrieval
@@ -446,7 +447,7 @@ under `dataset_hard_v1/` with its own version labels:
   and `reports/hard_quality_report.json` record the pilot quality results.
 * **Pilot model results (full 200 samples/variant/model, 0 errors):** strict exact /
   counterfactual Pair Accuracy: `P2-Hard-v1` qwen3.8-27b 54.0% / 21.0%,
-  qwen3.8-27b-1 86.0% / 72.0%; `P2-Challenge-v1` 49.5% / 2.0% vs 50.0% / 0.0%;
+  qwen3.8-27b-1 86.0% / 72.0%; `P2-Challenge-v1` 52.0% / 7.0% vs 50.0% / 0.0% (explicit rule priority in prompt);
   `P3-Hard-v1` 91.0% / 87.0% vs 99.0% / 99.0%; `P3-Challenge-v1` 69.5% / 54.0%
   vs 100.0% / 100.0%. Full analysis in `docs/hard_pilot_results.md` and
   `reports/hard_pilot_analysis.json`.

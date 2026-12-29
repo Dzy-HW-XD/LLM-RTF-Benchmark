@@ -1,7 +1,7 @@
 {
   "schema": "llm-rtf-hard-validation/v1",
   "dataset_version": "hard-p2-p3-v1",
-  "validated_utc": "2026-12-29T02:18:44Z",
+  "validated_utc": "2026-12-29T05:19:55Z",
   "tokenizer_verified": true,
   "total_samples": 800,
   "total_errors": 0,

@@ -521,6 +521,14 @@ class HardGenerator:
             answer_type = "yes_no"
             lead = ("Read the archive material carefully. Apply only the stated rules and records; "
                     "do not assume facts that are not present.\n\nArchive records:")
+            if variant == "P2-Challenge-v1":
+                lead = (
+                    "Read the archive material carefully. Apply only the stated rules and records; "
+                    "do not assume facts that are not present. The rules have explicit priority: "
+                    "Restriction overrides Exception, and Exception overrides General Rule. "
+                    "When the Exception applies and no Restriction applies, it overrides the General Rule.\n\n"
+                    "Archive records:"
+                )
             tail = "Question: " + question + "\nReply with only Yes or No."
             avoid_stations: set[str] = set()
             avoid_batches: set[str] = set()

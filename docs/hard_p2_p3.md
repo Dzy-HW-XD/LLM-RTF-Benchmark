@@ -43,9 +43,14 @@ position are identical on both sides.
 
 Single task type `rule_precedence`: three priority levels — General Rule
 (failed inspection rejected), Exception (emergency waiver bypasses inspection),
-Restriction (waiver cannot override a security failure). Rule order is shuffled
-per pair. The counterfactual flips only `security_failure` (No ↔ Yes), while
-failed-inspection and waiver facts stay fixed. Yes/No 100 / 100.
+Restriction (waiver cannot override a security failure). The prompt explicitly
+states the priority order: **Restriction overrides Exception, and Exception
+overrides General Rule; when the Exception applies and no Restriction applies, it
+overrides the General Rule.** Rule order is shuffled per pair. The counterfactual
+flips only `security_failure` (No ↔ Yes), while failed-inspection and waiver facts
+stay fixed. Yes/No 100 / 100. The implicit-priority version was discarded and the
+variant was regenerated; results in `docs/hard_pilot_results.md` use the explicit
+priority prompt.
 
 ## P3-Hard-v1 (200 samples, 100 pairs)
 
