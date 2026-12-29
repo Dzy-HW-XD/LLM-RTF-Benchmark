@@ -326,8 +326,15 @@ an additive pilot dataset lives at `/home/dzy/LLM-RTF-Benchmark/dataset_hard_v1/
   All 800 pilot rows pass independent ground-truth recomputation (100%), 0
   duplicate prompts, 0 context-length errors, 400/400 pairs pass single-fact
   checks. Design and smoke diagnostics: [docs/hard_p2_p3.md](docs/hard_p2_p3.md).
-- The full 200-sample pilot has not yet been evaluated against models; the
-  README does not report hard-dataset model scores.
+- The full 200-sample pilot was evaluated on `qwen3.8-27b` and `qwen3.8-27b-1`
+  (1,600 responses, 0 errors). Results and analysis are in
+  [docs/hard_pilot_results.md](docs/hard_pilot_results.md) and
+  [reports/hard_pilot_analysis.json](reports/hard_pilot_analysis.json). Headline
+  exact / counterfactual Pair Accuracy:
+  `P2-Hard-v1` 54.0% / 21.0% (qwen3.8-27b) vs 86.0% / 72.0% (qwen3.8-27b-1);
+  `P2-Challenge-v1` 49.5% / 2.0% vs 50.0% / 0.0%;
+  `P3-Hard-v1` 91.0% / 87.0% vs 99.0% / 99.0%;
+  `P3-Challenge-v1` 69.5% / 54.0% vs 100.0% / 100.0%.
 
 ## Current API evaluation
 

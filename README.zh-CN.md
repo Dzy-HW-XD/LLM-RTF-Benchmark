@@ -109,7 +109,13 @@ user 与 assistant 起始标记），验证脚本会重新分词核对每一条�
   验证报告见 [reports/hard_validation_report.json](reports/hard_validation_report.json)：
   800 条全部通过独立 Ground Truth 重算（100%），0 重复 Prompt，0 长度错误，
   400/400 对通过单事实变化检查。设计与冒烟诊断见 [docs/hard_p2_p3.md](docs/hard_p2_p3.md)。
-- 该试点集尚未完成 200 条全量模型评测，README 不报告其模型分数。
+- 该试点集已在 `qwen3.8-27b` 与 `qwen3.8-27b-1` 上完成 200 条全量评测（共 1,600 条响应，0 错误）。
+  结果与分析见 [docs/hard_pilot_results.md](docs/hard_pilot_results.md) 与
+  [reports/hard_pilot_analysis.json](reports/hard_pilot_analysis.json)。主要 exact / 反事实 Pair Accuracy：
+  `P2-Hard-v1` 54.0% / 21.0% vs 86.0% / 72.0%；
+  `P2-Challenge-v1` 49.5% / 2.0% vs 50.0% / 0.0%；
+  `P3-Hard-v1` 91.0% / 87.0% vs 99.0% / 99.0%；
+  `P3-Challenge-v1` 69.5% / 54.0% vs 100.0% / 100.0%。
 
 ## 当前 API 评测结果
 

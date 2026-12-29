@@ -158,6 +158,7 @@ change checks. The full pytest regression suite passes with the new code
   the counterfactual member (`7EQNF` instead of `4GG30`). That is the intended
   behaviour for the difficulty pilot.
 
-The pilot is generated but not yet run at full 200-sample scale; the README
-does not claim any hard-dataset model scores beyond the quality report and the
-small API-path smoke diagnostics.
+The full 200-sample pilot has now been evaluated on both API deployments. Results
+and analysis are in [docs/hard_pilot_results.md](hard_pilot_results.md),
+[reports/hard_pilot_analysis.json](../reports/hard_pilot_analysis.json) and
+[reports/hard_evaluation.json](../reports/hard_evaluation.json).
