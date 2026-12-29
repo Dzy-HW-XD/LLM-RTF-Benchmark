@@ -1,9 +1,40 @@
 {
   "schema": "llm-rtf-hard-dataset-manifest/v1",
   "dataset_version": "hard-p2-p3-v1",
-  "created_utc": "2026-12-29T05:19:27Z",
-  "total_samples": 200,
+  "created_utc": "2026-12-29T06:04:37Z",
+  "total_samples": 800,
   "variants": {
+    "P2-Hard-v1": {
+      "variant": "P2-Hard-v1",
+      "directory": "P2-Hard",
+      "probe": "P2",
+      "tier": "hard",
+      "version": "P2-Hard-v1",
+      "samples": 200,
+      "pairs": 100,
+      "task_types": [
+        "conflicting_evidence",
+        "multi_hop_condition",
+        "temporal_state"
+      ],
+      "task_type_counts": {
+        "conflicting_evidence": 68,
+        "multi_hop_condition": 66,
+        "temporal_state": 66
+      },
+      "yes_no_counts": {
+        "No": 100,
+        "Yes": 100
+      },
+      "context_lengths": {
+        "16384": 68,
+        "32768": 66,
+        "8192": 66
+      },
+      "split": "eval",
+      "pilot": true,
+      "note": "Additive pilot; original v2.0.0 P2/P3 are untouched. 100 counterfactual pairs per variant; split field stays 'eval' for pipeline compatibility and pilot=true identifies the dataset."
+    },
     "P2-Challenge-v1": {
       "variant": "P2-Challenge-v1",
       "directory": "P2-Challenge",
@@ -30,6 +61,58 @@
       "split": "eval",
       "pilot": true,
       "note": "Additive pilot; original v2.0.0 P2/P3 are untouched. 100 counterfactual pairs per variant; split field stays 'eval' for pipeline compatibility and pilot=true identifies the dataset."
+    },
+    "P3-Hard-v1": {
+      "variant": "P3-Hard-v1",
+      "directory": "P3-Hard",
+      "probe": "P3",
+      "tier": "hard",
+      "version": "P3-Hard-v1",
+      "samples": 200,
+      "pairs": 100,
+      "task_types": [
+        "cross_record_join",
+        "near_duplicate",
+        "multi_target"
+      ],
+      "task_type_counts": {
+        "cross_record_join": 68,
+        "multi_target": 66,
+        "near_duplicate": 66
+      },
+      "yes_no_counts": null,
+      "context_lengths": {
+        "16384": 68,
+        "32768": 66,
+        "8192": 66
+      },
+      "split": "eval",
+      "pilot": true,
+      "note": "Additive pilot; original v2.0.0 P2/P3 are untouched. 100 counterfactual pairs per variant; split field stays 'eval' for pipeline compatibility and pilot=true identifies the dataset."
+    },
+    "P3-Challenge-v1": {
+      "variant": "P3-Challenge-v1",
+      "directory": "P3-Challenge",
+      "probe": "P3",
+      "tier": "challenge",
+      "version": "P3-Challenge-v1",
+      "samples": 200,
+      "pairs": 100,
+      "task_types": [
+        "conditional_versioned_retrieval"
+      ],
+      "task_type_counts": {
+        "conditional_versioned_retrieval": 200
+      },
+      "yes_no_counts": null,
+      "context_lengths": {
+        "16384": 66,
+        "32768": 66,
+        "8192": 68
+      },
+      "split": "eval",
+      "pilot": true,
+      "note": "Additive pilot; original v2.0.0 P2/P3 are untouched. 100 counterfactual pairs per variant; split field stays 'eval' for pipeline compatibility and pilot=true identifies the dataset."
     }
   },
   "partitions": [
@@ -37,9 +120,21 @@
   ],
   "pilot": true,
   "files": {
+    "P2-Hard/eval.jsonl": {
+      "sha256": "d838edd0842c5113cc19a0a45e26716c4de73f7cf07612304e91ae5a406739a8",
+      "bytes": 45508096
+    },
     "P2-Challenge/eval.jsonl": {
       "sha256": "a28daaa0cfdd8d42aed1f11a268aa9d6cf00a1b02d8432941076808e7e43178a",
       "bytes": 45388206
+    },
+    "P3-Hard/eval.jsonl": {
+      "sha256": "9023062e05bc126afb2e42aabb28f04f7ce80f6a4428a19ae7307bd86f5ee8d4",
+      "bytes": 45524948
+    },
+    "P3-Challenge/eval.jsonl": {
+      "sha256": "2d50311cb1fa31460234127224f94739564ec14b8ea06fae1fa86c6b1e4ca95c",
+      "bytes": 45450432
     }
   },
   "original_dataset": {

@@ -21,8 +21,8 @@ Raw results and full metrics: `/home/dzy/rtf_quickcheck/hard_pilot_runs/`,
 |---|---|---:|---:|---:|---:|
 | P2-Hard-v1 | P2 | 54.00% | 21.00% | 86.00% | 72.00% |
 | P2-Challenge-v1 | P2 | 52.00% | 7.00% | 50.00% | 0.00% |
-| P3-Hard-v1 | P3 | 91.00% | 87.00% | 99.00% | 99.00% |
-| P3-Challenge-v1 | P3 | 69.50% | 54.00% | 100.00% | 100.00% |
+| P3-Hard-v1 | P3 | 94.00% | 92.00% | 99.00% | 99.00% |
+| P3-Challenge-v1 | P3 | 92.00% | 84.00% | 99.50% | 99.00% |
 
 "pair acc" is counterfactual Pair Accuracy: a pair counts as correct only when
 **both** members are strictly exact-match correct.
@@ -79,43 +79,45 @@ Observations:
 ## P3-Hard-v1
 
 Task types (pairs): cross-record join 34, near-duplicate 33, multi-target 33.
+The prompt now explicitly requires output with letters and digits only, no
+punctuation, quotes, Markdown, or other symbols (multi-target allows only the
+comma+space separator). The previous P3 prompts and results were discarded and
+regenerated.
 
 | Model | Overall | Cross-record join | Near duplicate | Multi-target complete | Pair acc |
 |---|---:|---:|---:|---:|---:|
-| qwen3.8-27b | 91.00% | 94.12% | 84.85% | 93.94% | 87.00% |
+| qwen3.8-27b | 94.00% | 85.29% | 100.00% | 96.97% | 92.00% |
 | qwen3.8-27b-1 | 99.00% | 100.00% | 100.00% | 96.97% | 99.00% |
 
 Observations:
 
-- qwen3.8-27b-1 remains at ceiling (99%): cross-record joins and near
-  duplicates are all solved; only one multi-target sample with 8 targets is wrong.
-- qwen3.8-27b drops to 91%: 18 wrong outputs, of which 12 are format-only
-  (`**CODE**` or explanation text) and 6 semantic. The 6 semantic errors include
-  answering the batch_ref instead of the final code and near-duplicate confusion.
-- Multi-target accuracy is high even for 8 targets (100% / 75% for count=8), so
-  adding more targets alone is not enough to create separation for these models.
-- Pair Accuracy is 87% / 99%; qwen3.8-27b's pair failures are mostly near
-  duplicates (pair acc 78.79%) and a few format-only mistakes.
+- qwen3.8-27b rises to 94% (Pair 92%) once the no-symbol instruction is explicit:
+  12 wrong, only 1 format-only, 11 semantic, mostly cross-record join (85.29%).
+- qwen3.8-27b-1 remains 99% (Pair 99%): cross-record join and near duplicates
+  are 100%; only one multi-target sample with 8 targets is wrong.
+- The explicit no-symbol instruction largely fixed the previous `**CODE**`
+  formatting failures, so the remaining gap reflects semantic retrieval difficulty.
 
 ## P3-Challenge-v1
 
 Conditional versioned retrieval: 3 versions per station/batch, statuses active /
-withdrawn, answer is the highest active revision code.
+withdrawn, answer is the highest active revision code. The prompt now explicitly
+forbids symbols/quotes/Markdown (letters and digits only). The previous P3 prompts
+and results were discarded and regenerated.
 
 | Model | Overall | Pair acc | Failure split |
 |---|---:|---:|---|
-| qwen3.8-27b | 69.50% | 54.00% | 61 wrong: 58 format-only, 3 semantic |
-| qwen3.8-27b-1 | 100.00% | 100.00% | 0 wrong |
+| qwen3.8-27b | 92.00% | 84.00% | 16 wrong: 12 format-only, 4 semantic |
+| qwen3.8-27b-1 | 99.50% | 99.00% | 1 wrong (semantic) |
 
 Observations:
 
-- qwen3.8-27b-1 solves versioned retrieval perfectly (200/200).
-- qwen3.8-27b's strict exact is 69.5%, but almost all of its 61 failures are
-  format-only: outputs such as `**4EKLJ**` contain the right code with Markdown
-  bold. Only 3 are semantic. This is a strict-formatting effect, not a retrieval
-  failure, and is why the report keeps both strict exact and failure-split views.
-- Both models understood the active/withdrawn and highest-revision filtering;
-  qwen3.8-27b-1 is clearly stronger on strict instruction format.
+- With the explicit no-symbol instruction, qwen3.8-27b jumps from 69.5% to 92.0%
+  and Pair Accuracy from 54% to 84%; its 16 remaining errors are 12 format-only
+  and 4 semantic.
+- qwen3.8-27b-1 is 99.5% (Pair 99%), with only 1 semantic error.
+- The earlier large P3-Challenge gap was mostly strict formatting; once formatting
+  is explicitly constrained, versioned retrieval is near-ceiling for both models.
 
 ## Key takeaways
 
@@ -126,14 +128,15 @@ Observations:
    toward the "restriction" rule, not merely prompt ambiguity.
 2. **P2-Hard still separates models** (54% vs 86%; pair accuracy 21% vs 72%), but
    P2-Hard is sensitive to qwen3.8-27b's `No` bias and strict Yes/No formatting.
-3. **P3-Hard / P3-Challenge did not challenge qwen3.8-27b-1 enough** (99% / 100%).
-   The tasks are well-formed but this deployment is strong on deterministic
-   record lookup; future P3 variants should focus on more ambiguous/conflicting
-   record states or multi-hop joins with multiple plausible chains, not just more
-   targets or more versions.
-4. **Strict exact match matters for qwen3.8-27b:** 58 of its 61 P3-Challenge
-   failures are Markdown formatting (`**code**`), not wrong retrieval. The
-   `failure_split` metric separates format-only from semantic errors.
+3. **P3-Hard / P3-Challenge still do not challenge qwen3.8-27b-1 enough**
+   (99% / 99.5%), even with the explicit no-symbol instruction. qwen3.8-27b is
+   at 94% / 92%, with the remaining gap mainly in cross-record join and strict
+   formatting. Future P3 variants need more ambiguous/conflicting record states or
+   multiple plausible chains, not just more targets or versions.
+4. **Explicit no-symbol output requirements remove most formatting noise:**
+   qwen3.8-27b's P3-Challenge score rises from 69.5% to 92.0% and its
+   format-only errors drop from 58 to 12; P3-Hard rises from 91% to 94%. The
+   `failure_split` metric still separates format-only from semantic errors.
 5. **Counterfactual Pair Accuracy is much lower than overall accuracy** on P2
    (21% vs 54% for qwen3.8-27b; 72% vs 86% for qwen3.8-27b-1; 2% vs 49.5% on
    Challenge), showing that overall accuracy can hide systematic failure to respond

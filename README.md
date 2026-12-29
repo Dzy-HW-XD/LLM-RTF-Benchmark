@@ -333,8 +333,8 @@ an additive pilot dataset lives at `/home/dzy/LLM-RTF-Benchmark/dataset_hard_v1/
   exact / counterfactual Pair Accuracy:
   `P2-Hard-v1` 54.0% / 21.0% (qwen3.8-27b) vs 86.0% / 72.0% (qwen3.8-27b-1);
   `P2-Challenge-v1` 52.0% / 7.0% vs 50.0% / 0.0% (explicit rule-priority prompt);
-  `P3-Hard-v1` 91.0% / 87.0% vs 99.0% / 99.0%;
-  `P3-Challenge-v1` 69.5% / 54.0% vs 100.0% / 100.0%.
+  `P3-Hard-v1` 94.0% / 92.0% vs 99.0% / 99.0%;
+  `P3-Challenge-v1` 92.0% / 84.0% vs 99.5% / 99.0% (explicit no-symbol output requirement).
 
 ## Current API evaluation
 

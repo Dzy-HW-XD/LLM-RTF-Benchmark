@@ -65,14 +65,19 @@ Three task types:
 Join depths 2/3/4/5 are balanced for cross-record joins; target counts 2–8 are
 balanced for multi-target items. All records are checked to appear exactly once
 in the rendered prompt, and the target code must not appear in the decoy chain
-or in any single station record.
+or in any single station record. **P3 prompts explicitly require output using
+letters and digits only, with no punctuation, quotes, Markdown, or other symbols**
+(multi-target allows only the comma-and-space separator); the previous P3 prompt
+version and results were discarded and regenerated.
 
 ## P3-Challenge-v1 (200 samples, 100 pairs)
 
 Single task type `conditional_versioned_retrieval`: 3 versions per station/batch
 with `active` / `withdrawn` statuses; answer is the highest-revision active code.
 Counterfactual changes only the revision-3 code. Distractor records use other
-stations/batches and never duplicate the target station+batch.
+stations/batches and never duplicate the target station+batch. The prompt
+explicitly requires letters and digits only with no symbols; the previous version
+and its results were discarded and regenerated.
 
 ## Shared metadata and counterfactual pairs
 

@@ -361,7 +361,8 @@ class HardGenerator:
             f"Record C2: manifest={decoy_manifest}; code={decoy_code}.",
         ]
         records = records + decoy_records
-        q = f"What is the code associated with station {station}? Reply with only the code."
+        q = (f"What is the code associated with station {station}? Reply with only the code, "
+             "using letters and digits only, with no punctuation, quotes, Markdown, or other symbols.")
         return records, q, code, {
             "station": station,
             "join_depth": depth,
@@ -385,7 +386,8 @@ class HardGenerator:
             f"Archive record: station={near_station}; batch={batch}; code={pair_spec['code_near']}.",
         ]
         q = (f"Retrieve the code for station {station}, batch {batch}, excluding revised batches. "
-             "Reply with only the code.")
+             "Reply with only the code, using letters and digits only, with no punctuation, quotes, "
+             "Markdown, or other symbols.")
         return records, q, code, {
             "station": station,
             "batch": batch,
@@ -402,7 +404,9 @@ class HardGenerator:
         records = [f"Archive record: station={st}; batch={pair_spec['batch']}; code={val}."
                     for st, val in zip(targets, values)]
         q = (f"Retrieve the codes for stations {', '.join(targets[:-1])} and {targets[-1]}. "
-             "Return them in exactly this order, separated by a comma and a space.")
+             "Return them in exactly this order, separated by a comma and a space. "
+             "Output only the codes using letters and digits, with no quotes, Markdown, or any other "
+             "symbols or extra text; the comma and space separator is the only allowed punctuation.")
         expected = ", ".join(values)
         return records, q, expected, {
             "targets": targets,
@@ -422,7 +426,8 @@ class HardGenerator:
         active = [(rev, code) for rev, status, code in versions if status == "active"]
         selected_rev, answer = max(active, key=lambda x: x[0])
         q = (f"Retrieve the code for the highest revision that is currently active for station {station} "
-             f"in batch {batch}. Reply with only the code.")
+             f"in batch {batch}. Reply with only the code, using letters and digits only, with no "
+             "punctuation, quotes, Markdown, or other symbols.")
         return records, q, answer, {
             "station": station,
             "batch": batch,

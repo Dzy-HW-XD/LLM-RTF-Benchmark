@@ -12,9 +12,8 @@ Output layout (independent from the original dataset_v2.0.0):
     <out>/tokenizer_metadata.json
 
 Each variant has 200 samples = 100 counterfactual pairs.  The original P2/P3
-datasets are not read or modified.  Records keep ``split="eval"`` for full
-compatibility with the existing evaluation pipeline; the pilot flag and pair
-metadata live in ``metadata``.
+datasets are not read or modified.  ``--variants`` can regenerate a subset
+without rewriting metadata for the other variants already on disk.
 """
 from __future__ import annotations
 
@@ -44,18 +43,46 @@ TOKENIZER_PATHS = {
 }
 
 
+def _variant_stats(rows: list[dict], meta: dict) -> dict:
+    pairs = {r["metadata"]["pair_id"] for r in rows}
+    return {
+        "variant": meta["version"],
+        "directory": meta["directory"],
+        "probe": meta["probe"],
+        "tier": meta["tier"],
+        "version": meta["version"],
+        "samples": len(rows),
+        "pairs": len(pairs),
+        "task_types": list(meta["task_types"]),
+        "task_type_counts": dict(sorted(Counter(r["metadata"]["task_type"] for r in rows).items())),
+        "yes_no_counts": dict(sorted(Counter(r["expected_answer"] for r in rows).items())) if meta["probe"] == "P2" else None,
+        "context_lengths": dict(sorted(Counter(str(r["context_length"]) for r in rows).items())),
+        "split": PAIR_SPLIT,
+        "pilot": True,
+        "note": "Additive pilot; original v2.0.0 P2/P3 are untouched. 100 counterfactual pairs per variant; split field stays 'eval' for pipeline compatibility and pilot=true identifies the dataset.",
+    }
+
+
+def _load_jsonl(path: Path) -> list[dict]:
+    return [json.loads(l) for l in path.open(encoding="utf-8") if l.strip()]
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="/home/dzy/LLM-RTF-Benchmark/dataset_hard_v1")
     parser.add_argument("--primary-tokenizer", default=TOKENIZER_PATHS[PRIMARY])
     parser.add_argument("--secondary-tokenizer", default=TOKENIZER_PATHS[SECONDARY])
     parser.add_argument("--variants", default=",".join(HARD_VARIANT_ORDER),
-                        help="Comma-separated subset of variants (default: all)")
+                        help="Comma-separated subset of variants to regenerate (default: all)")
     parser.add_argument("--limit", type=int, default=0,
                         help="Optional cap per variant (for smoke tests only; even numbers preserve pairs)")
     args = parser.parse_args(argv)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
+    variants_to_generate = [v.strip() for v in args.variants.split(",") if v.strip()]
+    for v in variants_to_generate:
+        if v not in HARD_VARIANTS:
+            raise SystemExit(f"unknown variant {v}")
     ts = TokenizerSet({PRIMARY: args.primary_tokenizer, SECONDARY: args.secondary_tokenizer})
     ts.write_metadata(out_dir / "tokenizer_metadata.json", stats={
         "dataset_version": HARD_DATASET_VERSION,
@@ -63,11 +90,9 @@ def main(argv: list[str] | None = None) -> None:
         "note": "Same primary/secondary tokenizers as v2.0.0; hard datasets are additive and do not alter v2.0.0.",
     })
     gen = HardGenerator(ts)
-    variants = [v.strip() for v in args.variants.split(",") if v.strip()]
     t0 = time.time()
-    manifest_files: dict[str, dict] = {}
-    variant_meta: dict[str, dict] = {}
-    for variant in variants:
+    # Generate/rewrite requested variants.
+    for variant in variants_to_generate:
         meta = HARD_VARIANTS[variant]
         rows = gen.generate_variant(variant)
         if args.limit:
@@ -81,29 +106,25 @@ def main(argv: list[str] | None = None) -> None:
         with path.open("w", encoding="utf-8") as f:
             for row in rows:
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        print(f"wrote {path} ({len(rows)} rows)", flush=True)
+
+    # Always rebuild metadata/manifest from all variants currently on disk, so
+    # regenerating a subset does not erase the others from the manifest.
+    manifest_files: dict[str, dict] = {}
+    variant_meta: dict[str, dict] = {}
+    for variant in HARD_VARIANT_ORDER:
+        meta = HARD_VARIANTS[variant]
+        path = out_dir / meta["directory"] / "eval.jsonl"
+        if not path.exists():
+            continue
+        rows = _load_jsonl(path)
         rel = f"{meta['directory']}/eval.jsonl"
         manifest_files[rel] = {
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             "bytes": path.stat().st_size,
         }
-        pairs = {r["metadata"]["pair_id"] for r in rows}
-        variant_meta[variant] = {
-            "variant": variant,
-            "directory": meta["directory"],
-            "probe": meta["probe"],
-            "tier": meta["tier"],
-            "version": meta["version"],
-            "samples": len(rows),
-            "pairs": len(pairs),
-            "task_types": list(meta["task_types"]),
-            "task_type_counts": dict(sorted(Counter(r["metadata"]["task_type"] for r in rows).items())),
-            "yes_no_counts": dict(sorted(Counter(r["expected_answer"] for r in rows).items())) if meta["probe"] == "P2" else None,
-            "context_lengths": dict(sorted(Counter(str(r["context_length"]) for r in rows).items())),
-            "split": PAIR_SPLIT,
-            "pilot": True,
-            "note": "Additive pilot; original v2.0.0 P2/P3 are untouched. 100 counterfactual pairs per variant; split field stays 'eval' for pipeline compatibility and pilot=true identifies the dataset.",
-        }
-        print(f"wrote {path} ({len(rows)} rows, {len(pairs)} pairs)", flush=True)
+        variant_meta[variant] = _variant_stats(rows, meta)
+        print(f"manifest: {variant} rows={len(rows)} pairs={variant_meta[variant]['pairs']}", flush=True)
 
     total_rows = sum(v["samples"] for v in variant_meta.values())
     manifest = {
