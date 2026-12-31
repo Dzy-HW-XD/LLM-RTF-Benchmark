@@ -145,7 +145,7 @@ def main() -> None:
     for block in m["evidence_blocks"]:
         assert block in r["user_prompt"]
     assert f"Question: {m['question']}" in r["user_prompt"]
-    assert "Reply with only Yes or No." in r["user_prompt"]
+    assert "Output exactly one word: Yes or No." in r["user_prompt"]
     examples.append({
         "probe": "P2", "sample_id": r["sample_id"], "context_length": r["context_length"],
         "prompt_lines": ([{"text": "…", "kind": "ellipsis"}] +
@@ -154,7 +154,7 @@ def main() -> None:
                           {"text": m["evidence_blocks"][1], "kind": "evidence"}] +
                          [{"text": "…", "kind": "ellipsis"},
                           {"text": "Question: " + m["question"], "kind": "question"},
-                          {"text": "Reply with only Yes or No.", "kind": "line"}]),
+                          {"text": "Output exactly one word: Yes or No. Do not use Markdown, bold, quotes, punctuation, code blocks, or any explanation.", "kind": "line"}]),
         "answer_preview": [r["expected_answer"]], "answer_lines": 1,
         "evidence_position_pct": m["evidence_position_pct"],
         "models": models_for(runs, "P2", r["sample_id"]),

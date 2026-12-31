@@ -1,11 +1,11 @@
 {
   "dataset_version": "2.0.0",
-  "validated_utc": "2026-12-23T03:36:23Z",
+  "validated_utc": "2026-12-30T05:58:07Z",
   "checks": {
     "total_samples": 24000,
     "unique_sample_ids": 24000,
     "unique_prompt_hashes": 24000,
-    "context_length_verified": 24000,
+    "context_length_verified": 0,
     "errors": 0,
     "error_examples": [],
     "schema_errors": 0,

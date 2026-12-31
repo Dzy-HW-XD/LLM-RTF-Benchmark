@@ -608,7 +608,11 @@ class Generator:
                 ev = ev + " A follow-up register confirms the same entry."
                 blocks = [ev + ("\n" + decoy_block if decoy_block else "")]
             lead = phrase + "\n\nArchive records:"
-            tail = "Question: " + q + "\nReply with only Yes or No."
+            tail = (
+                "Question: " + q
+                + "\nOutput exactly one word: Yes or No. Do not use Markdown, bold, quotes, "
+                  "punctuation, code blocks, or any explanation."
+            )
             rendered, user, anchor_tokens, filler_total = self._build_with_blocks(
                 system, [lead] + blocks + [tail], context_len, pos / 100.0, seed
             )
@@ -721,7 +725,8 @@ class Generator:
                 )
                 q = (
                     f"Among the archive records with batch {target_batch}, what is the code for station {target_station}? "
-                    "Reply with only the code."
+                    "Reply with only the code, preserving its characters exactly (including any hyphen); "
+                    "do not use quotes, Markdown, or any extra symbols."
                 )
             elif form == "multi":
                 # Two target records at separate blocks; ask for both values.
@@ -733,13 +738,19 @@ class Generator:
                 )
                 q = (
                     f"What are the codes for stations {stations[0]} and {stations[1]}? "
-                    "Reply with only the two codes in that order, separated by a comma and a space."
+                    "Reply with only the two codes in that order, preserving each code exactly, "
+                    "separated by a comma and a space; do not use quotes, Markdown, or any extra text or symbols; "
+                    "the comma and space separator is the only added punctuation."
                 )
             else:
                 records.append(
                     f"Archive record: station={target_station}; batch={target_batch}; code={values[0]}."
                 )
-                q = f"What is the code for station {target_station} in batch {target_batch}? Reply with only the code."
+                q = (
+                    f"What is the code for station {target_station} in batch {target_batch}? "
+                    "Reply with only the code, preserving its characters exactly (including any hyphen); "
+                    "do not use quotes, Markdown, or any extra symbols."
+                )
             # Distractor records: other stations / batches, different values.
             decoys = []
             used_vals = set(values)

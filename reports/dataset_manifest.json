@@ -1,6 +1,6 @@
 {
   "dataset_version": "2.0.0",
-  "created_utc": "2026-12-23T03:25:09Z",
+  "created_utc": "2026-12-30T05:57:47Z",
   "total_samples": 24000,
   "probe_counts": {
     "P1": 6000,
@@ -20,12 +20,12 @@
       "bytes": 1753569373
     },
     "P2_Binary_Decision/eval.jsonl": {
-      "sha256": "1963ff1f9ff6987d322f578aa808b8d8d3708a7e852b233020095e513cfdb947",
-      "bytes": 1371865002
+      "sha256": "ef5e0cb1686f1dd96f517814c36b688f043158ec2f694a00451aef64fd1aad69",
+      "bytes": 1371513688
     },
     "P3_Long_Context_Retrieval/eval.jsonl": {
-      "sha256": "9a075014f9d68a96d78d7aba5adfd9c45e35c42c1c7a7867c56ba95db7347797",
-      "bytes": 1357702487
+      "sha256": "0b6fa014e843fe33d3a6ddd75b58e31a0b1c3c52d5e2df339af1b6fd28af1df3",
+      "bytes": 1358164187
     },
     "P4_Repetition/eval.jsonl": {
       "sha256": "4a01b239db178d1c1402185601eaf5611a5f35029f79e3c7efedf35f7f901d97",

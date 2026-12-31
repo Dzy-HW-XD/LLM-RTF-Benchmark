@@ -3,13 +3,13 @@
     "title": "LLM-RTF Benchmark — Inference under the probe (English / 简体中文)",
     "network": "Ethereum Swarm",
     "version": "2.0.0",
-    "published_utc": "2026-12-29T00:54:14Z",
-    "verified_utc": "2026-12-29T00:57:36Z",
-    "swarm_reference": "1fb2ec2e447256775446c7b234dfc4ab3910a88b37eca53a821278f08c3ef67c",
-    "primary_url": "https://bzz.limo/bzz/1fb2ec2e447256775446c7b234dfc4ab3910a88b37eca53a821278f08c3ef67c/",
+    "published_utc": "2026-12-31T05:05:19Z",
+    "verified_utc": "2026-12-31T05:06:28Z",
+    "swarm_reference": "ddfd806889129cc37a8923a3c5f2c297bddc958ecb6168cf919f3128b9a4823d",
+    "primary_url": "https://bzz.limo/bzz/ddfd806889129cc37a8923a3c5f2c297bddc958ecb6168cf919f3128b9a4823d/",
     "languages": {
-      "en": "https://bzz.limo/bzz/1fb2ec2e447256775446c7b234dfc4ab3910a88b37eca53a821278f08c3ef67c/?lang=en",
-      "zh": "https://bzz.limo/bzz/1fb2ec2e447256775446c7b234dfc4ab3910a88b37eca53a821278f08c3ef67c/?lang=zh"
+      "en": "https://bzz.limo/bzz/ddfd806889129cc37a8923a3c5f2c297bddc958ecb6168cf919f3128b9a4823d/?lang=en",
+      "zh": "https://bzz.limo/bzz/ddfd806889129cc37a8923a3c5f2c297bddc958ecb6168cf919f3128b9a4823d/?lang=zh"
     },
     "language_switch": {
       "toggle": "Header button: 中文 (when English) / EN (when Chinese); switches all static copy, metric labels, charts, filters and example captions without reloading the page.",
@@ -17,9 +17,9 @@
       "not_translated": "Dataset prompts, target strings, evidence, questions, expected answers and model outputs stay in their original English exactly as the models saw them (as stated in the Examples section)."
     },
     "gateway_urls": {
-      "bzz.limo": "https://bzz.limo/bzz/1fb2ec2e447256775446c7b234dfc4ab3910a88b37eca53a821278f08c3ef67c/",
-      "api.gateway.ethswarm.org": "https://api.gateway.ethswarm.org/bzz/1fb2ec2e447256775446c7b234dfc4ab3910a88b37eca53a821278f08c3ef67c/",
-      "gateway.ethswarm.org": "https://gateway.ethswarm.org/bzz/1fb2ec2e447256775446c7b234dfc4ab3910a88b37eca53a821278f08c3ef67c/"
+      "bzz.limo": "https://bzz.limo/bzz/ddfd806889129cc37a8923a3c5f2c297bddc958ecb6168cf919f3128b9a4823d/",
+      "api.gateway.ethswarm.org": "https://api.gateway.ethswarm.org/bzz/ddfd806889129cc37a8923a3c5f2c297bddc958ecb6168cf919f3128b9a4823d/",
+      "gateway.ethswarm.org": "https://gateway.ethswarm.org/bzz/ddfd806889129cc37a8923a3c5f2c297bddc958ecb6168cf919f3128b9a4823d/"
     },
     "upload_method": "POST https://api.gateway.ethswarm.org/bzz with Content-Type application/x-tar, Swarm-Collection: true, Swarm-Index-Document: index.html",
     "upload_status": 201,
@@ -53,7 +53,8 @@
       "Site revision (2026-12-28): replaced the previous locally served Qwen2.5-7B-Instruct / Qwen3-30B-A3B-Instruct-2507 results with the current API experiment: full 24,000-item eval runs for API deployments qwen3.8-27b and qwen3.8-27b-1 with reasoning_effort=none. Evaluated through LiteLLM gateway to upstream vLLM; qwen3.8-27b upstream is Qwen4-35B-A3B-FP8 on the 20 machine. Walkthrough and P4 observation rebuilt from the new raw runs; P4 refusal/truncation caveats added.",
       "Site revision (2026-12-28): added a second P4 line chart for repetition-count accuracy by repetition count next to the exact-sequence chart, and clarified the P4 note (exact sequence vs count accuracy vs completion).",
       "Site revision (2026-12-28): trimmed small-print copy across Results, Walkthrough, Dataset and Reproduce; removed per-answer walkthrough token/finish_reason micro-labels.",
-      "Site revision (2026-12-29): final API results. P4 uses per-item Gemma 4 tokenizer expected counts (google/gemma-4-26B-A4B, vocab 262,144) + 1024 (max budget 118,916, all 6,000 fit, 0 skipped). Exact-golden-prefix finish_reason=length rows were retested 5x at original budget + 2048 and the majority behaviour kept (qwen3.8-27b: 21 candidates -> 15 refusal/zero + 6 overrun; qwen3.8-27b-1: 126 candidates -> 39 exact + 69 overrun + 6 other stop + 12 still prefix-truncated). Final P4 exact: qwen3.8-27b 31.23%, qwen3.8-27b-1 42.47%; all 48,000 responses present, 0 errors/skipped."
+      "Site revision (2026-12-29): final API results. P4 uses per-item Gemma 4 tokenizer expected counts (google/gemma-4-26B-A4B, vocab 262,144) + 1024 (max budget 118,916, all 6,000 fit, 0 skipped). Exact-golden-prefix finish_reason=length rows were retested 5x at original budget + 2048 and the majority behaviour kept (qwen3.8-27b: 21 candidates -> 15 refusal/zero + 6 overrun; qwen3.8-27b-1: 126 candidates -> 39 exact + 69 overrun + 6 other stop + 12 still prefix-truncated). Final P4 exact: qwen3.8-27b 31.23%, qwen3.8-27b-1 42.47%; all 48,000 responses present, 0 errors/skipped.",
+      "Site revision (2026-12-31): regenerated v2.0.0 P2/P3 prompts with explicit one-word Yes/No and no-symbol output instructions, then re-evaluated both API deployments on all 24,000 items. New v2 P2 exact: qwen3.8-27b 99.52%, qwen3.8-27b-1 99.83%; P3 exact: qwen3.8-27b 99.70%, qwen3.8-27b-1 99.95%. P4 unchanged (Gemma 4 +1024, 5x prefix-retest majority). READMEs, walkthrough, quick-check items and site data rebuilt from the new runs."
     ],
     "skill": {
       "repository_path": ".github/skills/llm-rtf-quick-check",
@@ -115,8 +116,8 @@
     "missing": 0,
     "skipped": 0,
     "summary": "reports/evaluation_summary.json",
-    "generated_utc": "2026-12-29T00:53:52Z",
-    "note": "Final API experiment (website + READMEs): full 24,000-item eval per deployment, Gemma 4 tokenizer P4 expected counts + 1024, 5x majority retest of prefix-truncated P4 rows, 48,000 scored responses, 0 errors, 0 missing, 0 skipped. Earlier local Qwen2.5/Qwen3 results are archived separately."
+    "generated_utc": "2026-12-31T05:02:28Z",
+    "note": "Final API experiment (website + READMEs): full 24,000-item eval per deployment. P2/P3 regenerated with explicit one-word / no-symbol output instructions (v2.0.0 prompt revision) and re-evaluated. P4 uses Gemma 4 tokenizer expected counts + 1024 and 5x majority retest of prefix-truncated rows. 48,000 scored responses, 0 errors, 0 missing, 0 skipped."
   },
   "history": {
     "v2.0.0-api-count-chart": {
@@ -188,6 +189,13 @@
       "primary_url": "https://bzz.limo/bzz/7be1cfebe4a7561a0555596b77f50b3fe04eeabefef5be105227f25934b52027/",
       "published_utc": "2026-12-28T02:30:11Z",
       "note": "Previous API results snapshot using the earlier +256 P4 budget (P4 exact 30.50% / 40.75%). Superseded by the final Gemma 4 + 1024 budget and 5x prefix-retest majority results. Kept as history."
+    },
+    "v2.0.0-gemma4-p4-final": {
+      "version": "2.0.0",
+      "swarm_reference": "1fb2ec2e447256775446c7b234dfc4ab3910a88b37eca53a821278f08c3ef67c",
+      "primary_url": "https://bzz.limo/bzz/1fb2ec2e447256775446c7b234dfc4ab3910a88b37eca53a821278f08c3ef67c/",
+      "published_utc": "2026-12-29T00:54:14Z",
+      "note": "Final Gemma 4 P4 + 5x retest API results, with the earlier P2/P3 prompts. Superseded by the 2026-12-31 P2/P3 format-updated site. Kept as history."
     }
   }
 }

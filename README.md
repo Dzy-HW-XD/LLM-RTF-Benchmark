@@ -2,7 +2,7 @@
 
 **A 24,000-sample, evaluation-only prompt-probe suite for studying the behaviour of LLM inference systems.**
 
-[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/1fb2ec2e447256775446c7b234dfc4ab3910a88b37eca53a821278f08c3ef67c/)
+[![Website](https://img.shields.io/badge/website-Swarm-1f5c43)](https://bzz.limo/bzz/ddfd806889129cc37a8923a3c5f2c297bddc958ecb6168cf919f3128b9a4823d/)
 [![Dataset](https://img.shields.io/badge/dataset-v2.0.0-18201c)](SPECIFICATION.md)
 [![P2/P3 Hard](https://img.shields.io/badge/P2%2FP3%20Hard-pilot-6b4fbb)](docs/hard_p2_p3.md)
 [![License](https://img.shields.io/badge/license-MIT-d97745)](LICENSE)
@@ -17,7 +17,7 @@ It is an independent extension inspired by the probe families in
 that paper's dataset. Version 2.0.0 is evaluation-only: there is no train or
 validation split.
 
-**Quick links:** [Website](https://bzz.limo/bzz/1fb2ec2e447256775446c7b234dfc4ab3910a88b37eca53a821278f08c3ef67c/) ·
+**Quick links:** [Website](https://bzz.limo/bzz/ddfd806889129cc37a8923a3c5f2c297bddc958ecb6168cf919f3128b9a4823d/) ·
 [Dataset spec](SPECIFICATION.md) · [Evaluation protocol](docs/evaluation_protocol.md) ·
 [P2/P3 Hard pilot](docs/hard_p2_p3.md) · [Hard results](docs/hard_pilot_results.md) ·
 [Quick Check skill](.github/skills/llm-rtf-quick-check/README.md) ·
@@ -81,8 +81,8 @@ snapshot is archived separately.
 | Probe | qwen3.8-27b | n | qwen3.8-27b-1 | n |
 |---|---:|---:|---:|---:|
 | P1 Rare Token | 78.42 | 6,000 | 92.87 | 6,000 |
-| P2 Binary Decision | 90.93 | 6,000 | 98.98 | 6,000 |
-| P3 Retrieval | 98.23 | 6,000 | 99.95 | 6,000 |
+| P2 Binary Decision | 99.52 | 6,000 | 99.83 | 6,000 |
+| P3 Retrieval | 99.70 | 6,000 | 99.95 | 6,000 |
 | P4 Repetition (exact sequence) | 31.23 | 6,000 | 42.47 | 6,000 |
 
 P4 exact is sensitive to instruction-following: on `qwen3.8-27b` roughly 42.9% of

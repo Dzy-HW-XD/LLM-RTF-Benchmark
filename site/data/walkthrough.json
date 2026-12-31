@@ -98,7 +98,7 @@
           "kind": "question"
         },
         {
-          "text": "Reply with only Yes or No.",
+          "text": "Output exactly one word: Yes or No. Do not use Markdown, bold, quotes, punctuation, code blocks, or any explanation.",
           "kind": "line"
         }
       ],
@@ -188,7 +188,7 @@
           "kind": "ellipsis"
         },
         {
-          "text": "Question: Among the archive records with batch B-315, what is the code for station Vesper? Reply with only the code.",
+          "text": "Question: Among the archive records with batch B-315, what is the code for station Vesper? Reply with only the code, preserving its characters exactly (including any hyphen); do not use quotes, Markdown, or any extra symbols.",
           "kind": "question"
         }
       ],
