@@ -1,0 +1,463 @@
+{
+  "schema": "llm-rtf-hard-v2-evaluation/v1",
+  "runs_dir": "/home/dzy/rtf_quickcheck/hard_v2_runs",
+  "variants": {
+    "P2-Challenge-v2": {
+      "variant": "P2-Challenge-v2",
+      "tier": "challenge",
+      "probe": "P2",
+      "n": 200,
+      "errors": 0,
+      "overall_accuracy": 99.5,
+      "exact_match": 99.5,
+      "difficulty_accuracy": 99.5,
+      "type_wise_accuracy": {
+        "rule_precedence_multi": {
+          "n": 200,
+          "accuracy": 99.5
+        }
+      },
+      "counterfactual_pair_accuracy": {
+        "n_pairs": 100,
+        "complete_pairs": 100,
+        "correct_pairs": 99,
+        "partial_pairs": 1,
+        "pair_accuracy": 99.0,
+        "pair_partial_rate": 1.0
+      },
+      "evidence_position_sensitivity": {
+        "by_evidence_position_pct": {
+          "10": {
+            "n": 40,
+            "accuracy": 100.0
+          },
+          "30": {
+            "n": 40,
+            "accuracy": 100.0
+          },
+          "50": {
+            "n": 40,
+            "accuracy": 100.0
+          },
+          "70": {
+            "n": 40,
+            "accuracy": 100.0
+          },
+          "90": {
+            "n": 40,
+            "accuracy": 97.5
+          }
+        },
+        "range_pp": 2.5
+      },
+      "valid_answer_rate": 100.0,
+      "invalid_output_rate": 0.0,
+      "completion_rate": 100.0,
+      "metadata_stats": {
+        "mean_context_tokens": 19005.4,
+        "mean_prompt_tokens": 19005.4,
+        "mean_target_position": 0,
+        "mean_evidence_count": 8.0,
+        "mean_distractors": 6.0,
+        "mean_answer_length": 2.5,
+        "mean_join_depth": null,
+        "mean_decoy_chain_records": null,
+        "distractor_count_distribution": {
+          "0": 50,
+          "12": 50,
+          "4": 50,
+          "8": 50
+        },
+        "join_depth_distribution": null,
+        "answer_length_distribution": {
+          "2": 100,
+          "3": 100
+        },
+        "context_length_distribution": {
+          "16384": 66,
+          "32768": 66,
+          "8192": 68
+        }
+      },
+      "difficulty_by_type": {
+        "rule_precedence_multi": {
+          "n": 200,
+          "accuracy": 99.5
+        }
+      },
+      "yes_no_balance": {
+        "expected": {
+          "Yes": 100,
+          "No": 100
+        },
+        "predicted": {
+          "Yes": 99,
+          "No": 101
+        }
+      }
+    },
+    "P2-Hard-v2": {
+      "variant": "P2-Hard-v2",
+      "tier": "hard",
+      "probe": "P2",
+      "n": 200,
+      "errors": 0,
+      "overall_accuracy": 81.0,
+      "exact_match": 81.0,
+      "difficulty_accuracy": 81.0,
+      "type_wise_accuracy": {
+        "conflicting_revisions": {
+          "n": 66,
+          "accuracy": 83.33
+        },
+        "multi_entity_chain": {
+          "n": 68,
+          "accuracy": 94.12
+        },
+        "temporal_overlap": {
+          "n": 66,
+          "accuracy": 65.15
+        }
+      },
+      "counterfactual_pair_accuracy": {
+        "n_pairs": 100,
+        "complete_pairs": 100,
+        "correct_pairs": 62,
+        "partial_pairs": 38,
+        "pair_accuracy": 62.0,
+        "pair_partial_rate": 38.0
+      },
+      "evidence_position_sensitivity": {
+        "by_evidence_position_pct": {
+          "10": {
+            "n": 40,
+            "accuracy": 82.5
+          },
+          "30": {
+            "n": 40,
+            "accuracy": 72.5
+          },
+          "50": {
+            "n": 40,
+            "accuracy": 82.5
+          },
+          "70": {
+            "n": 40,
+            "accuracy": 90.0
+          },
+          "90": {
+            "n": 40,
+            "accuracy": 77.5
+          }
+        },
+        "range_pp": 17.5
+      },
+      "valid_answer_rate": 100.0,
+      "invalid_output_rate": 0.0,
+      "completion_rate": 100.0,
+      "metadata_stats": {
+        "mean_context_tokens": 19087.4,
+        "mean_prompt_tokens": 19087.4,
+        "mean_target_position": 0,
+        "mean_evidence_count": 6.75,
+        "mean_distractors": 6.0,
+        "mean_answer_length": 2.5,
+        "mean_join_depth": null,
+        "mean_decoy_chain_records": null,
+        "distractor_count_distribution": {
+          "0": 50,
+          "12": 50,
+          "4": 50,
+          "8": 50
+        },
+        "join_depth_distribution": null,
+        "answer_length_distribution": {
+          "2": 100,
+          "3": 100
+        },
+        "context_length_distribution": {
+          "16384": 68,
+          "32768": 66,
+          "8192": 66
+        }
+      },
+      "difficulty_by_type": {
+        "conflicting_revisions": {
+          "n": 66,
+          "accuracy": 83.33
+        },
+        "multi_entity_chain": {
+          "n": 68,
+          "accuracy": 94.12
+        },
+        "temporal_overlap": {
+          "n": 66,
+          "accuracy": 65.15
+        }
+      },
+      "yes_no_balance": {
+        "expected": {
+          "Yes": 100,
+          "No": 100
+        },
+        "predicted": {
+          "Yes": 62,
+          "No": 138
+        }
+      }
+    },
+    "P3-Challenge-v2": {
+      "variant": "P3-Challenge-v2",
+      "tier": "challenge",
+      "probe": "P3",
+      "n": 200,
+      "errors": 0,
+      "overall_accuracy": 65.0,
+      "exact_match": 65.0,
+      "difficulty_accuracy": 65.0,
+      "type_wise_accuracy": {
+        "reverse_versioned": {
+          "n": 200,
+          "accuracy": 65.0
+        }
+      },
+      "counterfactual_pair_accuracy": {
+        "n_pairs": 100,
+        "complete_pairs": 100,
+        "correct_pairs": 43,
+        "partial_pairs": 44,
+        "pair_accuracy": 43.0,
+        "pair_partial_rate": 44.0
+      },
+      "evidence_position_sensitivity": {
+        "by_evidence_position_pct": {
+          "10": {
+            "n": 40,
+            "accuracy": 57.5
+          },
+          "30": {
+            "n": 40,
+            "accuracy": 57.5
+          },
+          "50": {
+            "n": 40,
+            "accuracy": 60.0
+          },
+          "70": {
+            "n": 40,
+            "accuracy": 72.5
+          },
+          "90": {
+            "n": 40,
+            "accuracy": 77.5
+          }
+        },
+        "range_pp": 20.0
+      },
+      "valid_answer_rate": null,
+      "invalid_output_rate": 0.0,
+      "completion_rate": 86.5,
+      "metadata_stats": {
+        "mean_context_tokens": 19005.4,
+        "mean_prompt_tokens": 19005.4,
+        "mean_target_position": 0,
+        "mean_evidence_count": 7.5,
+        "mean_distractors": 6.0,
+        "mean_answer_length": 4.99,
+        "mean_join_depth": 2.0,
+        "mean_decoy_chain_records": 0,
+        "distractor_count_distribution": {
+          "0": 50,
+          "12": 50,
+          "4": 50,
+          "8": 50
+        },
+        "join_depth_distribution": {
+          "2": 200
+        },
+        "answer_length_distribution": {
+          "4": 63,
+          "5": 76,
+          "6": 61
+        },
+        "context_length_distribution": {
+          "16384": 66,
+          "32768": 66,
+          "8192": 68
+        }
+      },
+      "difficulty_by_type": {
+        "reverse_versioned": {
+          "n": 200,
+          "accuracy": 65.0
+        }
+      },
+      "accuracy_by_context_length": {
+        "16384": {
+          "n": 66,
+          "accuracy": 66.67
+        },
+        "32768": {
+          "n": 66,
+          "accuracy": 46.97
+        },
+        "8192": {
+          "n": 68,
+          "accuracy": 80.88
+        }
+      },
+      "per_target_accuracy": 65.0,
+      "cross_record_join_accuracy": null,
+      "near_duplicate_accuracy": null,
+      "multi_target_complete_accuracy": null,
+      "conditional_versioned_retrieval_accuracy": null,
+      "multi_target_per_target_accuracy": null,
+      "multi_target_by_count": {}
+    },
+    "P3-Hard-v2": {
+      "variant": "P3-Hard-v2",
+      "tier": "hard",
+      "probe": "P3",
+      "n": 200,
+      "errors": 0,
+      "overall_accuracy": 78.0,
+      "exact_match": 78.0,
+      "difficulty_accuracy": 78.0,
+      "type_wise_accuracy": {
+        "deep_alias_join": {
+          "n": 68,
+          "accuracy": 44.12
+        },
+        "multi_target_deep": {
+          "n": 66,
+          "accuracy": 100.0
+        },
+        "versioned_conflict": {
+          "n": 66,
+          "accuracy": 90.91
+        }
+      },
+      "counterfactual_pair_accuracy": {
+        "n_pairs": 100,
+        "complete_pairs": 100,
+        "correct_pairs": 72,
+        "partial_pairs": 12,
+        "pair_accuracy": 72.0,
+        "pair_partial_rate": 12.0
+      },
+      "evidence_position_sensitivity": {
+        "by_evidence_position_pct": {
+          "10": {
+            "n": 40,
+            "accuracy": 80.0
+          },
+          "30": {
+            "n": 40,
+            "accuracy": 75.0
+          },
+          "50": {
+            "n": 40,
+            "accuracy": 82.5
+          },
+          "70": {
+            "n": 40,
+            "accuracy": 67.5
+          },
+          "90": {
+            "n": 40,
+            "accuracy": 85.0
+          }
+        },
+        "range_pp": 17.5
+      },
+      "valid_answer_rate": null,
+      "invalid_output_rate": 0.0,
+      "completion_rate": 98.5,
+      "metadata_stats": {
+        "mean_context_tokens": 19087.4,
+        "mean_prompt_tokens": 19087.4,
+        "mean_target_position": 0,
+        "mean_evidence_count": 10.34,
+        "mean_distractors": 6.0,
+        "mean_answer_length": 17.74,
+        "mean_join_depth": 2.69,
+        "mean_decoy_chain_records": 1.7,
+        "distractor_count_distribution": {
+          "0": 50,
+          "12": 50,
+          "4": 50,
+          "8": 50
+        },
+        "join_depth_distribution": {
+          "1": 66,
+          "2": 66,
+          "5": 68
+        },
+        "answer_length_distribution": {
+          "33": 16,
+          "40": 16,
+          "47": 18,
+          "5": 134,
+          "54": 16
+        },
+        "context_length_distribution": {
+          "16384": 68,
+          "32768": 66,
+          "8192": 66
+        }
+      },
+      "difficulty_by_type": {
+        "deep_alias_join": {
+          "n": 68,
+          "accuracy": 44.12
+        },
+        "multi_target_deep": {
+          "n": 66,
+          "accuracy": 100.0
+        },
+        "versioned_conflict": {
+          "n": 66,
+          "accuracy": 90.91
+        }
+      },
+      "accuracy_by_context_length": {
+        "16384": {
+          "n": 68,
+          "accuracy": 44.12
+        },
+        "32768": {
+          "n": 66,
+          "accuracy": 90.91
+        },
+        "8192": {
+          "n": 66,
+          "accuracy": 100.0
+        }
+      },
+      "per_target_accuracy": 78.0,
+      "cross_record_join_accuracy": null,
+      "near_duplicate_accuracy": null,
+      "multi_target_complete_accuracy": null,
+      "conditional_versioned_retrieval_accuracy": null,
+      "multi_target_per_target_accuracy": null,
+      "multi_target_by_count": {
+        "5": {
+          "n": 16,
+          "complete_accuracy": 100.0
+        },
+        "6": {
+          "n": 16,
+          "complete_accuracy": 100.0
+        },
+        "7": {
+          "n": 18,
+          "complete_accuracy": 100.0
+        },
+        "8": {
+          "n": 16,
+          "complete_accuracy": 100.0
+        }
+      }
+    }
+  }
+}

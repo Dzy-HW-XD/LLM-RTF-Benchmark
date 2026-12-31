@@ -42,24 +42,26 @@ from typing import Any
 from .config import DATASET_VERSION, EVAL_PARTITION
 from .generate import probe_dir
 from .hard_config import HARD_VARIANTS
+from .hard_v2_config import HARD_V2_VARIANTS
 from .scoring import score_sample
 
 PROBE_MAX_TOKENS = {"P1": 128, "P2": 64, "P3": 128}
+ALL_VARIANTS = {**HARD_VARIANTS, **HARD_V2_VARIANTS}
 
 
 def probe_dir_for_variant(variant: str | None) -> str | None:
-    """Directory for an additive hard variant (e.g. P2-Hard-v1), else None."""
+    """Directory for an additive hard variant (e.g. P2-Hard-v1 / P2-Hard-v2), else None."""
     if not variant:
         return None
-    meta = HARD_VARIANTS.get(variant)
+    meta = ALL_VARIANTS.get(variant)
     if not meta:
-        raise SystemExit(f"unknown --variant {variant!r}; choose one of {sorted(HARD_VARIANTS)}")
+        raise SystemExit(f"unknown --variant {variant!r}; choose one of {sorted(ALL_VARIANTS)}")
     return meta["directory"]
 
 
 def dataset_version_for_variant(variant: str | None) -> str:
     if variant:
-        meta = HARD_VARIANTS.get(variant)
+        meta = ALL_VARIANTS.get(variant)
         if not meta:
             raise SystemExit(f"unknown --variant {variant!r}")
         return meta["version"]
@@ -125,7 +127,7 @@ def load_rows(dataset: Path, probe: str, split: str = EVAL_PARTITION,
         raise SystemExit(f"v2.0.0 only contains the {EVAL_PARTITION!r} partition")
     directory = probe_dir_for_variant(variant) or probe_dir(probe)
     if variant:
-        expected_probe = HARD_VARIANTS[variant]["probe"]
+        expected_probe = ALL_VARIANTS[variant]["probe"]
         if expected_probe != probe:
             raise SystemExit(f"variant {variant} expects --probe {expected_probe}, got {probe}")
     path = dataset / directory / f"{split}.jsonl"
@@ -133,7 +135,7 @@ def load_rows(dataset: Path, probe: str, split: str = EVAL_PARTITION,
         raise SystemExit(f"dataset split file not found: {path}")
     with path.open(encoding="utf-8") as f:
         rows = [json.loads(line) for line in f]
-    if variant and rows and rows[0].get("probe_type") != HARD_VARIANTS[variant]["probe"]:
+    if variant and rows and rows[0].get("probe_type") != ALL_VARIANTS[variant]["probe"]:
         raise SystemExit(f"variant {variant} dataset has unexpected probe_type {rows[0].get('probe_type')}")
     return rows
 
@@ -674,8 +676,8 @@ def build_parser(*, default_dataset: str | None = None, default_out: str = "runs
         p.add_argument("--dataset", required=True, help="Path to dataset_v2.0.0 or dataset_hard_v1 directory")
     else:
         p.add_argument("--dataset", default=default_dataset, help="Path to dataset_v2.0.0 or dataset_hard_v1 directory")
-    p.add_argument("--variant", default=None, choices=sorted(HARD_VARIANTS),
-                   help="Optional additive hard/challenge variant (e.g. P2-Hard-v1); selects its directory/version.")
+    p.add_argument("--variant", default=None, choices=sorted(ALL_VARIANTS),
+                   help="Optional additive hard/challenge variant (e.g. P2-Hard-v1 / P2-Hard-v2); selects its directory/version.")
     p.add_argument("--probe", choices=["P1", "P2", "P3", "P4"], required=True)
     p.add_argument("--split", default=EVAL_PARTITION, choices=[EVAL_PARTITION])
     p.add_argument("--model", required=True, help="Served/API model name sent in the request")

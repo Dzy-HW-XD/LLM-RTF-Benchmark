@@ -456,6 +456,34 @@ under `dataset_hard_v1/` with its own version labels:
   vs 99.5% / 99.0% (explicit no-symbol output requirement). Full analysis in
   `docs/hard_pilot_results.md` and `reports/hard_pilot_analysis.json`.
 
+## 7.3 Additive P2/P3 Hard & Challenge v2 pilot
+
+A second additive pilot lives under `dataset_hard_v2/` (800 samples = 400
+counterfactual pairs), separate from `dataset_v2.0.0` and `dataset_hard_v1`.
+It was created after the v2.0.0 P2/P3 format clarification showed near-ceiling
+scores; difficulty is structural and every prompt states its output format
+explicitly.
+
+| Variant | Probe | Samples | Pairs | Task types |
+|---|---|---:|---:|---|
+| `P2-Hard-v2` | P2 | 200 | 100 | multi-entity chain, conflicting revisions, temporal overlap |
+| `P2-Challenge-v2` | P2 | 200 | 100 | rule precedence with security failure and deployment freeze |
+| `P3-Hard-v2` | P3 | 200 | 100 | deep alias join (5 hops + decoy chain), versioned conflict, multi-target 5–8 |
+| `P3-Challenge-v2` | P3 | 200 | 100 | reverse versioned lookup (station holding a code at its highest active revision) |
+
+* Same schema and strict scorers as v2.0.0; `split="eval"`, `metadata.pilot=true`.
+* Explicit format instructions in every prompt: P2 single-word Yes/No; P3
+  exact code with no trailing period/quotes/Markdown/extra text; multi-target
+  comma+space only; reverse station name only.
+* Every pair changes exactly one key fact and the expected answer; 800/800
+  independent ground-truth recomputation passes, 400/400 pair checks pass.
+* Model results (200 samples/variant/model, 0 errors): strict exact / Pair
+  Accuracy — `P2-Hard-v2` qwen3.8-27b 81.0% / 62.0%, qwen3.8-27b-1 89.5% / 79.0%;
+  `P2-Challenge-v2` 99.5% / 99.0% vs 91.0% / 82.0%; `P3-Hard-v2` 78.0% / 72.0%
+  vs 98.0% / 97.0%; `P3-Challenge-v2` 65.0% / 43.0% vs 84.5% / 70.0%. See
+  `docs/hard_v2_p2_p3.md`, `docs/hard_v2_pilot_results.md` and
+  `reports/hard_v2_pilot_analysis.json`.
+
 ## 8. Limitations and responsible interpretation
 
 * Results are for these two model/checkpoint/serving configurations only, on

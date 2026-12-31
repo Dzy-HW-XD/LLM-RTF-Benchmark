@@ -1,0 +1,170 @@
+{
+  "schema": "llm-rtf-hard-v2-dataset-metadata/v1",
+  "dataset_version": "hard-p2-p3-v2",
+  "name": "LLM-RTF P2/P3 Hard & Challenge v2 Pilot",
+  "description": "Additive harder P2/P3 pilot with explicit output-format constraints, deep joins, conflicting revisions, temporal intervals, multi-entity chains and reverse versioned lookup.",
+  "master_seed": 20261222,
+  "pilot": true,
+  "pilot_samples_per_variant": 200,
+  "counterfactual_pairs_per_variant": 100,
+  "split": "eval",
+  "partitions": [
+    "eval"
+  ],
+  "evaluation_only": true,
+  "context_length_definition": "Token count of the fully rendered Qwen2.5 chat prompt (system + user + assistant header), add_special_tokens=False.",
+  "context_length_schedules": {
+    "P2-Hard-v2": {
+      "16384": 68,
+      "32768": 66,
+      "8192": 66
+    },
+    "P2-Challenge-v2": {
+      "16384": 66,
+      "32768": 66,
+      "8192": 68
+    },
+    "P3-Hard-v2": {
+      "16384": 68,
+      "32768": 66,
+      "8192": 66
+    },
+    "P3-Challenge-v2": {
+      "16384": 66,
+      "32768": 66,
+      "8192": 68
+    }
+  },
+  "variants": {
+    "P2-Hard-v2": {
+      "variant": "P2-Hard-v2",
+      "directory": "P2-Hard-v2",
+      "probe": "P2",
+      "tier": "hard",
+      "version": "P2-Hard-v2",
+      "samples": 200,
+      "pairs": 100,
+      "task_types": [
+        "multi_entity_chain",
+        "conflicting_revisions",
+        "temporal_overlap"
+      ],
+      "task_type_counts": {
+        "conflicting_revisions": 66,
+        "multi_entity_chain": 68,
+        "temporal_overlap": 66
+      },
+      "yes_no_counts": {
+        "No": 100,
+        "Yes": 100
+      },
+      "context_lengths": {
+        "16384": 68,
+        "32768": 66,
+        "8192": 66
+      },
+      "split": "eval",
+      "pilot": true,
+      "note": "Additive hard-v2 pilot; original v2.0.0 and hard-v1 are untouched. 100 counterfactual pairs per variant."
+    },
+    "P2-Challenge-v2": {
+      "variant": "P2-Challenge-v2",
+      "directory": "P2-Challenge-v2",
+      "probe": "P2",
+      "tier": "challenge",
+      "version": "P2-Challenge-v2",
+      "samples": 200,
+      "pairs": 100,
+      "task_types": [
+        "rule_precedence_multi"
+      ],
+      "task_type_counts": {
+        "rule_precedence_multi": 200
+      },
+      "yes_no_counts": {
+        "No": 100,
+        "Yes": 100
+      },
+      "context_lengths": {
+        "16384": 66,
+        "32768": 66,
+        "8192": 68
+      },
+      "split": "eval",
+      "pilot": true,
+      "note": "Additive hard-v2 pilot; original v2.0.0 and hard-v1 are untouched. 100 counterfactual pairs per variant."
+    },
+    "P3-Hard-v2": {
+      "variant": "P3-Hard-v2",
+      "directory": "P3-Hard-v2",
+      "probe": "P3",
+      "tier": "hard",
+      "version": "P3-Hard-v2",
+      "samples": 200,
+      "pairs": 100,
+      "task_types": [
+        "deep_alias_join",
+        "versioned_conflict",
+        "multi_target_deep"
+      ],
+      "task_type_counts": {
+        "deep_alias_join": 68,
+        "multi_target_deep": 66,
+        "versioned_conflict": 66
+      },
+      "yes_no_counts": null,
+      "context_lengths": {
+        "16384": 68,
+        "32768": 66,
+        "8192": 66
+      },
+      "split": "eval",
+      "pilot": true,
+      "note": "Additive hard-v2 pilot; original v2.0.0 and hard-v1 are untouched. 100 counterfactual pairs per variant."
+    },
+    "P3-Challenge-v2": {
+      "variant": "P3-Challenge-v2",
+      "directory": "P3-Challenge-v2",
+      "probe": "P3",
+      "tier": "challenge",
+      "version": "P3-Challenge-v2",
+      "samples": 200,
+      "pairs": 100,
+      "task_types": [
+        "reverse_versioned"
+      ],
+      "task_type_counts": {
+        "reverse_versioned": 200
+      },
+      "yes_no_counts": null,
+      "context_lengths": {
+        "16384": 66,
+        "32768": 66,
+        "8192": 68
+      },
+      "split": "eval",
+      "pilot": true,
+      "note": "Additive hard-v2 pilot; original v2.0.0 and hard-v1 are untouched. 100 counterfactual pairs per variant."
+    }
+  },
+  "scorers": {
+    "P2": "p2_yes_no",
+    "P3": "p3_retrieval"
+  },
+  "compatibility": {
+    "original_dataset_version": "2.0.0",
+    "original_dataset_unchanged": true,
+    "original_scorers_unchanged": true,
+    "evaluation_entry_points": [
+      "python -m llm_rtf.evaluate --dataset dataset_hard_v2 --variant P2-Hard-v2 --probe P2 ...",
+      "python scripts/evaluate_hard_v2.py --dataset dataset_hard_v2 --runs-dir runs_hard_v2"
+    ],
+    "note": "Hard-v2 rows reuse v2.0.0 schema, p2_yes_no / p3_retrieval scorers and API runner."
+  },
+  "version_labels": [
+    "P2-Hard-v2",
+    "P2-Challenge-v2",
+    "P3-Hard-v2",
+    "P3-Challenge-v2"
+  ]
+}

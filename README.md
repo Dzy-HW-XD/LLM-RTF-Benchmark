@@ -124,6 +124,31 @@ an additive pilot lives at `/home/dzy/LLM-RTF-Benchmark/dataset_hard_v1/`
   - `P3-Hard-v1`: 94.0% / 92.0% vs 99.0% / 99.0%
   - `P3-Challenge-v1`: 92.0% / 84.0% vs 99.5% / 99.0%
 
+## P2/P3 Hard & Challenge v2 pilot (additive, harder)
+
+A second additive pilot at `/home/dzy/LLM-RTF-Benchmark/dataset_hard_v2/`
+(800 samples = 400 counterfactual pairs) raises **structural** difficulty while
+keeping explicit output-format instructions in every prompt:
+
+| Variant | Samples | Pairs | Task types |
+|---|---:|---:|---|
+| `P2-Hard-v2` | 200 | 100 | multi-entity chain, conflicting revisions, temporal overlap |
+| `P2-Challenge-v2` | 200 | 100 | rule precedence with security failure + deployment freeze |
+| `P3-Hard-v2` | 200 | 100 | 5-hop deep alias join + decoy chain, versioned conflict, multi-target 5–8 |
+| `P3-Challenge-v2` | 200 | 100 | reverse versioned lookup (which station holds a code at its highest active revision) |
+
+Validation: 800/800 ground-truth recomputation pass, 400/400 pairs pass
+single-fact checks, 0 duplicate prompts, 0 context-length errors. Full pilot
+results on `qwen3.8-27b` and `qwen3.8-27b-1` (1,600 responses, 0 errors):
+[docs/hard_v2_pilot_results.md](docs/hard_v2_pilot_results.md) and
+[reports/hard_v2_pilot_analysis.json](reports/hard_v2_pilot_analysis.json).
+Headline exact / Pair Accuracy:
+
+- `P2-Hard-v2`: 81.0% / 62.0% (qwen3.8-27b) vs 89.5% / 79.0% (qwen3.8-27b-1)
+- `P2-Challenge-v2`: 99.5% / 99.0% vs 91.0% / 82.0%
+- `P3-Hard-v2`: 78.0% / 72.0% vs 98.0% / 97.0%
+- `P3-Challenge-v2`: 65.0% / 43.0% vs 84.5% / 70.0%
+
 ## Quick Check skill
 
 [`.github/skills/llm-rtf-quick-check/`](.github/skills/llm-rtf-quick-check/README.md)

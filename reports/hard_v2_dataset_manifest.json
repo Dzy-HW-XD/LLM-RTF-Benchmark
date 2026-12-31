@@ -1,0 +1,145 @@
+{
+  "schema": "llm-rtf-hard-v2-dataset-manifest/v1",
+  "dataset_version": "hard-p2-p3-v2",
+  "created_utc": "2026-12-31T05:34:14Z",
+  "total_samples": 800,
+  "variants": {
+    "P2-Hard-v2": {
+      "variant": "P2-Hard-v2",
+      "directory": "P2-Hard-v2",
+      "probe": "P2",
+      "tier": "hard",
+      "version": "P2-Hard-v2",
+      "samples": 200,
+      "pairs": 100,
+      "task_types": [
+        "multi_entity_chain",
+        "conflicting_revisions",
+        "temporal_overlap"
+      ],
+      "task_type_counts": {
+        "conflicting_revisions": 66,
+        "multi_entity_chain": 68,
+        "temporal_overlap": 66
+      },
+      "yes_no_counts": {
+        "No": 100,
+        "Yes": 100
+      },
+      "context_lengths": {
+        "16384": 68,
+        "32768": 66,
+        "8192": 66
+      },
+      "split": "eval",
+      "pilot": true,
+      "note": "Additive hard-v2 pilot; original v2.0.0 and hard-v1 are untouched. 100 counterfactual pairs per variant."
+    },
+    "P2-Challenge-v2": {
+      "variant": "P2-Challenge-v2",
+      "directory": "P2-Challenge-v2",
+      "probe": "P2",
+      "tier": "challenge",
+      "version": "P2-Challenge-v2",
+      "samples": 200,
+      "pairs": 100,
+      "task_types": [
+        "rule_precedence_multi"
+      ],
+      "task_type_counts": {
+        "rule_precedence_multi": 200
+      },
+      "yes_no_counts": {
+        "No": 100,
+        "Yes": 100
+      },
+      "context_lengths": {
+        "16384": 66,
+        "32768": 66,
+        "8192": 68
+      },
+      "split": "eval",
+      "pilot": true,
+      "note": "Additive hard-v2 pilot; original v2.0.0 and hard-v1 are untouched. 100 counterfactual pairs per variant."
+    },
+    "P3-Hard-v2": {
+      "variant": "P3-Hard-v2",
+      "directory": "P3-Hard-v2",
+      "probe": "P3",
+      "tier": "hard",
+      "version": "P3-Hard-v2",
+      "samples": 200,
+      "pairs": 100,
+      "task_types": [
+        "deep_alias_join",
+        "versioned_conflict",
+        "multi_target_deep"
+      ],
+      "task_type_counts": {
+        "deep_alias_join": 68,
+        "multi_target_deep": 66,
+        "versioned_conflict": 66
+      },
+      "yes_no_counts": null,
+      "context_lengths": {
+        "16384": 68,
+        "32768": 66,
+        "8192": 66
+      },
+      "split": "eval",
+      "pilot": true,
+      "note": "Additive hard-v2 pilot; original v2.0.0 and hard-v1 are untouched. 100 counterfactual pairs per variant."
+    },
+    "P3-Challenge-v2": {
+      "variant": "P3-Challenge-v2",
+      "directory": "P3-Challenge-v2",
+      "probe": "P3",
+      "tier": "challenge",
+      "version": "P3-Challenge-v2",
+      "samples": 200,
+      "pairs": 100,
+      "task_types": [
+        "reverse_versioned"
+      ],
+      "task_type_counts": {
+        "reverse_versioned": 200
+      },
+      "yes_no_counts": null,
+      "context_lengths": {
+        "16384": 66,
+        "32768": 66,
+        "8192": 68
+      },
+      "split": "eval",
+      "pilot": true,
+      "note": "Additive hard-v2 pilot; original v2.0.0 and hard-v1 are untouched. 100 counterfactual pairs per variant."
+    }
+  },
+  "partitions": [
+    "eval"
+  ],
+  "pilot": true,
+  "files": {
+    "P2-Hard-v2/eval.jsonl": {
+      "sha256": "9a5a20e0e7e03a5c017408dbb539c960f5cefa60328f3bcca015be8080807b5b",
+      "bytes": 45649592
+    },
+    "P2-Challenge-v2/eval.jsonl": {
+      "sha256": "d9dd1a1cf0c6be4d26dcae60c6518af346c54d93b01fcb586e79a32d1bea5aff",
+      "bytes": 45627128
+    },
+    "P3-Hard-v2/eval.jsonl": {
+      "sha256": "ebf298b9d936b2aecbc9627d0accdf183322af651b119dc1b51de6f1fd27683b",
+      "bytes": 45576210
+    },
+    "P3-Challenge-v2/eval.jsonl": {
+      "sha256": "c3175825ebc0a86ffad4ec29da9cc7df5524469837c13bbf27460861395a3dca",
+      "bytes": 45429592
+    }
+  },
+  "original_dataset": {
+    "version": "2.0.0",
+    "path": "/home/dzy/LLM-RTF-Benchmark/dataset_v2.0.0",
+    "note": "Original v2.0.0 and hard-v1 are preserved; hard-v2 is additive."
+  }
+}

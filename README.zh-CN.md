@@ -117,6 +117,28 @@ user 与 assistant 起始标记），验证脚本会重新分词核对每一条�
   `P3-Hard-v1` 94.0% / 92.0% vs 99.0% / 99.0%；
   `P3-Challenge-v1` 92.0% / 84.0% vs 99.5% / 99.0%（Prompt 已显式要求无符号输出）。
 
+## P2/P3 Hard & Challenge v2 试点集（更强难度）
+
+第二个增量试点集位于 `/home/dzy/LLM-RTF-Benchmark/dataset_hard_v2/`
+（800 条 = 400 个反事实对），在每条 Prompt 中显式限定输出格式，并通过结构复杂度提高难度：
+
+| 变体 | 样本 | 反事实对 | 任务类型 |
+|---|---:|---:|---|
+| `P2-Hard-v2` | 200 | 100 | 多实体链、冲突版本、时间重叠 |
+| `P2-Challenge-v2` | 200 | 100 | 规则优先级（安全失败 + 部署冻结） |
+| `P3-Hard-v2` | 200 | 100 | 5 跳深度别名关联 + 干扰链、版本冲突、多目标 5–8 |
+| `P3-Challenge-v2` | 200 | 100 | 反查版本记录（给定 code 反查最高 active 版本的 station） |
+
+验证：800/800 通过独立 Ground Truth 重算，400/400 通过单事实变化检查，0 重复 Prompt，0 长度错误。
+两个 API 部署的全量 pilot 结果（1,600 条响应，0 错误）见
+[docs/hard_v2_pilot_results.md](docs/hard_v2_pilot_results.md) 与
+[reports/hard_v2_pilot_analysis.json](reports/hard_v2_pilot_analysis.json)。主要 exact / Pair Accuracy：
+
+- `P2-Hard-v2`：81.0% / 62.0% vs 89.5% / 79.0%
+- `P2-Challenge-v2`：99.5% / 99.0% vs 91.0% / 82.0%
+- `P3-Hard-v2`：78.0% / 72.0% vs 98.0% / 97.0%
+- `P3-Challenge-v2`：65.0% / 43.0% vs 84.5% / 70.0%
+
 ## 当前 API 评测结果
 
 结果全部来自真实运行：两个 API 部署通过 OpenAI 兼容接口（LiteLLM 网关 → 上游 vLLM）
